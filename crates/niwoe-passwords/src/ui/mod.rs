@@ -47,7 +47,7 @@ use std::time::Duration;
 use niwoe_client::keyboard::Keyboard;
 use niwoe_client::look::Look;
 use niwoe_client::pane::{Kind, Pane};
-use niwoe_client::program::{self, channel_to, Other, Parts, Program, Scroll};
+use niwoe_client::program::{self, channel_to, Other, Parts, Program};
 use niwoe_client::start::in_thread;
 use niwoe_client::wl::Wl;
 use niwoe_i18n::t;
@@ -55,7 +55,7 @@ use niwoe_scene::keys::Key;
 use niwoe_sys::inotify::Followed;
 use niwoe_sys::local_time;
 use niwoe_vault::Vault;
-use render::{Frame, Scratch};
+use render::Scratch;
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
 use smithay_client_toolkit::reexports::calloop::{EventLoop, LoopHandle, RegistrationToken};
@@ -471,15 +471,10 @@ impl Program for Ui {
         self.app.now = local_time::unix_now().max(0) as u64;
         let app = &mut self.app;
         let scratch = &mut self.scratch;
-        self.window.draw(&self.wl, |on| {
-            let mut frame = Frame {
-                style: on.style,
-                ground: on.ground,
-                scratch,
-            };
-            render::render(on.pixels, on.width, on.height, app, &mut frame);
-        });
-        self.wl.flush();
+        self.window
+            .picture(&self.wl, scratch, |bytes, w, h, frame| {
+                render::render(bytes, w, h, app, frame);
+            });
         self.tick();
     }
 
@@ -506,14 +501,9 @@ impl Program for Ui {
         self.apply(action, Some(serial));
     }
 
-    fn scrolled(&mut self, scroll: Scroll) {
-        if scroll.sideways {
-            return;
-        }
+    fn wheel(&mut self, steps: f64) -> bool {
         let (x, y) = self.pointer;
-        if self.app.wheel(scroll.steps(), x, y) {
-            self.redraw();
-        }
+        self.app.wheel(steps, x, y)
     }
 
     fn typed(&mut self, key: Key, text: String) {

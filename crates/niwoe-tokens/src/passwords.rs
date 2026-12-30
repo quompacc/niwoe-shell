@@ -4,7 +4,7 @@
 //!
 //! guard:allow-file: the one place that defines the grounds of the letters.
 
-use crate::{Color, Radius, Spacing, Typography, WindowBar};
+use crate::{Color, Radius, Side, Spacing, Typography, WindowBar};
 
 const S: Spacing = Spacing::DEFAULT;
 const B: WindowBar = WindowBar::DEFAULT;
@@ -22,7 +22,6 @@ pub struct Passwords {
     pub search: i32,
     pub row: i32,
     pub row_pad: i32,
-    pub indent: i32,
     pub head: i32,
     pub button: i32,
     pub button_icon: u32,
@@ -83,9 +82,6 @@ pub struct Passwords {
     /// The word at the lower edge, and how long it stays (milliseconds).
     pub toast: i32,
     pub told: u64,
-    pub scrollbar: i32,
-    pub scrollbar_min: i32,
-    pub wheel: f64,
 }
 
 impl Passwords {
@@ -94,16 +90,15 @@ impl Passwords {
         height: 760,
         min_width: 644,
         min_height: 494,
-        side: 264,
-        side_pad: S.sm,
+        side: Side::DEFAULT.width,
+        side_pad: Side::DEFAULT.pad,
         search: 36,
-        row: 32,
-        row_pad: 10,
-        indent: S.xl,
+        row: Side::DEFAULT.row,
+        row_pad: Side::DEFAULT.row_pad,
         head: B.height,
         button: B.button,
         button_icon: B.icon,
-        icon: 16,
+        icon: Side::DEFAULT.icon,
         radius: Radius::DEFAULT.md,
         text: Typography::DEFAULT.body_size as f32,
         small: Typography::DEFAULT.caption_size as f32,
@@ -145,9 +140,6 @@ impl Passwords {
         knob: 14,
         toast: 40,
         told: 3000,
-        scrollbar: 6,
-        scrollbar_min: 32,
-        wheel: 60.0,
     };
 
     /// Grounds of the letter that stands for an entry; white is read on

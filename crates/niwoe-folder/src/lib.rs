@@ -10,7 +10,7 @@ pub mod crew;
 pub mod crumbs;
 pub mod disk;
 pub mod filter;
-pub mod format;
+pub use niwoe_scene::format;
 pub mod held;
 pub mod icons;
 pub mod install;

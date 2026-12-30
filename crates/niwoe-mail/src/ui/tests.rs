@@ -32,7 +32,10 @@ pub fn click(app: &mut App, target: Target) -> Action {
             places.into_iter().find(|(p, _)| *p == part).unwrap().1
         }
         Target::Add => app.add_row(),
-        Target::Account(i) => app.row(i),
+        Target::Account(_) | Target::Shelf(_) | Target::All => {
+            let at = app.side().iter().position(|t| *t == target).unwrap();
+            app.row(at)
+        }
         _ => app.buttons().into_iter().find(|b| b.0 == target).unwrap().2,
     };
     let (x, y) = (f64::from(r.x + r.w / 2.0), f64::from(r.middle()));

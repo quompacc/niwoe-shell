@@ -325,3 +325,33 @@ fn removing_an_account_removes_messages_and_bodies() {
     assert!(store.message(mb).unwrap().is_none());
     assert_eq!(store.body_bytes().unwrap(), 0);
 }
+
+#[test]
+fn folders_come_in_a_good_order_and_know_their_place() {
+    use crate::desk::shelves;
+    let (_dir, mut store) = store();
+    let named = |path: &str, role| net::Folder {
+        name: path.replace('.', "\u{1f}"),
+        ..folder(path, role)
+    };
+    let folders = [
+        named("INBOX.Verein.2026", None),
+        named("INBOX.Papierkorb", Some(Role::Trash)),
+        named("INBOX.Verein", None),
+        named("INBOX", Some(Role::Inbox)),
+        named("INBOX.Belege", None),
+    ];
+    store.set_folders(1, &folders).unwrap();
+    let inbox = store.folders(1).unwrap()[0].id;
+    store.save_messages(1, inbox, &[message(1, 10)]).unwrap();
+    let got = shelves(&store, 1).unwrap();
+    let got: Vec<_> = got.iter().map(|s| (&*s.name, s.depth)).collect();
+    let expected = [
+        ("INBOX", 0),
+        ("Papierkorb", 0),
+        ("Belege", 0),
+        ("Verein", 0),
+        ("2026", 1),
+    ];
+    assert_eq!(got, expected);
+}

@@ -125,7 +125,14 @@ pub trait Program: Sized + 'static {
     }
     fn button(&mut self, serial: u32, time: u32, pressed: bool);
     fn other_button(&mut self, which: Other, pressed: bool);
-    fn scrolled(&mut self, scroll: Scroll);
+    /// The wheel went up or down; whether that changed anything.
+    fn wheel(&mut self, steps: f64) -> bool;
+    /// For a program that tells the wheel from a touchpad, or goes sideways.
+    fn scrolled(&mut self, scroll: Scroll) {
+        if !scroll.sideways && self.wheel(scroll.steps()) {
+            self.redraw();
+        }
+    }
     fn typed(&mut self, key: Key, text: String);
     /// Whether `key` repeats while it is held.
     fn repeats(&self, key: Key) -> bool {

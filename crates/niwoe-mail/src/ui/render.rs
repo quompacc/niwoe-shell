@@ -4,22 +4,28 @@ use niwoe_i18n::t;
 use niwoe_mail::net::Trouble;
 use niwoe_mail::post::Shut;
 use niwoe_mail::server::{Kind, Security, Server};
+use niwoe_mail::store::ListScope;
 use niwoe_mail::sync::Connection;
 use niwoe_scene::draw::{line_height, symbol, text, text_centered};
 use niwoe_scene::input::{button, ground, inner, password, strong, top_in, typed};
-use niwoe_scene::kit::{
-    button_ground, round_fill, side_ground, state_fill, text_fit, text_in, Rect,
-};
-use niwoe_scene::{window, Style};
-use niwoe_tokens::{Color, FileDialog, Input, Palette};
+use niwoe_scene::kit::{button_ground, clipped, round_fill, side_ground, text_fit, text_in, Rect};
+use niwoe_scene::side::Row;
+use niwoe_scene::window;
+use niwoe_tokens::{FileDialog, Input, Palette};
 use niwoe_ui::effect::Symbol;
-use tiny_skia::PixmapMut;
+use tiny_skia::{Pixmap, PixmapMut};
 
 use super::app::{App, Target, M};
+use super::mails::shelf_word;
 use super::place::{back_word, go_word, hand_word};
+use super::render_mails::{mails, Scratch};
 use super::setup::{Draft, Part, Stage, KINDS};
 
-pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &App, style: &Style, back: Color) {
+/// What a picture is drawn with.
+pub type Frame<'a> = niwoe_scene::window::Frame<'a, Scratch>;
+
+pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &App, frame: &mut Frame) {
+    let (style, back, scratch) = (frame.style, frame.ground, &mut *frame.scratch);
     bytes.fill(0);
     let Some(mut out) = niwoe_ui::scale::canvas(bytes, width, height) else {
         return;
@@ -32,8 +38,11 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &App, style: &Styl
         (Some(draft), _) => setup(out, app, draft, p),
         (None, Some(why)) => broken(out, app, why, p),
         (None, None) => {
-            side(out, app, p);
-            account(out, app, p);
+            side(out, app, p, &mut scratch.side);
+            match app.shows_mails() {
+                true => mails(out, app, p, scratch),
+                false => account(out, app, p),
+            }
         }
     }
     for (button, r) in window::places(app.frame, app.width as f32) {
@@ -43,66 +52,70 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &App, style: &Styl
     niwoe_scene::kit::swap_channels(bytes);
 }
 
-// ---- the accounts ----
+// ---- the left column ----
 
-fn side(out: &mut PixmapMut, app: &App, p: Palette) {
+fn side(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Option<Pixmap>) {
     side_ground(
         out,
         p,
         Rect::new(0.0, 0.0, M.side as f32, app.height as f32),
     );
     let head = Rect::new(M.side_pad as f32, 0.0, M.side as f32, M.head as f32);
-    text_in(
-        out,
-        t!("Accounts"),
-        M.small,
-        head,
-        M.row_pad as f32,
-        p.text_dim,
-    );
-    for (i, account) in app.accounts.all.iter().enumerate() {
-        let here = app.setup.is_none() && i == app.chosen;
-        let name = &account.address;
-        row(
-            out,
-            app,
-            Target::Account(i),
-            app.row(i),
-            (Symbol::User, name),
-            here,
-            p,
-        );
-    }
-    let add = (Symbol::Plus, t!("Add account"));
-    row(out, app, Target::Add, app.add_row(), add, false, p);
+    let pad = M.row_pad as f32;
+    text_in(out, t!("Mail"), M.small, head, pad, p.text_dim);
+    let area = app.side_rows();
+    clipped(out, scratch, area, |out| {
+        for (i, target) in app.side().into_iter().enumerate() {
+            let mut r = app.row(i);
+            r.x -= area.x;
+            r.y -= area.y;
+            if r.bottom() > 0.0 && r.y < area.h {
+                row(out, app, target, r, p);
+            }
+        }
+    });
+    row(out, app, Target::Add, app.add_row(), p);
 }
 
-fn row(
-    out: &mut PixmapMut,
-    app: &App,
-    target: Target,
-    r: Rect,
-    (sign, name): (Symbol, &str),
-    here: bool,
-    p: Palette,
-) {
-    let (hover, pressed) = app.touch.on(target);
-    if let Some(color) = state_fill(p, here, hover, pressed) {
-        round_fill(out, r, M.radius as f32, color);
+fn row(out: &mut PixmapMut, app: &App, target: Target, r: Rect, p: Palette) {
+    let mails = &app.mails;
+    let (mut sign, mut name, mut count, mut depth) = (Symbol::Plus, t!("Add account"), 0, 0);
+    let mut ink = p.text_dim;
+    let here = match target {
+        Target::All => {
+            (sign, name, count) = (Symbol::Mail, t!("All inboxes"), mails.unread());
+            mails.scope == Some(ListScope::Unified)
+        }
+        Target::Account(i) => {
+            (sign, name) = (Symbol::User, &app.accounts.all[i].address);
+            if app.needs_help(i) {
+                (sign, ink) = (Symbol::Warning, p.warning);
+            }
+            mails.scope.is_none() && i == app.chosen
+        }
+        Target::Shelf(id) => {
+            if let Some(shelf) = mails.shelf(id) {
+                (name, sign) = shelf_word(shelf);
+                (count, depth) = (shelf.unread, shelf.depth + 1);
+            }
+            mails.scope == Some(ListScope::Folder(id))
+        }
+        _ => false,
+    };
+    let here = here && app.setup.is_none();
+    if here {
+        ink = p.accent;
     }
-    let pad = M.row_pad as f32;
-    let ink = if here { p.accent } else { p.text_dim };
-    symbol(out, sign, ink, M.icon, r.x + pad, r.middle());
-    let x = r.x + 2.0 * pad + M.icon as f32;
-    text_fit(
-        out,
+    let count = (count > 0).then(|| (count.to_string(), p.text_dim));
+    let line = Row {
+        sign,
+        ink,
         name,
-        M.text,
-        x,
-        top_in(r, M.text),
-        r.right() - pad - x,
-        p.text,
-    );
+        count,
+        depth,
+        here,
+    };
+    niwoe_scene::side::paint(out, r, &line, app.touch.on(target), p);
 }
 
 fn account(out: &mut PixmapMut, app: &App, p: Palette) {
@@ -141,16 +154,13 @@ fn doing(app: &App) -> (String, bool) {
     let Some(state) = app.state() else {
         return (t!("Connecting …").into(), false);
     };
-    let kept = t!("{n} mails kept").replace("{n}", &state.kept.to_string());
+    let kept = t!("{n} mails kept", n = state.kept);
     match (state.connection, state.first) {
         (Connection::Connected, false) => {
             let said = t!("Up to date");
             (format!("{said} · {kept}"), false)
         }
-        (Connection::Connected, true) => {
-            let so_far = t!("Fetching, {n} so far …");
-            (so_far.replace("{n}", &state.kept.to_string()), false)
-        }
+        (Connection::Connected, true) => (t!("Fetching, {n} so far …", n = state.kept), false),
         (Connection::Rejected, _) => (refused(state.why).into(), true),
         (Connection::Connecting | Connection::Offline, _) => match state.why {
             Some(Trouble::Unsafe) => (t!("No safe connection to the server").into(), true),

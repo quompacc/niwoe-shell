@@ -32,12 +32,7 @@ pub struct Scratch {
 }
 
 /// What a picture is drawn with.
-pub struct Frame<'a> {
-    pub style: &'a Style,
-    /// The ground of every window ([`niwoe_tokens::WindowBar::ground`]).
-    pub ground: niwoe_tokens::Color,
-    pub scratch: &'a mut Scratch,
-}
+pub type Frame<'a> = niwoe_scene::window::Frame<'a, Scratch>;
 
 pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &mut App, f: &mut Frame) {
     bytes.fill(0);

@@ -2,18 +2,23 @@
 
 mod app;
 mod clip;
+mod mails;
+mod page;
 mod place;
 #[cfg(test)]
 mod preview;
 mod render;
+mod render_mails;
 mod setup;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_mails;
 
 use niwoe_client::keyboard::Keyboard;
 use niwoe_client::look::Look;
 use niwoe_client::pane::{Kind, Pane};
-use niwoe_client::program::{self, channel_to, Other, Parts, Program, Scroll};
+use niwoe_client::program::{self, channel_to, Other, Parts, Program};
 use niwoe_client::start::in_thread;
 use niwoe_client::wl::Wl;
 use niwoe_i18n::t;
@@ -29,6 +34,8 @@ use smithay_client_toolkit::reexports::calloop::{EventLoop, LoopHandle};
 use zeroize::Zeroizing;
 
 use app::{Action, App, M};
+use mails::Want;
+use render_mails::Scratch;
 
 const APP_ID: &str = "org.niwoe.Mail";
 const WINDOW: Kind = Kind {
@@ -64,6 +71,7 @@ struct Ui {
     app: App,
     /// Fetches the mail; `None` while the accounts cannot be read.
     post: Option<Post>,
+    scratch: Scratch,
     keyboard: Keyboard,
     got: Sender<Got>,
     pointer: (f64, f64),
@@ -89,6 +97,7 @@ pub fn run() -> Result<(), String> {
         wl,
         post: post(&accounts, &got),
         app: App::new(accounts),
+        scratch: Scratch::default(),
         keyboard: Keyboard::default(),
         got,
         pointer: (0.0, 0.0),
@@ -226,6 +235,19 @@ impl Ui {
         self.redraw();
     }
 
+    /// Pass on what the lists and the open mail need.
+    fn ask(&mut self) {
+        let wants = self.app.wants();
+        let Some(post) = &self.post else { return };
+        for want in wants {
+            match want {
+                Want::List(scope, count) => post.list(scope, count),
+                Want::Older(scope) => post.older(scope),
+                Want::Read(id) => post.read(id),
+            }
+        }
+    }
+
     /// The accounts are others now.
     fn staff(&self) {
         if let Some(post) = &self.post {
@@ -267,11 +289,12 @@ impl Program for Ui {
     }
 
     fn draw(&mut self) {
-        let app = &self.app;
-        self.window.draw(&self.wl, |on| {
-            render::render(on.pixels, on.width, on.height, app, on.style, on.ground);
-        });
-        self.wl.flush();
+        self.ask();
+        let (app, scratch) = (&self.app, &mut self.scratch);
+        self.window
+            .picture(&self.wl, scratch, |bytes, w, h, frame| {
+                render::render(bytes, w, h, app, frame);
+            });
     }
 
     fn pointer_moved(&mut self, x: f64, y: f64) {
@@ -297,13 +320,17 @@ impl Program for Ui {
     }
 
     fn other_button(&mut self, which: Other, pressed: bool) {
-        // Back is the card's way back; nothing here has a menu yet.
-        if pressed && which == Other::Back && self.app.setup.is_some() {
+        // Back leaves the card or the open mail; nothing here has a menu yet.
+        let leaves = self.app.setup.is_some() || self.app.mails.chosen.is_some();
+        if pressed && which == Other::Back && leaves {
             self.typed(Key::Escape, String::new());
         }
     }
 
-    fn scrolled(&mut self, _: Scroll) {}
+    fn wheel(&mut self, steps: f64) -> bool {
+        let (x, y) = self.pointer;
+        self.app.wheel(steps, x, y)
+    }
 
     fn typed(&mut self, key: Key, text: String) {
         // It may be a letter of a password.

@@ -1,0 +1,65 @@
+use super::*;
+use crate::store::{MessageFlags, NewMessage};
+
+fn row(warnings: u32, dmarc: Dmarc) -> MessageRow {
+    MessageRow {
+        id: 4,
+        account: 0,
+        folder_id: 1,
+        message: NewMessage {
+            uid: 9,
+            message_id: None,
+            in_reply_to: None,
+            references: None,
+            from_name: "Erika".into(),
+            from_address: "erika@example.org".into(),
+            reply_to: String::new(),
+            recipients: "Max\tmax@example.org\n\tida@example.org".into(),
+            subject: "Hallo".into(),
+            date: 1_798_000_000,
+            size: 100,
+            flags: MessageFlags::default(),
+            has_attachment: false,
+            has_invitation: false,
+            sender_warnings: warnings,
+            dmarc,
+        },
+        snippet: String::new(),
+        has_body: true,
+    }
+}
+
+#[test]
+fn own_mails_say_who_gets_them() {
+    assert_eq!(line(row(0, Dmarc::Pass), false).who, "Erika");
+    let own = line(row(0, Dmarc::None), true);
+    assert_eq!(own.who, "Max, ida@example.org");
+    assert!(own.unread && !own.doubtful);
+    assert!(line(row(2, Dmarc::None), false).doubtful);
+    assert!(line(row(0, Dmarc::Fail), false).doubtful);
+}
+
+#[test]
+fn a_mail_is_text_with_the_names_of_what_hangs_on_it() {
+    let raw = b"Content-Type: multipart/mixed; boundary=x\r\n\r\n\
+        --x\r\nContent-Type: text/html\r\n\r\n<p>Eins</p><script>boese()</script>\
+        <br><br><br><br><p>Zwei</p>\r\n\
+        --x\r\nContent-Type: application/pdf\r\n\
+        Content-Disposition: attachment; filename=\"a\xE2\x80\xAEfdp.exe\"\r\n\r\n1234\r\n--x--\r\n";
+    let r = reading(&row(1, Dmarc::Fail), raw);
+    assert!(
+        r.text.starts_with("Eins") && r.text.ends_with("Zwei"),
+        "{}",
+        r.text
+    );
+    assert!(!r.text.contains("boese") && !r.text.contains("\n\n\n"));
+    assert_eq!(r.warnings, [SenderWarning::NameShowsOtherAddress]);
+    assert!(r.forged && !r.cut);
+    assert_eq!(r.attachments.len(), 1);
+    // Nothing that turns the writing around.
+    assert_eq!(r.attachments[0].name, "afdp.exe");
+
+    let long = format!("Content-Type: text/plain\r\n\r\n{}", "wort ".repeat(60_000));
+    let r = reading(&row(0, Dmarc::None), long.as_bytes());
+    assert!(r.cut && r.text.len() <= MOST_TEXT);
+}

@@ -561,7 +561,7 @@ impl App {
         let State::Open(o) = &mut self.state else {
             return false;
         };
-        let by = (steps * M.wheel) as f32;
+        let by = niwoe_scene::scroll::way(steps);
         let before = (o.side_scroll, o.scroll);
         match x < f64::from(M.side) {
             true => o.side_scroll += by,

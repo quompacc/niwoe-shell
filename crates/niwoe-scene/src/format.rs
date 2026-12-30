@@ -98,6 +98,26 @@ pub fn date(when: Option<Local>, now: Option<Local>) -> String {
     }
 }
 
+/// The same with the time of day on every day: "12.11.2026, 09:12".
+pub fn moment(when: Option<Local>, now: Option<Local>) -> String {
+    let day = date(when, now);
+    match (when, now) {
+        (Some(when), Some(now)) if now.days - when.days > 1 || when.days > now.days => {
+            format!("{day}, {}", clock(when.hour, when.minute))
+        }
+        _ => day,
+    }
+}
+
+/// Where there is little room: "09:12" today, "Gestern", "12.11.2026".
+pub fn short(when: Option<Local>, now: Option<Local>) -> String {
+    match (when, now) {
+        (Some(when), Some(now)) if when.days == now.days => clock(when.hour, when.minute),
+        (Some(when), Some(now)) if when.days + 1 == now.days => t!("Yesterday").into(),
+        _ => date(when, now),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

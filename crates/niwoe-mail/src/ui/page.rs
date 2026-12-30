@@ -1,0 +1,169 @@
+//! The open mail, broken into lines: what stands where.
+
+use niwoe_i18n::t;
+use niwoe_mail::clean::SenderWarning;
+use niwoe_mail::desk::Reading;
+use niwoe_scene::draw::line_height;
+use niwoe_scene::format;
+use niwoe_scene::input::{lines, wrap};
+use niwoe_scene::kit::Rect;
+
+use super::app::M;
+
+/// How a line of the page looks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Look {
+    Subject,
+    Sender,
+    /// Beside or below something, less important.
+    Dim,
+    Warning,
+    Attachment,
+    Text,
+    /// Of the mail this one answers.
+    Quoted,
+}
+
+pub struct Piece {
+    pub look: Look,
+    pub at: Rect,
+    pub text: String,
+}
+
+pub struct Page {
+    /// Of the pane it was made for.
+    pub width: f32,
+    pub height: f32,
+    pub pieces: Vec<Piece>,
+    /// The line between the head and the text.
+    pub edge: f32,
+}
+
+/// The letters of a subject are heavier and wider than those measured.
+const HEAVY: f32 = 1.08;
+
+pub fn warning_word(warning: SenderWarning) -> &'static str {
+    match warning {
+        SenderWarning::NameShowsOtherAddress => {
+            t!("The name shows another address than the one it comes from.")
+        }
+        SenderWarning::ReplyToElsewhere => t!("Answers would go to another provider."),
+        SenderWarning::Ambiguous => t!("It is not clear who sent this mail."),
+        SenderWarning::LookalikeDomain => {
+            t!("The address only looks like a known one.")
+        }
+    }
+}
+
+impl Page {
+    pub fn new(mail: &Reading, width: f32) -> Page {
+        let pad = M.pad as f32;
+        let room = (width - 2.0 * pad).min(M.page_max as f32);
+        let (gap, small) = (M.gap as f32, M.gap_small as f32);
+        let mut pieces = Vec::new();
+        let mut y = 0.0;
+        let mut put = |y: f32, look, h: f32, text: String| {
+            let at = Rect::new(pad, y, room, h);
+            pieces.push(Piece { look, at, text });
+        };
+        let subject = match mail.subject.is_empty() {
+            true => t!("(no subject)"),
+            false => &mail.subject,
+        };
+        let h = line_height(M.title);
+        for line in wrap(subject, M.title * HEAVY, room) {
+            put(y, Look::Subject, h, line);
+            y += h;
+        }
+        y += small;
+
+        let between = M.line_gap as f32 / 2.0;
+        let (h, low) = (line_height(M.text), line_height(M.small));
+        let (name, address) = &mail.from;
+        let name = if name.is_empty() { address } else { name };
+        put(y, Look::Sender, h, name.clone());
+        y += h + between;
+        if name != address {
+            put(y, Look::Dim, low, address.clone());
+            y += low + between;
+        }
+        if !mail.to.is_empty() {
+            put(y, Look::Dim, low, t!("To: {names}", names = mail.to));
+            y += low + between;
+        }
+        let when = format::moment(format::local(mail.date), format::now());
+        put(y, Look::Dim, low, when);
+        y += low + gap;
+
+        let forged = t!("The provider says this mail does not come from there.");
+        let warnings = mail.warnings.iter().map(|w| warning_word(*w));
+        let sign = M.icon as f32 + M.row_pad as f32;
+        for text in mail.forged.then_some(forged).into_iter().chain(warnings) {
+            for (i, line) in wrap(text, M.text, room - sign).into_iter().enumerate() {
+                let look = if i == 0 { Look::Warning } else { Look::Dim };
+                let mut at = Rect::new(pad, y, room, h);
+                if i > 0 {
+                    at.x += sign;
+                }
+                pieces.push(Piece {
+                    look,
+                    at,
+                    text: line,
+                });
+                y += h;
+            }
+            y += small;
+        }
+        for part in &mail.attachments {
+            let name = match part.name.is_empty() {
+                true => t!("Without a name"),
+                false => &part.name,
+            };
+            let text = format!("{name} · {}", format::size(part.size));
+            let at = Rect::new(pad, y, room, h);
+            pieces.push(Piece {
+                look: Look::Attachment,
+                at,
+                text,
+            });
+            y += h + small;
+        }
+        let edge = y;
+        y += gap;
+
+        let step = (h + M.line_gap as f32).round();
+        for part in lines(&mail.text, M.text, room) {
+            let text = mail.text[part.clone()].trim_end();
+            // Broken lines of a quote do not begin with its sign again.
+            let from = mail.text[..part.start].rfind('\n').map_or(0, |i| i + 1);
+            let look = match mail.text[from..].trim_start().starts_with('>') {
+                true => Look::Quoted,
+                false => Look::Text,
+            };
+            if !text.is_empty() {
+                let at = Rect::new(pad, y, room, h);
+                let text = text.replace('\t', "    ");
+                pieces.push(Piece { look, at, text });
+            }
+            y += step;
+        }
+        let end = match (mail.cut, mail.text.is_empty()) {
+            (true, _) => Some(t!("This mail goes on, but is too long to show.")),
+            (false, true) => Some(t!("This mail has no text.")),
+            _ => None,
+        };
+        if let Some(end) = end {
+            let at = Rect::new(pad, y, room, h);
+            let text = end.to_owned();
+            let look = Look::Dim;
+            pieces.push(Piece { look, at, text });
+            y += step;
+        }
+        Page {
+            width,
+            height: y + pad,
+            pieces,
+            edge,
+        }
+    }
+}

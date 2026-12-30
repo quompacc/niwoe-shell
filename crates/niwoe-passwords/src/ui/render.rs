@@ -9,6 +9,7 @@ use niwoe_scene::kit::{
     capsule_fill, clipped, focus_ring, raised, round_fill, scroll_handle, side_ground, state_fill,
     switch, text_fit, text_in, Rect,
 };
+use niwoe_scene::{scroll, side};
 use niwoe_scene::{window, Style};
 use niwoe_tokens::{Color, FileDialog, Palette};
 use niwoe_ui::effect::Symbol;
@@ -21,12 +22,7 @@ use super::card::{card_words, file_name};
 use crate::tree::{self, Item};
 
 /// What a picture is drawn with.
-pub struct Frame<'a> {
-    pub style: &'a Style,
-    /// The ground of every window ([`niwoe_tokens::WindowBar::ground`]).
-    pub ground: niwoe_tokens::Color,
-    pub scratch: &'a mut Scratch,
-}
+pub type Frame<'a> = niwoe_scene::window::Frame<'a, Scratch>;
 
 /// Canvases kept for the next picture.
 #[derive(Default)]
@@ -57,7 +53,7 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &mut App, f: &mut 
             None => card(out, app, locked, p),
         },
         State::Open(open) => {
-            side(out, app, open, p, &mut f.scratch.side);
+            left(out, app, open, p, &mut f.scratch.side);
             head(out, app, p);
             super::render_form::tools(out, app, open, p);
             clipped(out, &mut f.scratch.body, app.body(), |out| {
@@ -113,7 +109,7 @@ pub fn sign(out: &mut PixmapMut, name: &str, r: Rect, radius: f32, size: f32) {
 
 // ---- the left column ----
 
-fn side(out: &mut PixmapMut, app: &App, o: &Open, p: Palette, scratch: &mut Option<Pixmap>) {
+fn left(out: &mut PixmapMut, app: &App, o: &Open, p: Palette, scratch: &mut Option<Pixmap>) {
     let area = Rect::new(0.0, 0.0, M.side as f32, app.height as f32);
     side_ground(out, p, area);
     search(out, app, p);
@@ -169,10 +165,6 @@ fn row(out: &mut PixmapMut, app: &App, o: &Open, i: usize, r: Rect, p: Palette) 
         Item::Group(id) => o.view == View::Folder(id),
         Item::Renew | Item::Trash(_) => false,
     };
-    let (hover, pressed) = touched(app, Target::Row(i));
-    if let Some(color) = state_fill(p, here, hover, pressed) {
-        round_fill(out, r, M.radius as f32, color);
-    }
     let (sign, ink) = match row.item {
         Item::All => (Symbol::List, p.text_dim),
         Item::Due => (Symbol::Clock, p.warning),
@@ -183,31 +175,17 @@ fn row(out: &mut PixmapMut, app: &App, o: &Open, i: usize, r: Rect, p: Palette) 
         Item::Group(_) if row.open => (Symbol::ChevronDown, p.text_dim),
         Item::Group(_) => (Symbol::ChevronRight, p.text_dim),
     };
-    let pad = M.row_pad as f32;
-    let x = r.x + super::folders::sign_at(row.depth);
-    symbol(out, sign, ink, M.icon, x, r.middle());
-    let mut end = r.right() - pad;
-    if let Some(count) = row.count {
-        let count = count.to_string();
-        end -= niwoe_ui::measure_text(&count, M.small).0 as f32;
-        let ink = if row.item == Item::Due {
-            p.warning
-        } else {
-            p.text_dim
-        };
-        text(out, &count, M.small, end, top_in(r, M.small), ink);
-        end -= pad;
-    }
-    let x = x + M.icon as f32 + pad;
-    text_fit(
-        out,
-        &row.name,
-        M.text,
-        x,
-        top_in(r, M.text),
-        end - x,
-        p.text,
-    );
+    let due = row.item == Item::Due;
+    let of_count = if due { p.warning } else { p.text_dim };
+    let line = side::Row {
+        sign,
+        ink,
+        name: &row.name,
+        count: row.count.map(|count| (count.to_string(), of_count)),
+        depth: row.depth,
+        here,
+    };
+    side::paint(out, r, &line, touched(app, Target::Row(i)), p);
 }
 
 fn search(out: &mut PixmapMut, app: &App, p: Palette) {
@@ -300,15 +278,11 @@ fn scrollbar(out: &mut PixmapMut, app: &App, o: &Open, p: Palette) {
         (None, View::Entry(_)) => o.page.height,
         _ => (o.items.len() as i32 * M.item + M.pad) as f32,
     };
-    if height <= body.h {
-        return;
+    let pad = M.pad as f32;
+    let lane = Rect::new(body.right() - pad, body.y, pad, body.h - pad);
+    if let Some(r) = scroll::handle(lane, body.h, height, o.scroll) {
+        scroll_handle(out, p, r, false);
     }
-    let track = body.h - M.pad as f32;
-    let h = (track * body.h / height).max(M.scrollbar_min as f32);
-    let y = body.y + (track - h) * o.scroll / (height - body.h);
-    let w = M.scrollbar as f32;
-    let x = body.right() - (M.pad as f32 + w) / 2.0;
-    scroll_handle(out, p, Rect::new(x, y, w, h), false);
 }
 
 /// A word at the lower edge that goes by itself.

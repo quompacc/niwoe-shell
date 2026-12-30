@@ -12,30 +12,9 @@ fn width(s: &str) -> f32 {
     niwoe_ui::measure_text(s, M.text).0 as f32
 }
 
-/// The lines of `text` as they show in `room` pixels. Together they are
-/// the whole text but for its line breaks.
+/// The lines of a field ([`niwoe_scene::input::lines`]).
 pub fn lines(text: &str, room: f32) -> Vec<Range<usize>> {
-    let mut out = Vec::new();
-    let mut from = 0;
-    for line in text.split('\n') {
-        let end = from + line.len();
-        let mut at = from;
-        while width(&text[at..end]) > room {
-            let rest = &text[at..end];
-            let ends = rest.char_indices().map(|(i, c)| i + c.len_utf8());
-            let ends: Vec<usize> = ends.collect();
-            // At least one letter, however little room there is.
-            let fit = ends.partition_point(|&e| width(&rest[..e]) <= room);
-            let fit = ends[fit.max(1) - 1];
-            let space = rest[..fit].rfind(' ').map(|i| i + 1);
-            let cut = at + space.unwrap_or(fit);
-            out.push(at..cut);
-            at = cut;
-        }
-        out.push(at..end);
-        from = end + 1;
-    }
-    out
+    niwoe_scene::input::lines(text, M.text, room)
 }
 
 /// The line the caret is in, and how far to the right.

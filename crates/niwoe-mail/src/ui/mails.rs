@@ -1,0 +1,325 @@
+//! The folders, the list of mails and the open one: what shows, where it
+//! is, and what has to be asked for.
+
+use std::collections::HashMap;
+
+use niwoe_i18n::t;
+use niwoe_mail::desk::{Line, Lines, Reading, Shelf};
+use niwoe_mail::net::Role;
+use niwoe_mail::store::ListScope;
+use niwoe_mail::sync::{Changes, FetchError};
+use niwoe_scene::keys::Key;
+use niwoe_scene::kit::Rect;
+use niwoe_scene::scroll::Scroll;
+use niwoe_ui::effect::Symbol;
+
+use super::app::M;
+use super::page::Page;
+
+/// So many lines are asked for at once.
+const PAGE: u32 = 100;
+
+/// What the mail service is asked for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Want {
+    List(ListScope, u32),
+    Older(ListScope),
+    Read(i64),
+}
+
+/// The mail that is open.
+pub enum Open {
+    Waits,
+    Failed(FetchError),
+    Here(Box<Reading>, Page),
+}
+
+#[derive(Default)]
+pub struct Mails {
+    /// The folders of the accounts, by their number.
+    pub shelves: HashMap<u32, Vec<Shelf>>,
+    pub scope: Option<ListScope>,
+    pub lines: Vec<Line>,
+    /// The first answer for this list is there.
+    pub listed: bool,
+    more: bool,
+    older: bool,
+    count: u32,
+    waits_older: bool,
+    pub list: Scroll,
+    pub chosen: Option<i64>,
+    pub open: Option<Open>,
+    pub read: Scroll,
+    pub wants: Vec<Want>,
+}
+
+/// Where the list and the open mail are. A narrow window has one of them.
+pub struct Panes {
+    pub list: Option<Rect>,
+    pub read: Option<Rect>,
+}
+
+/// What a folder is called and its sign.
+pub fn shelf_word(shelf: &Shelf) -> (&str, Symbol) {
+    match shelf.role {
+        Some(Role::Inbox) => (t!("Inbox"), Symbol::Mail),
+        Some(Role::Drafts) => (t!("Drafts"), Symbol::Pencil),
+        Some(Role::Sent) => (t!("Sent"), Symbol::ArrowRight),
+        Some(Role::Archive) => (t!("Archives"), Symbol::Archive),
+        Some(Role::Spam) => (t!("Spam"), Symbol::Shield),
+        Some(Role::Trash) => (t!("Trash"), Symbol::Trash),
+        _ => (&shelf.name, Symbol::Folder),
+    }
+}
+
+impl Mails {
+    pub fn shelf(&self, id: i64) -> Option<&Shelf> {
+        self.shelves.values().flatten().find(|s| s.id == id)
+    }
+
+    pub fn inbox(&self, account: u32) -> Option<i64> {
+        let shelves = self.shelves.get(&account)?;
+        let inbox = shelves.iter().find(|s| s.role == Some(Role::Inbox))?;
+        Some(inbox.id)
+    }
+
+    /// How many are unread in all inboxes.
+    pub fn unread(&self) -> u32 {
+        let all = self.shelves.values().flatten();
+        let inboxes = all.filter(|s| s.role == Some(Role::Inbox));
+        inboxes.map(|s| s.unread).sum()
+    }
+
+    /// The name of the list that shows.
+    pub fn title(&self) -> &str {
+        match self.scope {
+            Some(ListScope::Folder(id)) => self.shelf(id).map_or("", |s| shelf_word(s).0),
+            Some(ListScope::Unified) => t!("All inboxes"),
+            None => "",
+        }
+    }
+
+    // ---- where things are ----
+
+    pub fn panes(&self, width: i32, height: i32) -> Panes {
+        let (side, top) = (M.side as f32, M.head as f32);
+        let (w, h) = (width as f32 - side, height as f32 - top);
+        let whole = Rect::new(side, top, w, h);
+        if width >= M.side + M.list + M.read_min {
+            let list = Rect::new(side, top, M.list as f32, h);
+            let read = Rect::new(list.right(), top, w - list.w, h);
+            return Panes {
+                list: Some(list),
+                read: Some(read),
+            };
+        }
+        match self.chosen {
+            Some(_) => Panes {
+                list: None,
+                read: Some(whole),
+            },
+            None => Panes {
+                list: Some(whole),
+                read: None,
+            },
+        }
+    }
+
+    pub fn line(&self, i: usize, pane: Rect) -> Rect {
+        let pad = M.side_pad as f32;
+        let y = pane.y + i as f32 * M.mail as f32 - self.list.0;
+        Rect::new(pane.x + pad, y, pane.w - 2.0 * pad, M.mail as f32)
+    }
+
+    pub fn line_at(&self, x: f64, y: f64, pane: Rect) -> Option<i64> {
+        let i = ((y as f32 - pane.y + self.list.0) / M.mail as f32) as usize;
+        let hit = pane.contains(x, y) && self.line(i, pane).contains(x, y);
+        self.lines.get(i).filter(|_| hit).map(|l| l.id)
+    }
+
+    pub fn list_height(&self) -> f32 {
+        let end = if self.waits_older { M.row } else { 0 };
+        (self.lines.len() as i32 * M.mail + M.side_pad + end) as f32
+    }
+
+    pub fn page_height(&self) -> f32 {
+        match &self.open {
+            Some(Open::Here(_, page)) => page.height,
+            _ => 0.0,
+        }
+    }
+
+    /// The window has another size: lines break elsewhere.
+    pub fn arrange(&mut self, width: i32, height: i32) {
+        let panes = self.panes(width, height);
+        if let (Some(Open::Here(reading, page)), Some(pane)) = (&mut self.open, panes.read) {
+            if page.width != pane.w {
+                *page = Page::new(reading, pane.w);
+            }
+        }
+        if let Some(pane) = panes.list {
+            let height = self.list_height();
+            self.list.by(0.0, pane.h, height);
+        }
+        if let Some(pane) = panes.read {
+            let height = self.page_height();
+            self.read.by(0.0, pane.h, height);
+        }
+    }
+
+    // ---- what comes ----
+
+    pub fn show(&mut self, scope: ListScope) {
+        if self.scope == Some(scope) {
+            // Once more on the folder: up to the newest.
+            self.list = Scroll::default();
+            return;
+        }
+        *self = Mails {
+            shelves: std::mem::take(&mut self.shelves),
+            wants: std::mem::take(&mut self.wants),
+            scope: Some(scope),
+            count: PAGE,
+            ..Mails::default()
+        };
+        self.wants.push(Want::List(scope, PAGE));
+    }
+
+    /// Back to no list at all.
+    pub fn leave(&mut self) {
+        *self = Mails {
+            shelves: std::mem::take(&mut self.shelves),
+            ..Mails::default()
+        };
+    }
+
+    pub fn changed(&mut self, changes: &Changes) {
+        let touched = match self.scope {
+            Some(ListScope::Folder(id)) => changes.folders.contains(&id),
+            Some(ListScope::Unified) => changes.inbox,
+            None => false,
+        };
+        if let (true, Some(scope)) = (touched, self.scope) {
+            let want = Want::List(scope, self.count);
+            if !self.wants.contains(&want) {
+                self.wants.push(want);
+            }
+        }
+    }
+
+    pub fn listed(&mut self, got: Lines) {
+        if self.scope != Some(got.scope) {
+            return;
+        }
+        // What was at the top stays there when mail comes in above it.
+        let top = (self.list.0 / M.mail as f32) as usize;
+        let anchor = self
+            .lines
+            .get(top)
+            .map(|l| l.id)
+            .filter(|_| self.list.0 > 0.0);
+        let now = anchor.and_then(|id| got.lines.iter().position(|l| l.id == id));
+        if let Some(now) = now {
+            self.list.0 += (now as i32 - top as i32) as f32 * M.mail as f32;
+        }
+        (self.lines, self.more, self.older) = (got.lines, got.more, got.older);
+        self.listed = true;
+    }
+
+    /// Asked for older mail, and that is the answer.
+    pub fn older(&mut self, scope: ListScope, came: bool) {
+        if self.scope == Some(scope) {
+            // Without a connection it is asked for at the next turn of the
+            // wheel, not at once again.
+            self.waits_older = false;
+            self.older &= came;
+        }
+    }
+
+    /// Older ones are on the way; the list ends with a word about it.
+    pub fn waits_older(&self) -> bool {
+        self.waits_older
+    }
+
+    /// Near the end of the list the next part is asked for.
+    pub fn go_on(&mut self, view: f32) {
+        let left = self.list_height() - view - self.list.0;
+        let Some(scope) = self.scope.filter(|_| self.listed && left < 2.0 * view) else {
+            return;
+        };
+        if self.more {
+            self.more = false;
+            self.count += PAGE;
+            self.wants.push(Want::List(scope, self.count));
+        } else if self.older && !self.waits_older {
+            self.waits_older = true;
+            self.count += PAGE;
+            self.wants.push(Want::Older(scope));
+        }
+    }
+
+    pub fn choose(&mut self, id: i64) {
+        if self.chosen == Some(id) && !matches!(self.open, Some(Open::Failed(_))) {
+            return;
+        }
+        self.chosen = Some(id);
+        self.open = Some(Open::Waits);
+        self.read = Scroll::default();
+        self.wants.push(Want::Read(id));
+    }
+
+    pub fn close(&mut self) {
+        self.chosen = None;
+        self.open = None;
+    }
+
+    pub fn came(&mut self, id: i64, got: Result<Box<Reading>, FetchError>, width: f32) {
+        if self.chosen != Some(id) {
+            return;
+        }
+        self.open = Some(match got {
+            Ok(reading) => {
+                let page = Page::new(&reading, width);
+                Open::Here(reading, page)
+            }
+            Err(why) => Open::Failed(why),
+        });
+    }
+
+    // ---- keys ----
+
+    /// Whether the key meant something here.
+    pub fn key(&mut self, key: Key, width: i32, height: i32) -> bool {
+        let panes = self.panes(width, height);
+        let at = self.lines.iter().position(|l| Some(l.id) == self.chosen);
+        let last = self.lines.len().saturating_sub(1);
+        let to = match (key, at) {
+            (Key::Escape, Some(_)) => {
+                self.close();
+                return true;
+            }
+            (Key::Down, None) | (Key::Home, _) => 0,
+            (Key::Down, Some(i)) => (i + 1).min(last),
+            (Key::Up, i) => i.unwrap_or(0).saturating_sub(1),
+            (Key::End, _) => last,
+            (Key::Space | Key::PageDown | Key::PageUp, _) => {
+                let Some(pane) = panes.read else { return false };
+                let way = pane.h - 2.0 * M.mail as f32;
+                let way = if key == Key::PageUp { -way } else { way };
+                let height = self.page_height();
+                return self.read.by(way, pane.h, height);
+            }
+            _ => return false,
+        };
+        let Some(id) = self.lines.get(to).map(|l| l.id) else {
+            return false;
+        };
+        self.choose(id);
+        if let Some(pane) = panes.list {
+            let top = (to as i32 * M.mail) as f32;
+            self.list.show(top, top + M.mail as f32, pane.h);
+            self.go_on(pane.h);
+        }
+        true
+    }
+}

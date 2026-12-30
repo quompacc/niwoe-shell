@@ -6,6 +6,7 @@
  · {count} min left	 · noch {count} min
  · {count} s left	 · noch {count} s
  · {speed}/s	 · {speed}/s
+(no subject)	(kein Betreff)
 + Add app	+ Anwendung hinzufügen
 --cancel-label=Cancel	--cancel-label=Abbrechen
 --file-filter=Pictures | *.jpg *.jpeg *.png *.webp	--file-filter=Bilder | *.jpg *.jpeg *.png *.webp
@@ -59,7 +60,6 @@ Accessories	Zubehör
 Account	Konto
 Account list unavailable	Kontoliste nicht verfügbar
 Account type	Kontotyp
-Accounts	Konten
 Active	Aktiv
 Add	Hinzufügen
 Add a folder …	Ordner hinzufügen …
@@ -85,6 +85,7 @@ All file types	Alle Dateitypen einzeln
 All files	Alle Dateien
 All files in your personal folder	Alle Dateien in deinem persönlichen Ordner
 All files, in your folder and in the system	Alle Dateien, in deinem Ordner und im System
+All inboxes	Alle Posteingänge
 All packages	Alle Pakete
 All packages are up to date	Alle Pakete sind aktuell
 All results in the store	Alle Treffer im Store
@@ -102,6 +103,7 @@ Another program is using the backup right now.	Ein anderes Programm benutzt die 
 Another program is using the package manager right now.	Ein anderes Programm benutzt gerade die Paketverwaltung.
 Another program wants to show it to others	Ein Programm möchte es anderen zeigen
 Another program …	Anderes Programm …
+Answers would go to another provider.	Antworten gingen an einen anderen Anbieter.
 Antarctica	Antarktis
 Anything installed or updated since then has to be installed again.	Was seitdem installiert oder aktualisiert wurde, muss danach neu installiert werden.
 App	Programm
@@ -209,6 +211,7 @@ Checking …	Wird geprüft …
 Choose	Auswählen
 Choose a backup	Stand wählen
 Choose a folder	Ordner wählen
+Choose a mail to read it.	Wähle eine Mail, um sie zu lesen.
 Choose a master password first	Wähle zuerst ein Hauptpasswort
 Choose a music folder	Musikordner wählen
 Choose a printer first.	Wähle zuerst einen Drucker.
@@ -338,6 +341,7 @@ Done.	Fertig.
 Downloading …	Wird geladen …
 Downloads	Downloads
 Downloads folder	Ordner Downloads
+Drafts	Entwürfe
 Drop a film or a song here	Film oder Musik hierher ziehen
 E-mail	E-Mail
 E-mail and phone cannot be read	E-Mail und Telefon lassen sich nicht lesen
@@ -387,6 +391,8 @@ Fast	Schnell
 Feb	Feb.
 February	Februar
 Fetch everything again	Alles neu abholen
+Fetching older mails …	Ältere Mails werden geholt …
+Fetching the mail …	Mail wird geholt …
 Fetching, {n} so far …	Wird abgeholt, bisher {n} …
 Field	Feld
 File	Datei
@@ -499,6 +505,7 @@ In use##slot	Belegt
 In use: answers questions already	Belegt: beantwortet schon Fragen
 In {months} months · {date}	In {months} Monaten · {date}
 In “{place}” a file and a folder would have the same name.	In „{place}“ hätten eine Datei und ein Ordner denselben Namen.
+Inbox	Posteingang
 Indian Ocean	Indischer Ozean
 Ink or toner is empty	Tinte oder Toner ist leer
 Ink or toner is running low	Tinte oder Toner geht zur Neige
@@ -522,6 +529,7 @@ Is opened when you choose it	Wird beim Auswählen geöffnet
 Is there space left on this computer?	Ist auf diesem Rechner noch Platz?
 It gets the same secret.	Er bekommt dasselbe Geheimnis.
 It is in use.	Es wird gerade benutzt.
+It is not clear who sent this mail.	Es ist nicht eindeutig, wer diese Mail geschickt hat.
 It is set up and answers. A spare one is recommended.	Er ist eingerichtet und antwortet. Ein Ersatz ist ratsam.
 It is set up, but was not touched for the check.	Er ist eingerichtet, wurde zum Prüfen aber nicht berührt.
 It is the same file.	Es ist dieselbe Datei.
@@ -752,6 +760,7 @@ No devices available	Keine Geräte verfügbar
 No displays available	Keine Bildschirme verfügbar
 No files used recently	Keine zuletzt verwendeten Dateien
 No folder	Kein Ordner
+No mails here	Keine Mails
 No modes available	Keine Modi verfügbar
 No mouse pointer themes installed.	Keine Mauszeiger-Themen installiert.
 No music here yet	Hier ist noch keine Musik
@@ -1122,6 +1131,7 @@ Selected	Ausgewählt
 Sending	Senden
 Sending (SMTP): server, port, encryption, user name	Senden (SMTP): Server, Port, Verschlüsselung, Benutzername
 Sending the test page …	Testseite wird gesendet …
+Sent	Gesendet
 Sep	Sep.
 September	September
 Server	Server
@@ -1202,6 +1212,7 @@ Sources: Void and Flathub, signed	Quellen: Void und Flathub, signiert
 Sources: Void and others, signed	Quellen: Void und weitere, signiert
 Sources: not all signed	Quellen: nicht alle signiert
 Space	Leertaste
+Spam	Spam
 Speak now …	Jetzt sprechen …
 Speed of repeating	Tempo der Wiederholung
 Standard	Standard
@@ -1274,6 +1285,7 @@ The YubiKey is not plugged in	Der YubiKey steckt nicht
 The YubiKey was not touched	Der YubiKey wurde nicht berührt
 The account could not be saved	Das Konto konnte nicht gespeichert werden
 The accounts cannot be read	Die Konten sind nicht lesbar
+The address only looks like a known one.	Die Adresse sieht einer bekannten nur ähnlich.
 The app does not open this type.	Das Programm öffnet diesen Typ nicht.
 The archive is damaged.	Das Archiv ist beschädigt.
 The association was not fully applied. What was read is shown.	Zuordnung nicht vollständig übernommen. Angezeigt wird der gelesene Stand.
@@ -1345,10 +1357,12 @@ The last backup failed	Die letzte Sicherung ist fehlgeschlagen
 The list of printers could not be read.	Die Liste der Drucker konnte nicht gelesen werden.
 The local accounts could not be read.	Die lokalen Konten konnten nicht gelesen werden.
 The mail cannot be stored on this disk	Die Mails lassen sich nicht speichern
+The mail could not be fetched.	Die Mail ließ sich nicht holen.
 The microphone could not be used.	Das Mikrofon ließ sich nicht verwenden.
 The name is already taken.	Den Namen gibt es hier schon.
 The name is too long.	Der Name ist zu lang.
 The name is too long. Suggestion: shortened.	Der Name ist zu lang. Vorschlag: gekürzt.
+The name shows another address than the one it comes from.	Der Name zeigt eine andere Adresse als die, von der die Mail kommt.
 The name was not changed	Der Name wurde nicht geändert
 The new kernel is not ready to start yet. Please do not restart now. Details are in the log.	Der neue Kernel ist noch nicht startbereit. Bitte jetzt nicht neu starten. Details im Protokoll.
 The new master password is set	Das neue Hauptpasswort gilt
@@ -1379,6 +1393,7 @@ The program restic is missing.	Das Programm restic fehlt.
 The program that reads PDF files is missing.	Das Programm zum Lesen von PDF-Dateien fehlt.
 The program {name} is missing.	Das Programm {name} fehlt.
 The provider refuses the password	Der Anbieter lehnt das Passwort ab
+The provider says this mail does not come from there.	Der Absender ist nicht bestätigt, die Mail kann gefälscht sein.
 The provider wants a password made for programs	Der Anbieter verlangt ein App-Passwort
 The provider wants an app password here	Der Anbieter will hier ein App-Passwort
 The repositories respond too slowly.	Die Paketquellen antworten zu langsam.
@@ -1456,6 +1471,11 @@ This is not a file.	Das ist keine Datei.
 This is not an archive, or it is damaged.	Das ist kein Archiv, oder es ist beschädigt.
 This kind of archive cannot be opened.	Diese Art von Archiv lässt sich nicht öffnen.
 This list is still empty	Diese Liste ist noch leer
+This mail goes on, but is too long to show.	Diese Mail geht weiter, ist aber zu lang zum Anzeigen.
+This mail has no text.	Diese Mail enthält keinen Text.
+This mail is larger than 25 MB.	Diese Mail ist größer als 25 MB.
+This mail is not on this computer yet, and there is no connection.	Diese Mail ist noch nicht auf diesem Rechner, und es besteht keine Verbindung.
+This mail is not there any more.	Diese Mail gibt es nicht mehr.
 This one is set up already. Plug in the other one.	Dieser ist schon eingerichtet. Stecke den anderen ein.
 This reaches far: it is hardly shut off from the rest of the system.	Das reicht weit: Vom übrigen System ist es kaum abgeschottet.
 This slot is in use by now	Dieser Platz ist inzwischen belegt
@@ -1472,6 +1492,7 @@ Time to open	Zeit zum Öffnen
 Time zone	Zeitzone
 Time zone: {typed}|	Zeitzone: {typed}|
 Title##entry	Titel
+To: {names}	An: {names}
 Today	Heute
 Today at {time}	Heute um {time}
 Today's state is set aside and deleted with the next update after 14 days. Everything takes effect with a restart.	Der heutige Stand wird beiseitegelegt und nach 14 Tagen beim nächsten Update gelöscht. Wirksam wird alles mit einem Neustart.
@@ -1514,6 +1535,7 @@ Unexpected answer from the shell	Unerwartete Antwort der Shell
 Unexpected error in the package service.	Unerwarteter Fehler im Paketdienst.
 Unknown	Unbekannt
 Unknown command: {command}	Unbekannter Befehl: {command}
+Unknown sender	Unbekannter Absender
 Unlock	Entsperren
 Unlock passwords	Passwörter entsperren
 Unpin from taskbar	Von der Leiste lösen

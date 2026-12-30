@@ -10,6 +10,15 @@ use crate::kit::{round_fill, state_fill, Rect};
 
 const BAR: WindowBar = WindowBar::DEFAULT;
 
+/// What a window's picture is drawn with.
+pub struct Frame<'a, S> {
+    pub style: &'a crate::Style,
+    /// The ground of every window ([`niwoe_tokens::WindowBar::ground`]).
+    pub ground: niwoe_tokens::Color,
+    /// Canvases kept for the next picture.
+    pub scratch: &'a mut S,
+}
+
 /// The buttons shown in a window `width` wide.
 pub fn places(buttons: Buttons, width: f32) -> impl Iterator<Item = (Button, Rect)> {
     let top = (BAR.height - BAR.button) as f32 / 2.0;

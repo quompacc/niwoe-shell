@@ -5,15 +5,17 @@
 use std::path::PathBuf;
 
 use niwoe_mail::accounts::Accounts;
+use niwoe_mail::clean::SenderWarning;
 use niwoe_mail::net::Trouble;
 use niwoe_mail::post::{News, Shut, State};
 use niwoe_mail::server::Kind;
-use niwoe_mail::sync::Connection;
+use niwoe_mail::sync::{Connection, FetchError};
 
 use super::app::{App, Target, M};
-use super::render::render;
+use super::render::{render, Frame};
 use super::setup::{Part, Stage};
 use super::tests::{click, german, searched, with_accounts, write};
+use super::tests_mails::{self, reading};
 
 fn doing(connection: Connection, first: bool, kept: u32, why: Option<Trouble>) -> App {
     let mut app = with_accounts(&["erika@gmx.de", "erika@ik.me"]);
@@ -31,7 +33,7 @@ fn doing(connection: Connection, first: bool, kept: u32, why: Option<Trouble>) -
 fn preview() {
     let dir = std::env::var_os("NIWOE_MAIL_PREVIEW").map(PathBuf::from);
     type Page = fn() -> App;
-    let pages: [(&str, Page); 14] = [
+    let pages: [(&str, Page); 19] = [
         ("adresse", || App::new(Ok(Accounts::default()))),
         ("adresse-falsch", || {
             let mut a = App::new(Ok(Accounts::default()));
@@ -72,6 +74,47 @@ fn preview() {
         ("abgelehnt", || {
             doing(Connection::Rejected, false, 4812, Some(Trouble::Rejected))
         }),
+        ("lesen", || reading(&["erika@gmx.de", "erika@ik.me"])),
+        ("liste", || {
+            let mut a = reading(&["erika@gmx.de"]);
+            a.mails.close();
+            a.touch.over = Target::Mail(2);
+            a
+        }),
+        ("gewarnt", || {
+            let mut a = reading(&["erika@gmx.de"]);
+            let mut bad = tests_mails::mail(4);
+            bad.from = (
+                "service@bank.example".into(),
+                "x7@xn--bnk-hoa.example".into(),
+            );
+            bad.forged = true;
+            bad.warnings = vec![
+                SenderWarning::NameShowsOtherAddress,
+                SenderWarning::LookalikeDomain,
+            ];
+            a.mails.choose(4);
+            a.heard(News::Read(4, Ok(Box::new(bad))));
+            a
+        }),
+        ("lang", || {
+            let mut a = reading(&["erika@gmx.de"]);
+            let mut long = tests_mails::mail(3);
+            long.text = "Ein Absatz mit vielen Worten, der umbrechen muss. ".repeat(200);
+            long.text.push_str(&"y".repeat(900));
+            a.mails.choose(3);
+            a.heard(News::Read(3, Ok(Box::new(long))));
+            a.resize(M.width, M.height);
+            a.wheel(3.0, 1000.0, 300.0);
+            a.wheel(4.0, 400.0, 300.0);
+            a
+        }),
+        ("mail-fehlt", || {
+            let mut a = reading(&["erika@gmx.de"]);
+            a.mails.choose(3);
+            a.heard(News::Read(3, Err(FetchError::Offline)));
+            a
+        }),
         ("ohne-schluessel", || {
             let mut a = with_accounts(&["erika@gmx.de", "erika@ik.me"]);
             a.heard(News::Shut(Shut::Key));
@@ -99,7 +142,12 @@ fn preview() {
                     let (cw, ch) = (w as u32, h as u32);
                     let mut bytes = vec![0u8; niwoe_ui::scale::canvas_bytes(cw, ch)];
                     let ground = niwoe_tokens::WindowBar::ground(style.palette, true);
-                    render(&mut bytes, cw, ch, &app, &style, ground);
+                    let mut frame = Frame {
+                        style: &style,
+                        ground,
+                        scratch: &mut Default::default(),
+                    };
+                    render(&mut bytes, cw, ch, &app, &mut frame);
                     assert!(bytes.iter().any(|&b| b > 0));
                     let Some(dir) = &dir else { continue };
                     for px in bytes.as_chunks_mut::<4>().0 {

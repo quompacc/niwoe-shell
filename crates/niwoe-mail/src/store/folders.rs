@@ -77,6 +77,15 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// The inboxes of all accounts.
+    pub fn inboxes(&self) -> Result<Vec<Folder>, Broken> {
+        let mut stmt = self.conn.prepare(&format!(
+            "SELECT {COLUMNS} FROM folder WHERE role = 'inbox'"
+        ))?;
+        let rows = stmt.query_map([], folder)?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     pub fn folder(&self, id: i64) -> Result<Option<Folder>, Broken> {
         let mut stmt = self
             .conn

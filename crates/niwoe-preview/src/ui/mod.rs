@@ -496,6 +496,11 @@ impl Program for Ui {
     }
 
     /// By steps of a wheel, or by pixels of a touchpad.
+    /// All of it is in `scrolled`.
+    fn wheel(&mut self, _: f64) -> bool {
+        false
+    }
+
     fn scrolled(&mut self, scroll: Scroll) {
         let (sideways, value) = (scroll.sideways, scroll.by);
         let steps = scroll.wheel.then(|| scroll.steps());

@@ -34,6 +34,18 @@ Nach einem abgelehnten Passwort wird nicht von selbst weiter versucht: Anbieter 
 
 Gebaut wird gegen `sqlcipher-devel`.
 
+## Ansicht
+
+Links Konten und Ordner, daneben die Liste, rechts die Mail; unter 1024 Pixeln Breite Liste oder Mail. Bei mehreren
+Konten steht „Alle Posteingänge“ oben. `desk.rs` macht aus der Datenbank, was das Fenster zeigt, alles bereinigt;
+`ui/mails.rs` hält Liste und Auswahl, `ui/page.rs` bricht die Mail um. Das Fenster fragt nie selbst die Datenbank,
+sondern den Dienst (`Post::list`, `older`, `read`), und hört die Antwort als `News`.
+
+- Mails werden als Text gezeigt, auch gestaltete. Bilder und Verweise fehlen noch, Anhänge stehen nur mit Namen da.
+- Warnungen am Absender: anderer Name als Adresse, Antwort an einen anderen Anbieter, täuschend ähnliche Domain, vom
+  Anbieter nicht bestätigt.
+- Lesen ändert noch nichts: Eine Mail bleibt ungelesen, bis das Zurückschreiben kommt.
+
 ## Sicherheit
 
 - TLS 1.2 oder neuer, Zertifikate gegen den Speicher des Systems geprüft, kein Schalter dagegen. STARTTLS ist Pflicht,

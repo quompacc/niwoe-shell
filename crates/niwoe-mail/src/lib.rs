@@ -6,6 +6,7 @@ pub mod accounts;
 pub mod address;
 pub mod autoconfig;
 pub mod clean;
+pub mod desk;
 pub mod dns;
 pub mod find;
 pub mod mime;

@@ -74,8 +74,6 @@ pub struct Music {
     pub menu: i32,
     pub menu_row: i32,
     pub menu_pad: i32,
-    /// One step of the wheel.
-    pub wheel: f64,
 }
 
 impl Music {
@@ -133,7 +131,6 @@ impl Music {
         menu: 260,
         menu_row: 32,
         menu_pad: S.xs,
-        wheel: 60.0,
     };
 }
 

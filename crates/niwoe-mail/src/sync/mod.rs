@@ -102,6 +102,8 @@ pub enum Event {
         /// During the first visit of a folder: messages kept so far.
         first_sync: Option<u32>,
     },
+    /// These are its folders now.
+    Folders,
     Changed(Changes),
     /// A connection ended or a step was refused.
     Problem(Problem),

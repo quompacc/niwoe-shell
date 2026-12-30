@@ -1,6 +1,8 @@
 //! Fields and buttons as every program shows them: what is typed with
 //! caret and selection, a password as dots, a button with a word.
 
+use std::ops::Range;
+
 use niwoe_tokens::{Color, FileDialog, Hub, Input, Palette};
 use tiny_skia::PixmapMut;
 
@@ -111,6 +113,41 @@ pub fn password(
         let caret = Rect::new(x.round(), top_in(r, I.text), 1.0, line_height(I.text));
         round_fill(out, caret, 0.0, p.text);
     }
+}
+
+/// So many letters are measured at once: a line can be as long as a book.
+const AT_ONCE: usize = 600;
+
+/// The lines of `text` as they show in `room` pixels, broken between words
+/// where there are any. Together they are the whole text but for its line
+/// breaks.
+pub fn lines(text: &str, size: f32, room: f32) -> Vec<Range<usize>> {
+    let width = |s: &str| niwoe_ui::measure_text(s, size).0 as f32;
+    let mut out = Vec::new();
+    let mut from = 0;
+    for line in text.split('\n') {
+        let end = from + line.len();
+        let mut at = from;
+        while at < end {
+            let ends = text[at..end].char_indices().map(|(i, c)| i + c.len_utf8());
+            let ends: Vec<usize> = ends.take(AT_ONCE).collect();
+            let seen = ends.last().copied().unwrap_or(0);
+            let rest = &text[at..at + seen];
+            if width(rest) <= room && at + seen == end {
+                break;
+            }
+            // At least one letter, however little room there is.
+            let fit = ends.partition_point(|&e| width(&rest[..e]) <= room);
+            let fit = ends[fit.max(1) - 1];
+            let space = rest[..fit].rfind(' ').map(|i| i + 1);
+            let cut = at + space.unwrap_or(fit);
+            out.push(at..cut);
+            at = cut;
+        }
+        out.push(at..end);
+        from = end + 1;
+    }
+    out
 }
 
 /// `text` in lines of at most `room`; a word that is longer is cut.

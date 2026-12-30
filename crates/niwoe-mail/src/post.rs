@@ -9,14 +9,15 @@ use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
 
 use crate::accounts::Account;
+use crate::desk::{self, Lines, Reading, Shelf};
 use crate::net::Trouble;
 use crate::secret;
-use crate::store::{self, Broken, Key, KeyTrouble, Store};
-use crate::sync::{self, Command, Connection, Event, Login, Problem};
+use crate::store::{self, Broken, Key, KeyTrouble, ListScope, Store};
+use crate::sync::{self, Changes, Command, Connection, Event, FetchError, Login, Problem};
 
 /// Why the stored mail stays shut.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,6 +50,14 @@ pub enum News {
     Shut(Shut),
     Open,
     Account(u32, State),
+    /// The folders of an account.
+    Shelves(u32, Vec<Shelf>),
+    /// Lists that show one of these are out of date.
+    Changed(Changes),
+    Lines(Lines),
+    /// Older mail was asked for; whether it came.
+    Older(ListScope, bool),
+    Read(i64, Result<Box<Reading>, FetchError>),
 }
 
 enum Order {
@@ -56,6 +65,9 @@ enum Order {
     Accounts(Vec<Account>),
     /// Try again, whatever is stuck.
     Again,
+    List(ListScope, u32),
+    Older(ListScope),
+    Read(i64),
     /// Give up what cannot be opened and fetch it all once more.
     Anew,
 }
@@ -90,6 +102,20 @@ impl Post {
 
     pub fn again(&self) {
         let _ = self.0.send(Order::Again);
+    }
+
+    /// The first `count` mails of a list.
+    pub fn list(&self, scope: ListScope, count: u32) {
+        let _ = self.0.send(Order::List(scope, count));
+    }
+
+    /// Fetch what is older than what is here.
+    pub fn older(&self, scope: ListScope) {
+        let _ = self.0.send(Order::Older(scope));
+    }
+
+    pub fn read(&self, id: i64) {
+        let _ = self.0.send(Order::Read(id));
     }
 
     pub fn anew(&self) {
@@ -130,6 +156,18 @@ impl Office {
     async fn run(mut self, mut orders: mpsc::UnboundedReceiver<Order>) {
         while let Some(order) = orders.recv().await {
             match order {
+                Order::List(scope, count) => {
+                    self.list(scope, count);
+                    continue;
+                }
+                Order::Older(scope) => {
+                    self.older(scope);
+                    continue;
+                }
+                Order::Read(id) => {
+                    self.read(id);
+                    continue;
+                }
                 Order::Accounts(all) => self.accounts = all,
                 Order::Again => {
                     for line in self.lines.values() {
@@ -181,10 +219,64 @@ impl Office {
         }
         for account in &self.accounts {
             if !self.lines.contains_key(&account.id) {
+                // What is here shows before anything is connected.
+                if let Ok(shelves) = desk::shelves(&lock(&open.store), account.id) {
+                    (self.tell)(News::Shelves(account.id, shelves));
+                }
                 let line = line(account, &open.store, &self.tell);
                 self.lines.insert(account.id, line);
             }
         }
+    }
+
+    fn list(&self, scope: ListScope, count: u32) {
+        let Some(open) = &self.open else { return };
+        match desk::lines(&lock(&open.store), scope, count) {
+            Ok(lines) => (self.tell)(News::Lines(lines)),
+            Err(e) => tracing::warn!("list: {e}"),
+        }
+    }
+
+    fn older(&self, scope: ListScope) {
+        let Some(open) = &self.open else { return };
+        let folders = desk::with_older(&lock(&open.store), scope).unwrap_or_default();
+        let mut answers = Vec::new();
+        for folder in folders {
+            let Some(line) = self.lines.get(&folder.account) else {
+                continue;
+            };
+            let (reply, answer) = oneshot::channel();
+            let folder_id = folder.id;
+            let ask = Command::LoadOlder { folder_id, reply };
+            if line.commands.try_send(ask).is_ok() {
+                answers.push(answer);
+            }
+        }
+        let tell = self.tell.clone();
+        tokio::spawn(async move {
+            let mut came = false;
+            for answer in answers {
+                came |= matches!(answer.await, Ok(Ok(_)));
+            }
+            tell(News::Older(scope, came));
+        });
+    }
+
+    fn read(&self, id: i64) {
+        let Some(open) = &self.open else { return };
+        let (store, tell) = (open.store.clone(), self.tell.clone());
+        let row = lock(&store).message(id);
+        let account = row
+            .as_ref()
+            .ok()
+            .and_then(|r| r.as_ref())
+            .map(|r| r.account);
+        let line = account.and_then(|id| self.lines.get(&id));
+        let commands = line.map(|l| l.commands.clone());
+        tokio::spawn(async move {
+            let read = read(&store, id, commands).await;
+            tell(News::Read(id, read.map(Box::new)));
+        });
     }
 
     fn throw_away(&self) {
@@ -205,6 +297,37 @@ impl Office {
             }
         }
     }
+}
+
+/// The mail `id`, fetched if it is not here yet.
+async fn read(
+    store: &Arc<Mutex<Store>>,
+    id: i64,
+    commands: Option<mpsc::Sender<Command>>,
+) -> Result<Reading, FetchError> {
+    let here = || {
+        let mut store = lock(store);
+        let row = store.message(id).ok()?;
+        let body = store.body(id, niwoe_sys::local_time::unix_now()).ok()?;
+        Some((row, body))
+    };
+    let (row, mut body) = here().ok_or(FetchError::Failed)?;
+    let row = row.ok_or(FetchError::NotFound)?;
+    if body.is_none() {
+        let (reply, answer) = oneshot::channel();
+        let ask = Command::FetchBody {
+            message_id: id,
+            reply,
+        };
+        let commands = commands.ok_or(FetchError::Offline)?;
+        commands.send(ask).await.map_err(|_| FetchError::Offline)?;
+        answer.await.map_err(|_| FetchError::Failed)??;
+        body = here().and_then(|(_, body)| body);
+    }
+    let body = body.ok_or(FetchError::NotFound)?;
+    // A large one takes a while; the connections go on meanwhile.
+    let made = tokio::task::spawn_blocking(move || desk::reading(&row, &body)).await;
+    made.map_err(|_| FetchError::Failed)
 }
 
 const FILE: &str = "mail.db";
@@ -273,6 +396,14 @@ fn line(account: &Account, store: &Arc<Mutex<Store>>, tell: &Tell) -> Line {
     });
     let (tell, counted) = (tell.clone(), store.clone());
     let hear = move |event| {
+        if matches!(event, Event::Folders | Event::Changed(_)) {
+            if let Ok(shelves) = desk::shelves(&lock(&counted), id) {
+                tell(News::Shelves(id, shelves));
+            }
+        }
+        if let Event::Changed(changes) = &event {
+            tell(News::Changed(changes.clone()));
+        }
         let mut state = state.lock().unwrap_or_else(PoisonError::into_inner);
         let before = *state;
         heard(&mut state, &event);
@@ -308,7 +439,7 @@ fn heard(state: &mut State, event: &Event) {
                 Problem::Malformed | Problem::Refused | Problem::Store => Some(Trouble::Answer),
             };
         }
-        Event::Changed(_) => {}
+        Event::Changed(_) | Event::Folders => {}
     }
 }
 

@@ -186,7 +186,7 @@ impl App {
     }
 
     pub fn wheel(&mut self, steps: f64, x: f64, y: f64) -> bool {
-        let by = (steps * M.wheel) as f32;
+        let by = niwoe_scene::scroll::way(steps);
         let l = &self.layout;
         if self.menu.is_some() {
             return false;

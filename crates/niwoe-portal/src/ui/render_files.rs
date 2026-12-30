@@ -285,16 +285,11 @@ fn tile(
 /// A thin bar at the right of the files when they are taller than it.
 pub fn scrollbar(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
     let c = &dialog.content;
-    let max = c.max_scroll();
-    if max <= 0.0 {
-        return;
-    }
     let vp = c.viewport;
-    let w = D.scrollbar_width as f32;
-    let h = (vp.h * vp.h / c.height).max(D.row_height as f32);
-    let y = vp.y + (vp.h - h) * (dialog.scroll / max);
-    let bar = Rect::new(vp.right() + (D.card_pad as f32 - w) / 2.0, y, w, h);
-    scroll_handle(out, style.palette, bar, false);
+    let lane = Rect::new(vp.right(), vp.y, D.card_pad as f32, vp.h);
+    if let Some(r) = niwoe_scene::scroll::handle(lane, vp.h, vp.h + c.max_scroll(), dialog.scroll) {
+        scroll_handle(out, style.palette, r, false);
+    }
 }
 
 /// The facts card: the focused item's icon, name, type and facts, and

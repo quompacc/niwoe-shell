@@ -1,5 +1,6 @@
 //! Folders from IMAP `LIST` responses: role, display name, which to skip.
 
+use crate::desk::LEVEL;
 use async_imap::imap_proto::NameAttribute;
 
 /// Longest folder path kept; anything longer is skipped.
@@ -96,7 +97,8 @@ pub struct Folder {
     /// The mailbox name exactly as the server sent it (modified UTF-7), for
     /// later IMAP commands.
     pub path: String,
-    /// Decoded, without control or invisible characters, for display only.
+    /// Decoded, without control or invisible characters, for display only;
+    /// [`LEVEL`] stands between its levels.
     pub name: String,
     pub role: Option<Role>,
 }
@@ -110,7 +112,11 @@ impl Folder {
 
 /// Builds a folder from one `LIST` answer, or `None` if it cannot be used:
 /// not selectable, non-existent or unreasonably long.
-pub fn folder(path: &str, attributes: &[NameAttribute<'_>]) -> Option<Folder> {
+pub fn folder(
+    path: &str,
+    delimiter: Option<&str>,
+    attributes: &[NameAttribute<'_>],
+) -> Option<Folder> {
     let flag = |name: &str| {
         attributes
             .iter()
@@ -127,7 +133,7 @@ pub fn folder(path: &str, attributes: &[NameAttribute<'_>]) -> Option<Folder> {
     let role = role(path, attributes);
     Some(Folder {
         path: path.to_owned(),
-        name: display_name(path),
+        name: display_name(path, delimiter),
         role,
     })
 }
@@ -168,7 +174,7 @@ pub fn by_name(folders: &mut [Folder]) {
             continue;
         }
         let usual = |f: &Folder| {
-            let last = f.name.rsplit(['/', '.']).next().unwrap_or_default();
+            let last = f.name.rsplit(LEVEL).next().unwrap_or_default();
             names.contains(&last.to_lowercase().as_str())
         };
         let mut free = folders.iter_mut().filter(|f| f.role.is_none());
@@ -196,9 +202,17 @@ pub fn one_each(folders: &mut [Folder]) {
 /// The folder name for display: modified UTF-7 decoded (or the raw path if
 /// it is not valid), control and invisible characters removed, length
 /// limited.
-pub fn display_name(path: &str) -> String {
-    let decoded = decode_modified_utf7(path).unwrap_or_else(|| path.to_owned());
-    strip_hidden(&decoded).chars().take(MAX_NAME_LEN).collect()
+pub fn display_name(path: &str, delimiter: Option<&str>) -> String {
+    let level = |part: &str| {
+        let decoded = decode_modified_utf7(part).unwrap_or_else(|| part.to_owned());
+        strip_hidden(&decoded)
+    };
+    let levels: Vec<String> = match delimiter.filter(|d| !d.is_empty()) {
+        Some(d) => path.split(d).map(level).collect(),
+        None => vec![level(path)],
+    };
+    let name = levels.join(&LEVEL.to_string());
+    name.chars().take(MAX_NAME_LEN).collect()
 }
 
 /// Decodes IMAP's modified UTF-7 (RFC 3501, section 5.1.3). `None` for
@@ -298,7 +312,7 @@ mod tests {
             ("[Gmail]/Wichtig", vec![ext("\\Important")], None),
         ];
         for (path, attributes, expected) in cases {
-            let folder = folder(path, &attributes).unwrap();
+            let folder = folder(path, None, &attributes).unwrap();
             assert_eq!(folder.role, expected, "{path}");
             assert_eq!(folder.path, path);
         }
@@ -306,20 +320,20 @@ mod tests {
 
     #[test]
     fn unusable_folders_are_skipped() {
-        assert!(folder("[Gmail]", &[NameAttribute::NoSelect]).is_none());
-        assert!(folder("Weg", &[ext("\\NonExistent")]).is_none());
-        assert!(folder("Weg", &[ext("\\NOSELECT")]).is_none());
-        assert!(folder("", &[]).is_none());
-        assert!(folder(&"a".repeat(1001), &[]).is_none());
+        assert!(folder("[Gmail]", None, &[NameAttribute::NoSelect]).is_none());
+        assert!(folder("Weg", None, &[ext("\\NonExistent")]).is_none());
+        assert!(folder("Weg", None, &[ext("\\NOSELECT")]).is_none());
+        assert!(folder("", None, &[]).is_none());
+        assert!(folder(&"a".repeat(1001), None, &[]).is_none());
         // \Noinferiors only forbids children.
-        assert!(folder("Notes", &[NameAttribute::NoInferiors]).is_some());
+        assert!(folder("Notes", None, &[NameAttribute::NoInferiors]).is_some());
     }
 
     #[test]
     fn a_role_is_kept_by_the_first_folder_only() {
         let mut folders = vec![
-            folder("Sent", &[NameAttribute::Sent]).unwrap(),
-            folder("Sent Items", &[NameAttribute::Sent]).unwrap(),
+            folder("Sent", None, &[NameAttribute::Sent]).unwrap(),
+            folder("Sent Items", None, &[NameAttribute::Sent]).unwrap(),
         ];
         one_each(&mut folders);
         assert_eq!(folders[0].role, Some(Role::Sent));
@@ -336,7 +350,10 @@ mod tests {
             "INBOX.Belege",
             "Spam",
         ];
-        let mut folders: Vec<_> = names.iter().map(|n| folder(n, &[]).unwrap()).collect();
+        let mut folders: Vec<_> = names
+            .iter()
+            .map(|n| folder(n, Some("."), &[]).unwrap())
+            .collect();
         by_name(&mut folders);
         let roles: Vec<_> = folders.iter().map(|f| f.role).collect();
         let expected = [
@@ -351,8 +368,8 @@ mod tests {
 
         // What the server says goes first.
         let mut said = vec![
-            folder("Sent", &[]).unwrap(),
-            folder("Raus", &[NameAttribute::Sent]).unwrap(),
+            folder("Sent", None, &[]).unwrap(),
+            folder("Raus", None, &[NameAttribute::Sent]).unwrap(),
         ];
         by_name(&mut said);
         assert_eq!((said[0].role, said[1].role), (None, Some(Role::Sent)));
@@ -401,13 +418,13 @@ mod tests {
 
     #[test]
     fn display_names_are_sanitised() {
-        assert_eq!(display_name("Entw&APw-rfe"), "Entwürfe");
+        assert_eq!(display_name("Entw&APw-rfe", None), "Entwürfe");
         // Malformed: shown as sent, minus control characters.
-        assert_eq!(display_name("Entw&APw"), "Entw&APw");
-        assert_eq!(display_name("bad\r\nname"), "badname");
+        assert_eq!(display_name("Entw&APw", None), "Entw&APw");
+        assert_eq!(display_name("bad\r\nname", None), "badname");
         // Encoded control and bidi characters are removed after decoding:
         // U+0007, U+202E.
-        assert_eq!(display_name("a&AAc-b&IC4-c"), "abc");
-        assert_eq!(display_name(&"x".repeat(500)).chars().count(), 200);
+        assert_eq!(display_name("a&AAc-b&IC4-c", None), "abc");
+        assert_eq!(display_name(&"x".repeat(500), None).chars().count(), 200);
     }
 }

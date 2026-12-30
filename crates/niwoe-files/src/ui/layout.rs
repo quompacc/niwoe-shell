@@ -174,15 +174,12 @@ impl Layout {
 
     /// The handle in it for files scrolled to `scroll` of `most`.
     pub fn handle(&self, scroll: f32, most: f32) -> Option<Rect> {
-        if most <= 0.0 {
-            return None;
-        }
         let strip = self.scrollbar();
-        let track = strip.h - M.pad as f32;
-        let h = (track * strip.h / (strip.h + most)).max(M.scrollbar_min as f32);
-        let w = M.scrollbar as f32;
-        let y = strip.y + (track - h) * (scroll / most).clamp(0.0, 1.0);
-        Some(Rect::new(strip.x + (strip.w - w) / 2.0, y, w, h))
+        let lane = Rect {
+            h: strip.h - M.pad as f32,
+            ..strip
+        };
+        niwoe_scene::scroll::handle(lane, strip.h, strip.h + most, scroll)
     }
 }
 

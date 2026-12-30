@@ -28,7 +28,8 @@ der Umsetzung in `niwoe-tokens` übertragen und vom `contrast`-Test geprüft.
 - **Wo was steht.** In `niwoe-tokens/src`: Farben `color.rs`, Schatten `elevation.rs`, Glas und
   Unschärfe `glass.rs`, Fenstergrund `window_bar.rs`, Zustände der Schrift `ink.rs`, kleine
   Karten und Menüs `popup.rs`. Gezeichnet wird in den Programmen mit `niwoe-scene/src/kit.rs`
-  (Karte, Linie, Seitengrund, Rollbalken), in der Shell mit `glass_card.rs`. Der Kompositor
+  (Karte, Linie, Seitengrund), `scroll.rs` (Rad und Rollbalken), `side.rs` (Zeile der linken
+  Spalte), `format.rs` (Größe und Datum), in der Shell mit `glass_card.rs`. Der Kompositor
   nimmt dieselben Werte.
 - **Ein Fenster für alle.** Verbindung, Fenster, Größenänderung, Ziehen, Doppelklick auf den Kopf,
   Tasten, Rad, Zwischenablage und Protokoll stehen einmal in `niwoe-client`. Ein Programm

@@ -413,16 +413,12 @@ fn shown_path(path: &std::path::Path) -> String {
 }
 
 fn scrollbar(out: &mut PixmapMut, app: &App, p: Palette) {
-    let most = app.grid.most();
-    if most <= 0.0 {
-        return;
-    }
     let b = app.layout.body;
-    let w = FileDialog::DEFAULT.scrollbar_width as f32;
-    let h = (b.h * b.h / (b.h + most)).max(M.row as f32);
-    let y = b.y + (b.h - h) * app.scroll / most;
-    let x = b.right() + (M.pad_x as f32 - w) / 2.0;
-    scroll_handle(out, p, Rect::new(x, y, w, h), false);
+    let lane = Rect::new(b.right(), b.y, M.pad_x as f32, b.h);
+    let height = b.h + app.grid.most();
+    if let Some(r) = niwoe_scene::scroll::handle(lane, b.h, height, app.scroll) {
+        scroll_handle(out, p, r, false);
+    }
 }
 
 pub fn menu(out: &mut PixmapMut, app: &App, menu: &Menu, f: &Frame) {

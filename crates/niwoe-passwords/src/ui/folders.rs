@@ -4,6 +4,7 @@ use niwoe_i18n::t;
 use niwoe_scene::field::{Edit, Field};
 use niwoe_scene::keys::{Key, Mods};
 use niwoe_scene::kit::Rect;
+use niwoe_scene::side::sign_at;
 use niwoe_vault::folders::{for_ever, in_bin, is_fixed, is_taken};
 use niwoe_vault::GroupId;
 
@@ -19,11 +20,6 @@ pub struct Naming {
     pub id: GroupId,
     pub field: Field,
     pub error: Option<&'static str>,
-}
-
-/// Where the sign of a row starts, by how deep it lies.
-pub fn sign_at(depth: usize) -> f32 {
-    (M.row_pad + depth.min(6) as i32 * M.indent) as f32
 }
 
 impl App {

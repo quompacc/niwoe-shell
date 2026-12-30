@@ -152,7 +152,8 @@ impl Engine {
                     return false;
                 };
                 if there.len() < folders::MOST {
-                    there.extend(folders::folder(&data.name, &data.name_attributes));
+                    let between = data.delimiter.as_deref();
+                    there.extend(folders::folder(&data.name, between, &data.name_attributes));
                 }
                 true
             })
@@ -165,7 +166,9 @@ impl Engine {
             self.problem(Problem::Refused);
             return Ok(());
         }
-        self.db(|s| s.set_folders(self.account, &there))
+        self.db(|s| s.set_folders(self.account, &there))?;
+        self.events.as_ref()(Event::Folders);
+        Ok(())
     }
 
     pub(super) fn status(&self, connection: Connection) {

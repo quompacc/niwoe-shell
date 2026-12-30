@@ -142,7 +142,11 @@ async fn list<S: Io>(session: &mut Session<Capped<S>>) -> Result<Vec<Folder>, Tr
         // Read to the end also when there are too many: the connection
         // stays in step.
         if all.len() < folders::MOST {
-            all.extend(folders::folder(name.name(), name.attributes()));
+            all.extend(folders::folder(
+                name.name(),
+                name.delimiter(),
+                name.attributes(),
+            ));
         }
     }
     folders::one_each(&mut all);

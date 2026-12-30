@@ -3,6 +3,7 @@
 
 use std::ffi::CStr;
 
+use niwoe_scene::window::Frame;
 use niwoe_scene::window::{Button, Buttons};
 use niwoe_scene::Style;
 use niwoe_sys::hidpi::SurfaceScale;
@@ -274,6 +275,24 @@ impl Pane {
         self.surface.commit();
         self.dirty = false;
         self.waiting = true;
+    }
+
+    /// The same for a program that keeps canvases between two pictures.
+    pub fn picture<U: Wired, S>(
+        &mut self,
+        wl: &Wl<U>,
+        scratch: &mut S,
+        paint: impl FnOnce(&mut [u8], u32, u32, &mut Frame<S>),
+    ) {
+        self.draw(wl, |on| {
+            let mut frame = Frame {
+                style: on.style,
+                ground: on.ground,
+                scratch,
+            };
+            paint(on.pixels, on.width, on.height, &mut frame);
+        });
+        wl.flush();
     }
 
     /// Gone for the user, while the last of its work comes to an end.

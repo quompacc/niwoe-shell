@@ -33,7 +33,7 @@ use layout::Target;
 use niwoe_client::keyboard::Keyboard;
 use niwoe_client::look::Look;
 use niwoe_client::pane::{Kind, Pane};
-use niwoe_client::program::{self, channel_to, Other, Parts, Program, Scroll};
+use niwoe_client::program::{self, channel_to, Other, Parts, Program};
 use niwoe_client::wl::Wl;
 use niwoe_tokens::Music;
 use render::Frame;
@@ -305,14 +305,9 @@ impl Program for Ui {
         self.apply(action, Some(serial));
     }
 
-    fn scrolled(&mut self, scroll: Scroll) {
-        if scroll.sideways {
-            return;
-        }
+    fn wheel(&mut self, steps: f64) -> bool {
         let (x, y) = self.pointer;
-        if self.app.wheel(scroll.steps(), x, y) {
-            self.redraw();
-        }
+        self.app.wheel(steps, x, y)
     }
 
     fn typed(&mut self, key: Key, text: String) {

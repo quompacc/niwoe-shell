@@ -1,0 +1,252 @@
+//! What the window shows of the stored mail: folders, lines of a list, one
+//! mail. Everything in it is cleaned; nothing here asks the network.
+
+use crate::clean::{self, Dmarc, SenderWarning};
+use crate::mime::{self, BodyText};
+use crate::net::Role;
+use crate::store::{Broken, ListScope, MessageRow, Store};
+use crate::sync::{parse_address_lines, warnings_from_bits};
+
+/// Between the levels of a folder's name.
+pub const LEVEL: char = '\u{1f}';
+/// More of a mail's text is not shown.
+const MOST_TEXT: usize = 200_000;
+
+/// A folder in the left column.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Shelf {
+    pub id: i64,
+    pub role: Option<Role>,
+    /// The last part of its name.
+    pub name: String,
+    pub depth: usize,
+    pub unread: u32,
+}
+
+/// The folders of an account: the known ones first, then the user's own,
+/// each below the one it lies in.
+pub fn shelves(store: &Store, account: u32) -> Result<Vec<Shelf>, Broken> {
+    const FIRST: [Role; 6] = [
+        Role::Inbox,
+        Role::Drafts,
+        Role::Sent,
+        Role::Archive,
+        Role::Spam,
+        Role::Trash,
+    ];
+    let unread = store.unread_counts(account)?;
+    let mut folders = store.folders(account)?;
+    let place = |role: Option<Role>| FIRST.iter().position(|r| Some(*r) == role);
+    folders.sort_by_cached_key(|f| {
+        let place = place(f.role).unwrap_or(FIRST.len());
+        (place, f.name.to_lowercase())
+    });
+    let shelf = |f: crate::store::Folder| {
+        let mut levels: Vec<&str> = f.name.split(LEVEL).collect();
+        // Many servers keep every folder below the inbox.
+        if levels.len() > 1 && levels[0].eq_ignore_ascii_case("INBOX") {
+            levels.remove(0);
+        }
+        let counts = matches!(f.role, None | Some(Role::Inbox | Role::Archive));
+        let unread = unread.iter().find(|(id, _)| *id == f.id && counts);
+        Shelf {
+            id: f.id,
+            role: f.role,
+            name: levels.last().copied().unwrap_or_default().to_owned(),
+            depth: if f.role.is_some() {
+                0
+            } else {
+                levels.len() - 1
+            },
+            unread: unread.map_or(0, |(_, n)| *n),
+        }
+    };
+    Ok(folders.into_iter().map(shelf).collect())
+}
+
+/// A mail in a list.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Line {
+    pub id: i64,
+    /// Who wrote it; in the user's own mails who gets it.
+    pub who: String,
+    pub subject: String,
+    pub snippet: String,
+    pub date: i64,
+    pub unread: bool,
+    pub flagged: bool,
+    pub attachment: bool,
+    /// The sender is not what it seems.
+    pub doubtful: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Lines {
+    pub scope: ListScope,
+    pub lines: Vec<Line>,
+    /// There are more on this computer.
+    pub more: bool,
+    /// There are older ones at the provider.
+    pub older: bool,
+}
+
+pub fn lines(store: &Store, scope: ListScope, count: u32) -> Result<Lines, Broken> {
+    let folders = in_scope(store, scope)?;
+    let mut rows = store.list_messages(scope, None, count.saturating_add(1))?;
+    let more = rows.len() > count as usize;
+    rows.truncate(count as usize);
+    let own = |row: &MessageRow| {
+        let folder = folders.iter().find(|f| f.id == row.folder_id);
+        folder.is_some_and(|f| matches!(f.role, Some(Role::Sent | Role::Drafts)))
+    };
+    let lines = rows.into_iter().map(|row| {
+        let own = own(&row);
+        line(row, own)
+    });
+    Ok(Lines {
+        scope,
+        lines: lines.collect(),
+        more,
+        older: !unfinished(store, &folders)?.is_empty(),
+    })
+}
+
+fn line(row: MessageRow, own: bool) -> Line {
+    let m = row.message;
+    let who = match own {
+        true => names(&m.recipients),
+        false => called(&m.from_name, &m.from_address),
+    };
+    Line {
+        id: row.id,
+        who,
+        subject: m.subject,
+        snippet: row.snippet,
+        date: m.date,
+        unread: !m.flags.seen,
+        flagged: m.flags.flagged,
+        attachment: m.has_attachment,
+        doubtful: m.sender_warnings != 0 || m.dmarc == Dmarc::Fail,
+    }
+}
+
+fn called(name: &str, address: &str) -> String {
+    let name = if name.is_empty() { address } else { name };
+    name.to_owned()
+}
+
+fn names(lines: &str) -> String {
+    let all = parse_address_lines(lines);
+    let all: Vec<_> = all.iter().map(|(n, a)| called(n, a)).collect();
+    all.join(", ")
+}
+
+fn in_scope(store: &Store, scope: ListScope) -> Result<Vec<crate::store::Folder>, Broken> {
+    match scope {
+        ListScope::Folder(id) => Ok(store.folder(id)?.into_iter().collect()),
+        ListScope::Unified => store.inboxes(),
+    }
+}
+
+type Folders = Vec<crate::store::Folder>;
+
+fn unfinished(store: &Store, folders: &[crate::store::Folder]) -> Result<Folders, Broken> {
+    let mut open = Vec::new();
+    for folder in folders {
+        // One that was never opened comes by itself.
+        let sync = store.folder_sync(folder.id)?;
+        if sync.is_some_and(|s| !s.complete && s.uidnext.is_some()) {
+            open.push(folder.clone());
+        }
+    }
+    Ok(open)
+}
+
+/// The folders with older mail at the provider.
+pub fn with_older(store: &Store, scope: ListScope) -> Result<Folders, Broken> {
+    unfinished(store, &in_scope(store, scope)?)
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Attachment {
+    /// Empty when it has none.
+    pub name: String,
+    pub size: u64,
+}
+
+/// A mail to read.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Reading {
+    pub id: i64,
+    pub subject: String,
+    pub from: (String, String),
+    pub to: String,
+    pub date: i64,
+    pub warnings: Vec<SenderWarning>,
+    /// The provider says it is not from there.
+    pub forged: bool,
+    pub text: String,
+    /// It goes on, but is too long.
+    pub cut: bool,
+    pub attachments: Vec<Attachment>,
+}
+
+pub fn reading(row: &MessageRow, raw: &[u8]) -> Reading {
+    let body = mime::parse_body(raw);
+    let mut text = String::new();
+    let mut cut = false;
+    // One by one: what one block opens must not swallow the next.
+    for block in &body.blocks {
+        let clean = match block {
+            BodyText::Plain(plain) => clean::clean_lines(plain, MOST_TEXT + 1),
+            BodyText::Html(html) => clean::clean_lines(&clean::html_to_text(html), MOST_TEXT + 1),
+        };
+        if !text.is_empty() {
+            text.push_str("\n\n");
+        }
+        text.push_str(clean.trim_matches('\n'));
+    }
+    if let Some((end, _)) = text.char_indices().nth(MOST_TEXT) {
+        text.truncate(end);
+        cut = true;
+    }
+    let attachments = body.attachments.iter().map(|part| Attachment {
+        name: clean::clean_text(part.name.as_deref().unwrap_or_default(), 200),
+        size: part.size as u64,
+    });
+    let m = &row.message;
+    Reading {
+        id: row.id,
+        subject: m.subject.clone(),
+        from: (m.from_name.clone(), m.from_address.clone()),
+        to: names(&m.recipients),
+        date: m.date,
+        warnings: warnings_from_bits(m.sender_warnings),
+        forged: m.dmarc == Dmarc::Fail,
+        text: thin(&text),
+        cut,
+        attachments: attachments.collect(),
+    }
+}
+
+/// Never more than one empty line; mails made of tables are full of them.
+fn thin(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut empty = 0;
+    for line in text.lines() {
+        let line = line.trim_end();
+        empty = if line.is_empty() { empty + 1 } else { 0 };
+        if empty > 1 {
+            continue;
+        }
+        if !out.is_empty() {
+            out.push('\n');
+        }
+        out.push_str(line);
+    }
+    out
+}
+
+#[cfg(test)]
+#[path = "desk_tests.rs"]
+mod tests;

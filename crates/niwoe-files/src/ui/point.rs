@@ -259,7 +259,7 @@ impl App {
     }
 
     pub fn wheel(&mut self, steps: f64, x: f64, y: f64) -> bool {
-        let by = (steps * M.wheel) as f32;
+        let by = niwoe_scene::scroll::way(steps);
         if self.layout.side.contains(x, y) {
             let to = (self.side_scroll + by).clamp(0.0, self.side_most());
             let changed = to != self.side_scroll;

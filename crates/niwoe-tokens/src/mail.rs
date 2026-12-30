@@ -2,7 +2,7 @@
 //! [`crate::Input`], colours the palette's and [`crate::FileDialog`]'s fills
 //! on glass.
 
-use crate::{Radius, Spacing, Typography, WindowBar};
+use crate::{Radius, Side, Spacing, Typography, WindowBar};
 
 const S: Spacing = Spacing::DEFAULT;
 
@@ -30,6 +30,15 @@ pub struct Mail {
     pub gap_small: i32,
     /// The card an account is set up on.
     pub card: i32,
+    /// The list of mails, one in it with the dot of an unread one, and the
+    /// least room beside it for the open mail: else only one of them shows.
+    pub list: i32,
+    pub mail: i32,
+    pub dot: i32,
+    pub read_min: i32,
+    /// The widest lines of a mail, and the room between them.
+    pub page_max: i32,
+    pub line_gap: i32,
     pub card_radius: i32,
     pub card_pad: i32,
     /// A server that is shown, not written.
@@ -45,12 +54,12 @@ impl Mail {
         height: 760,
         min_width: 644,
         min_height: 560,
-        side: 264,
-        side_pad: S.sm,
-        row: 32,
-        row_pad: 10,
+        side: Side::DEFAULT.width,
+        side_pad: Side::DEFAULT.pad,
+        row: Side::DEFAULT.row,
+        row_pad: Side::DEFAULT.row_pad,
         head: WindowBar::DEFAULT.height,
-        icon: 16,
+        icon: Side::DEFAULT.icon,
         radius: Radius::DEFAULT.md,
         text: Typography::DEFAULT.body_size as f32,
         small: Typography::DEFAULT.caption_size as f32,
@@ -59,6 +68,12 @@ impl Mail {
         gap: 18,
         gap_small: 8,
         card: 520,
+        list: 360,
+        mail: 76,
+        dot: 8,
+        read_min: 400,
+        page_max: 760,
+        line_gap: 4,
         card_radius: Radius::DEFAULT.lg,
         card_pad: S.lg,
         server: 52,

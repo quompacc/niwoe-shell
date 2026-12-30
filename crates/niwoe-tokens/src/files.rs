@@ -100,10 +100,6 @@ pub struct Files {
     pub carried_height: i32,
     /// The note in the middle of an empty folder.
     pub note_symbol: u32,
-    pub scrollbar: i32,
-    pub scrollbar_min: i32,
-    /// One step of the wheel.
-    pub wheel: f64,
     /// Two clicks within this many milliseconds open.
     pub double_click: u64,
     /// The old picture stays this long while a folder is read.
@@ -178,9 +174,6 @@ impl Files {
         carried: 200,
         carried_height: 32,
         note_symbol: 40,
-        scrollbar: 6,
-        scrollbar_min: 32,
-        wheel: 60.0,
         double_click: 400,
         hold: 150,
     };
