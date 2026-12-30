@@ -265,8 +265,10 @@ end
 -- that follow. The menu tells which there are, the button only on or off.
 local CODES = { de = { de = true, deu = true, ger = true }, en = { en = true, eng = true } }
 
+-- Music has none: a text of the same name beside a song belongs to a film.
 local function subtitles()
     local all, on = {}, nil
+    if not film() then return all, on end
     for _, t in ipairs(p["track-list"] or {}) do
         if t.type == "sub" then
             all[#all + 1] = t
@@ -318,7 +320,7 @@ local function menu_rows()
     for _, kind in ipairs({ { "audio", "aid", o.t_audio }, { "sub", "sid", o.t_subtitles } }) do
         local tracks = {}
         for _, t in ipairs(p["track-list"] or {}) do
-            if t.type == kind[1] then tracks[#tracks + 1] = t end
+            if t.type == kind[1] and (t.type ~= "sub" or film()) then tracks[#tracks + 1] = t end
         end
         if #tracks > 0 then
             rows[#rows + 1] = { head = kind[3] }
@@ -811,6 +813,7 @@ mp.register_event("file-loaded", function()
     -- Ask now: the observer may still tell of the file before.
     p["track-list"] = mp.get_property_native("track-list")
     -- On for the film before: on for this one, whatever its number is there.
+    if not film() then mp.set_property("sid", "no") end
     local all, on = subtitles()
     if on then
         state.subtitles, state.chosen = true, on.id
