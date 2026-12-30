@@ -1,29 +1,40 @@
 # NIWOE Shell
 
-Desktop-Shell für NIWOE: Leiste, Hub, Einstellungen, Benachrichtigungen,
-Sperrbildschirm und Passwortabfrage. Geschrieben in Rust, läuft als normaler
-Wayland-Client unter dem Compositor [niri](https://github.com/YaLTeR/niri) auf
-Void Linux.
+Desktop und Programme von NIWOE, einem Linux aus einem Guss: Leiste, Startmenü,
+Einstellungen, Store, Anmeldung und Sperre, dazu Dateimanager, Vorschau,
+Passwortmanager, Musik und Medienspieler. Geschrieben in Rust, auf Void Linux.
 
-Status: in Entwicklung, noch kein Download. Phasen 1 bis 5 sind gebaut und
-in einer Test-VM unter niri geprüft; der aktuelle Stand steht in
-[`docs/STAND.md`](docs/STAND.md). Projektseite:
+Die Fenster zeichnet und ordnet der eigene Kompositor
+[niwoe-compositor](https://github.com/quompacc/niwoe-compositor). Wer Kacheln und
+Tastatur lieber mag, wählt beim Anmelden „NIWOE mit niri“; dieselbe Shell läuft auch
+unter [niri](https://github.com/YaLTeR/niri).
+
+Status: in Entwicklung, täglich in Benutzung, noch kein Download für alle. Der
+aktuelle Stand steht in [`docs/STAND.md`](docs/STAND.md). Projektseite:
 <https://quompacc.github.io/niwoe/>.
+
+*English: the desktop shell and programs of NIWOE, a Linux built as one, with its own
+compositor. More on the [project page](https://quompacc.github.io/niwoe/en/).*
 
 ## Crates
 
+Die wichtigsten:
+
 | Crate | Aufgabe |
 |---|---|
-| `niwoe-shell` | Leiste, Hub, Einstellungen, Schnelleinstellungen, Benachrichtigungen, Tray |
-| `niwoe-lock` | Sperrbildschirm |
+| `niwoe-shell` | Leiste, Startmenü, Einstellungen, Store, Seitenleiste, Benachrichtigungen |
+| `niwoe-greeter`, `niwoe-lock` | Anmeldung und Sperrbildschirm |
+| `niwoe-files`, `niwoe-portal` | Dateimanager und Dateidialog |
+| `niwoe-preview` | Vorschau für Bilder, Texte, PDF, Word, Excel und 3D-Modelle |
+| `niwoe-passwords`, `niwoe-vault` | Passwortmanager für KeePass-Datenbanken |
+| `niwoe-music`, `niwoe-player` | Musiksammlung und Medienspieler, beide mit mpv |
+| `niwoe-screenshot` | Bildschirmfoto und Bildschirmvideo |
+| `niwoe-backup` | Datensicherung mit restic |
+| `niwoe-pkgd` | Pakete installieren und aktualisieren, mit Snapshot davor |
 | `niwoe-polkit` | Passwortabfrage (polkit-Agent) |
-| `niwoe-config` | Konfiguration lesen und schreiben |
-| `niwoe-ui` | gemeinsame UI-Bausteine |
-| `niwoe-tokens` | einzige Quelle für Farben, Radien, Abstände, Schriften |
-| `niwoe-niri` | einzige Stelle, die niri kennt (Ereignisstrom, Aktionen) |
-| `niwoe-ctl` | Kommandozeile für niri-Tastenkürzel, spricht mit der Shell |
-| `niwoe-app-catalog` | installierte Programme |
-| `niwoe-freetype` | Schriftdarstellung |
+| `niwoe-tokens`, `niwoe-ui`, `niwoe-scene` | gemeinsame Farben, Maße und Bausteine |
+| `niwoe-config`, `niwoe-i18n` | Einstellungen lesen und schreiben, Texte auf Deutsch und Englisch |
+| `niwoe-niri`, `niwoe-ctl` | Verbindung zum Kompositor, Kommandozeile für Tastenkürzel |
 
 ## Bauen
 
