@@ -23,7 +23,7 @@ Bildschirm (`docs/passwoerter.md`), in der VM geprüft. Hauptpasswort
 setzen, ebenfalls in der VM geprüft. Danach nach Wunsch des Nutzers: YubiKey.
 Eigene Sicherheitsprüfung erledigt, Funde behoben. Die ISO dazu liegt nur lokal (`niwoe-os/out`).
 
-Nach 0.30.0, noch nicht veröffentlicht (30.12.2026):
+0.30.1, noch nicht veröffentlicht (30.12.2026):
 
 - **Zusammenführen mit Zufallstests** (`proptest`, nur für Tests; `niwoe-vault/src/merge_tests.rs`): Zwei Geräte ändern
   und speichern beliebig, nichts Eingetipptes darf fehlen. Gefunden und behoben: Ein Gerät konnte nicht mehr speichern,
