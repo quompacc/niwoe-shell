@@ -26,8 +26,9 @@
 // answer with an empty line so the helper can fail cleanly instead of
 // hanging.
 
-use std::io::{BufRead, BufReader, Write};
-use std::process::{Command, Stdio};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::os::unix::net::UnixStream;
+use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -47,57 +48,71 @@ fn find_helper() -> Option<&'static str> {
         .find(|p| std::path::Path::new(p).exists())
 }
 
-/// Drive the helper for a single auth attempt. Blocking.
-/// Returns `true` if the helper reported SUCCESS (and therefore already
-/// invoked `AuthenticationAgentResponse` on polkitd).
-pub fn authenticate_via_helper(username: &str, cookie: &str, password: &Zeroizing<String>) -> bool {
-    let Some(helper) = find_helper() else {
-        tracing::error!("polkit-agent-helper-1 not found on system");
-        return false;
-    };
+/// Where the helper listens when systemd starts it (polkit 126 and newer, e.g.
+/// Arch, where the program has no setuid bit). The folder belongs to root.
+const HELPER_SOCKET: &str = "/run/polkit/agent-helper.socket";
 
-    let mut child = match Command::new(helper)
+/// A helper that waits for the password: what it says, what it hears, and the
+/// process when it is ours.
+struct Helper {
+    says: Box<dyn Read + Send>,
+    hears: Box<dyn Write>,
+    child: Option<Child>,
+}
+
+/// Through systemd's socket, else by starting the setuid program, as polkit's
+/// own library does it.
+fn open(username: &str, cookie: &str) -> std::io::Result<Helper> {
+    if let Ok(socket) = UnixStream::connect(HELPER_SOCKET) {
+        let mut hears = socket.try_clone()?;
+        write!(hears, "{username}\n{cookie}\n")?;
+        return Ok(Helper {
+            says: Box::new(socket),
+            hears: Box::new(hears),
+            child: None,
+        });
+    }
+    let helper = find_helper().ok_or(std::io::ErrorKind::NotFound)?;
+    let mut child = Command::new(helper)
         .arg(username)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
-        .spawn()
-    {
-        Ok(c) => c,
-        Err(e) => {
-            tracing::error!(helper, error = %e, "spawn polkit-agent-helper-1 failed");
-            return false;
-        }
-    };
-
-    // Send the cookie + newline; the helper waits for this before
-    // starting PAM.
-    {
-        let stdin = match child.stdin.as_mut() {
-            Some(s) => s,
-            None => {
-                tracing::error!("polkit-agent-helper-1 stdin not available");
-                let _ = child.kill();
-                return false;
-            }
-        };
-        if let Err(e) = writeln!(stdin, "{cookie}") {
-            tracing::error!(error = %e, "write cookie to helper failed");
-            let _ = child.kill();
-            return false;
-        }
+        .spawn()?;
+    let says = child.stdout.take().expect("piped stdout");
+    let mut hears = child.stdin.take().expect("piped stdin");
+    // The helper waits for the cookie before starting PAM.
+    if let Err(error) = writeln!(hears, "{cookie}") {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(error);
     }
+    Ok(Helper {
+        says: Box::new(says),
+        hears: Box::new(hears),
+        child: Some(child),
+    })
+}
 
-    // Loop over the helper's PAM proxy lines.
-    let stdout = match child.stdout.take() {
-        Some(s) => s,
-        None => {
-            tracing::error!("polkit-agent-helper-1 stdout not available");
-            let _ = child.kill();
+/// Drive the helper for a single auth attempt. Blocking.
+/// Returns `true` if the helper reported SUCCESS (and therefore already
+/// invoked `AuthenticationAgentResponse` on polkitd).
+pub fn authenticate_via_helper(username: &str, cookie: &str, password: &Zeroizing<String>) -> bool {
+    // A line break would answer more than was asked.
+    if username.contains('\n') || cookie.contains('\n') {
+        return false;
+    }
+    let Helper {
+        says: stdout,
+        hears: mut stdin,
+        mut child,
+    } = match open(username, cookie) {
+        Ok(helper) => helper,
+        Err(error) => {
+            tracing::error!(%error, "polkit-agent-helper-1 did not start");
             return false;
         }
     };
-    let mut stdin = child.stdin.take().expect("piped stdin");
     let (line_tx, line_rx) = mpsc::channel::<Result<Option<String>, String>>();
     std::thread::spawn(move || {
         let mut reader = BufReader::new(stdout);
@@ -167,19 +182,27 @@ pub fn authenticate_via_helper(username: &str, cookie: &str, password: &Zeroizin
         } else if let Some(msg) = trimmed.strip_prefix("PAM_ERROR_MSG ") {
             tracing::debug!(msg = %msg, "PAM error message");
         } else if trimmed == "SUCCESS" {
-            let _ = child.wait();
+            finish(&mut child, false);
             return true;
         } else if trimmed == "FAILURE" {
-            let _ = child.wait();
+            finish(&mut child, false);
             return false;
         } else if !trimmed.is_empty() {
             tracing::warn!(line = %trimmed, "unexpected helper line");
         }
     }
 
-    let _ = child.kill();
-    let _ = child.wait();
+    finish(&mut child, true);
     false
+}
+
+fn finish(child: &mut Option<Child>, kill: bool) {
+    if let Some(child) = child {
+        if kill {
+            let _ = child.kill();
+        }
+        let _ = child.wait();
+    }
 }
 
 #[cfg(test)]
