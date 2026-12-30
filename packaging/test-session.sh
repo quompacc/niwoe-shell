@@ -66,4 +66,30 @@ run
 check "a link stays" [ -L "$user" ]
 check "its file too" grep -qx "// old" "$t/linked"
 check "nothing is left behind" [ -z "$(find "$t/home" -name '*.niwoe-new')" ]
+
+# The own compositor and what follows when it ends: $1 its exit code, $2 what
+# it does before.
+own() {
+    printf '#!/bin/sh\n%s\nexit %s\n' "$2" "$1" >"$t/bin/niwoe-compositor"
+    chmod +x "$t/bin/niwoe-compositor"
+    rm -f "$t/niri-ran"
+    sed -i "s#/usr/bin/niwoe-compositor#$t/bin/niwoe-compositor#g" "$t/session"
+    env -i PATH="$t/bin:$PATH" HOME="$t/home" XDG_RUNTIME_DIR="$t/run" \
+        sh "$t/session" niwoe || :
+}
+lock="mkdir -p \"\$XDG_RUNTIME_DIR/niwoe/screen-lock\"; : >\"\$XDG_RUNTIME_DIR/niwoe/screen-lock/locked\""
+own 3 :
+check "no desktop: niri takes over" [ -e "$t/niri-ran" ]
+own 1 :
+check "a desktop that breaks at once: niri takes over" [ -e "$t/niri-ran" ]
+own 0 :
+check "logging out ends the session" [ ! -e "$t/niri-ran" ]
+own 1 "$lock"
+check "broken while locked: the login comes back, never niri" [ ! -e "$t/niri-ran" ]
+own 3 "$lock"
+check "the same whatever it says" [ ! -e "$t/niri-ran" ]
+own 1 :
+check "a lock of the session before does not count" [ -e "$t/niri-ran" ]
+own 1 "sleep 11"
+check "broken later: the login comes back" [ ! -e "$t/niri-ran" ]
 [ "$fails" = 0 ]

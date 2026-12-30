@@ -93,16 +93,22 @@ fi
 # If the own compositor does not come up (exit code 3), or ends with an error
 # within seconds, niri takes over and the shell says so (NIWOE_FALLBACK).
 # Later it is not a failed start: then the login comes back, as with niri.
+# It also comes back once the screen was locked (niwoe-lock leaves a file,
+# niwoe_sys::screen_lock), however soon that was: niri would start unlocked.
+# The time is that since the computer started, no clock that can be set.
 exec dbus-run-session sh -c '
 if command -v gnome-keyring-daemon >/dev/null; then
     (gnome-keyring-daemon --start --components=secrets >/dev/null 2>&1 &)
 fi
 if [ -n "$1" ]; then
-    begin=$(date +%s)
+    locked=$XDG_RUNTIME_DIR/niwoe/screen-lock/locked
+    rm -f "$locked"
+    up() { cut -d. -f1 /proc/uptime; }
+    begin=$(up)
     niwoe-compositor --session /usr/libexec/niwoe-compositor-start >"$2/compositor.log" 2>&1
     code=$?
-    lasted=$(($(date +%s) - begin))
-    if [ "$code" = 0 ] || { [ "$code" != 3 ] && [ "$lasted" -ge 10 ]; }; then
+    lasted=$(($(up) - begin))
+    if [ "$code" = 0 ] || [ -e "$locked" ] || { [ "$code" != 3 ] && [ "$lasted" -ge 10 ]; }; then
         exit "$code"
     fi
     echo "niwoe-session: ended with $code after $lasted s, going on with niri" >>"$2/compositor.log"
