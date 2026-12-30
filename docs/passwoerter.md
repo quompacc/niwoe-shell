@@ -185,6 +185,8 @@ Restrisiken:
   die Datenbank von selbst, während etwas getippt ist, und verlangt der Stick eine Berührung,
   geht das Getippte verloren, wenn niemand ihn berührt.
 - Änderungen anderer Geräte zeigt das Fenster erst nach erneutem Entsperren.
+- Ein YubiKey mit abgeschalteter Smartcard-Funktion (CCID) ist für den Benutzer nicht lesbar: Nur die
+  Regeln von eudev und elogind für Smartcards geben ihn frei.
 - Ältere Einmalcode-Felder (`TimeOtp-*`, `TOTP Seed`) und Verweise (`{REF:…}`) erscheinen roh.
 - Große Datenbanken,
   KeePassium.

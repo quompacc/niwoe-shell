@@ -23,9 +23,9 @@ Bildschirm (`docs/passwoerter.md`), in der VM geprüft. Hauptpasswort
 setzen, ebenfalls in der VM geprüft. Danach nach Wunsch des Nutzers: YubiKey.
 Eigene Sicherheitsprüfung erledigt, Funde behoben. Die ISO dazu liegt nur lokal (`niwoe-os/out`).
 
-Nach 0.30.1 (Zweig `yubikey`, nicht veröffentlicht): Im Store führen Zurück und Vor (auch die
+0.30.2, noch nicht veröffentlicht (30.12.2026): Im Store führen Zurück und Vor (auch die
 Seitentasten der Maus) durch das Gezeigte, und die Schritte oben sind anklickbar; „Zurück“ gab es bisher
-nur als Aktion ohne Knopf. Der Kompositor (Zweig `puffer`) trennt ein Programm nicht mehr, das kurz
+nur als Aktion ohne Knopf. Der Kompositor trennt ein Programm nicht mehr, das kurz
 nicht liest: Nur 4096 Bytes durften warten, eine schnelle Maus füllte das in einer Sekunde, und die Shell startete neu
 (beim Nutzer am 30.12.2026, in der VM nachgestellt). Was die Shell dort aufgehalten hat, ist offen. NIWOE richtet YubiKeys jetzt selbst ein ([passwoerter.md](passwoerter.md)),
 mit einem echten Stick und KeePassXC geprüft. Außerdem: Datenbanken mit YubiKey öffnen, speichern und
