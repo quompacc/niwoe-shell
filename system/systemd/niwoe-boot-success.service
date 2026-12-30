@@ -1,0 +1,13 @@
+[Unit]
+Description=NIWOE: note a start that reached the login
+After=niwoe-greetd.service
+Requisite=niwoe-greetd.service
+ConditionPathExists=/boot/grub/grubenv
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/niwoe-boot-success
+
+[Install]
+WantedBy=graphical.target

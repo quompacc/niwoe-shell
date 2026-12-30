@@ -1,0 +1,9 @@
+# The build environment of the Arch packages: made by build.sh from `lock`,
+# reused as long as neither changes. The build itself runs without network.
+ARG IMAGE
+FROM ${IMAGE}
+ARG DAY
+RUN echo "Server=https://archive.archlinux.org/repos/${DAY}/\$repo/os/\$arch" >/etc/pacman.d/mirrorlist \
+ && pacman -Syyuu --noconfirm --needed base-devel rust cargo-auditable git namcap \
+    wayland libxkbcommon freetype2 fontconfig pam sqlcipher libinput seatd systemd-libs mesa libglvnd \
+ && rm -rf /var/cache/pacman/pkg/*

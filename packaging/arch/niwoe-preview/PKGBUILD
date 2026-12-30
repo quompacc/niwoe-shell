@@ -1,0 +1,21 @@
+source "$NIWOE_PACKAGING/common.sh"
+pkgname=niwoe-preview
+pkgdesc="NIWOE preview: pictures, PDF, Word, Excel, 3D, texts and Markdown"
+# poppler's tools read PDF, 7zip unpacks 3MF, Word and Excel, ffmpeg reads GIF,
+# BMP, TIFF and JPEG XL, heif-dec (libheif) HEIC and AVIF, each in a sandbox of
+# bubblewrap (docs/vorschau.md, docs/bildvorschau.md).
+depends=(glibc libgcc wayland libxkbcommon freetype2 fontconfig
+	7zip bubblewrap ttf-dejavu desktop-file-utils ffmpeg libheif poppler
+	xdg-utils)
+
+build() {
+	cd "$NIWOE_SRC"
+	_cargo niwoe-preview
+}
+
+package() {
+	cd "$NIWOE_SRC"
+	_put_licenses
+	_put 755 usr/bin "$_bin/niwoe-preview"
+	_put 644 usr/share/applications system/preview/org.niwoe.{Preview,Viewer}.desktop
+}

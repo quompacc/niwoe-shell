@@ -1,0 +1,18 @@
+source "$NIWOE_PACKAGING/common.sh"
+pkgname=niwoe-passwords
+pkgdesc="NIWOE password manager for KeePass databases"
+depends=(glibc libgcc wayland libxkbcommon freetype2 fontconfig
+	desktop-file-utils shared-mime-info xdg-desktop-portal xdg-utils)
+
+build() {
+	cd "$NIWOE_SRC"
+	_cargo niwoe-passwords
+}
+
+package() {
+	cd "$NIWOE_SRC"
+	_put_licenses
+	_put 755 usr/bin "$_bin/niwoe-passwords"
+	_put 644 usr/share/applications system/passwords/org.niwoe.Passwords.desktop
+	_put 644 usr/share/mime/packages system/passwords/niwoe-passwords.xml
+}

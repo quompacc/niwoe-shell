@@ -14,3 +14,9 @@
 
 # Python bytecode of packaging/catalog (generator and its tests).
 __pycache__/
+
+# Arch packages and what a GnuPG home holds.
+*.pkg.tar.zst
+*.pkg.tar.zst.sig
+private-keys-v1.d/
+openpgp-revocs.d/

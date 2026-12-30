@@ -1,0 +1,19 @@
+source "$NIWOE_PACKAGING/common.sh"
+pkgname=niwoe-music
+pkgdesc="NIWOE music collection: albums, artists, playlists and YouTube"
+# yt-dlp finds YouTube's sound streams and needs a JavaScript engine for it;
+# curl fetches their pictures.
+depends=(glibc libgcc wayland libxkbcommon freetype2 fontconfig
+	desktop-file-utils mpv mpv-mpris yt-dlp quickjs-ng curl)
+
+build() {
+	cd "$NIWOE_SRC"
+	_cargo niwoe-music
+}
+
+package() {
+	cd "$NIWOE_SRC"
+	_put_licenses
+	_put 755 usr/bin "$_bin/niwoe-music"
+	_put 644 usr/share/applications system/music/org.niwoe.Music.desktop
+}

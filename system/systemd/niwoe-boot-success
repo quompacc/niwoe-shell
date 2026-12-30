@@ -1,0 +1,13 @@
+#!/bin/sh
+# NIWOE: this start reached the login, so GRUB keeps its menu hidden next
+# time (/etc/grub.d/05_niwoe). Run by niwoe-boot-success.service.
+[ -w /boot/grub/grubenv ] || exit 0
+grub-editenv /boot/grub/grubenv set boot_success=1
+# GRUB cannot write to Btrfs, so it could not take the mark back when a start
+# begins: there it uses this file on the EFI partition.
+if [ "$(stat -f -c %T /boot/grub)" = btrfs ] && mountpoint -q /boot/efi; then
+    env=/boot/efi/EFI/NIWOE/grubenv
+    mkdir -p "${env%/*}"
+    [ -s "$env" ] || grub-editenv "$env" create
+    grub-editenv "$env" set boot_success=1
+fi

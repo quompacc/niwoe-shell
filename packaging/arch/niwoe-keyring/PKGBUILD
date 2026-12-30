@@ -1,0 +1,15 @@
+# The public key NIWOE's packages are signed with, for pacman-key, and where
+# they come from. The installer writes `Include = /etc/pacman.d/niwoe` at the
+# end of /etc/pacman.conf (docs/arch-pakete.md).
+source "$NIWOE_PACKAGING/common.sh"
+pkgname=niwoe-keyring
+pkgdesc="NIWOE package repository and its public key"
+arch=(any)
+depends=(pacman)
+backup=(etc/pacman.d/niwoe)
+install=niwoe-keyring.install
+
+package() {
+	_put 644 usr/share/pacman/keyrings "$NIWOE_KEYS"/niwoe.gpg "$NIWOE_KEYS"/niwoe-{trusted,revoked}
+	install -Dm644 "$NIWOE_SRC/system/pacman/niwoe.conf" "$pkgdir/etc/pacman.d/niwoe"
+}

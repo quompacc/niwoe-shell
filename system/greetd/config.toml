@@ -7,11 +7,15 @@
 # Way back to tuigreet (stays installed as the fallback): replace the command
 # below with
 #   command = "tuigreet --time --remember --remember-user-session --cmd niwoe-session"
-# and run `sv restart niwoe-greetd` (ends a running session).
+# and run `systemctl restart niwoe-greetd` (ends a running session).
+
+[general]
+# /etc/pam.d/niwoe-greetd: as greetd's own, and the keyring opens with it.
+service = "niwoe-greetd"
 
 [terminal]
 vt = 1
 
 [default_session]
 command = "niwoe-greeter-session"
-user = "_greeter"
+user = "greeter"

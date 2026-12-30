@@ -1,0 +1,26 @@
+# NIWOE's own compositor. Its source is a repository of its own, which uses
+# the crates of this one: build.sh unpacks it beside this source.
+source "$NIWOE_PACKAGING/common.sh"
+pkgname=niwoe-compositor
+pkgdesc="NIWOE compositor: windows, screens and input of the desktop"
+depends=("niwoe-shell=$_v" glibc libgcc bash dbus fontconfig freetype2 libglvnd
+	libinput libxkbcommon mesa seatd systemd systemd-libs wayland
+	xwayland-satellite xdg-desktop-portal xdg-desktop-portal-gtk
+	xdg-desktop-portal-wlr)
+backup=(etc/xdg-desktop-portal/niwoe-portals.conf
+	etc/xdg/xdg-desktop-portal-wlr/NIWOE)
+
+build() {
+	cd "$NIWOE_COMPOSITOR"
+	_cargo niwoe-compositor
+}
+
+package() {
+	cd "$NIWOE_COMPOSITOR"
+	_put_licenses
+	_put 755 usr/bin "$_bin/niwoe-compositor"
+	install -Dm755 system/start.sh "$pkgdir/usr/libexec/niwoe-compositor-start"
+	_put 644 etc/xdg-desktop-portal system/niwoe-portals.conf
+	install -Dm644 system/xdg-desktop-portal-wlr.conf "$pkgdir/etc/xdg/xdg-desktop-portal-wlr/NIWOE"
+	_put 644 usr/share/doc/niwoe-compositor source
+}
