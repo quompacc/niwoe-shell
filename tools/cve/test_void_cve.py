@@ -41,6 +41,9 @@ class Tests(unittest.TestCase):
     def test_the_date_of_intels_microcode(self):
         self.assertEqual(v.upstream("3.20260925.1"), "20260925")
 
+    def test_a_version_debian_went_back_to(self):
+        self.assertEqual(v.upstream("1.4+really1.3.50+dfsg-1"), "1.3.50")
+
     def test_a_malformed_review_is_refused(self):
         self.assertEqual(v.reviewed("# x\nC\ts\topen\twhy")["C", "s"], ("open", "why"))
         with self.assertRaises(SystemExit):
