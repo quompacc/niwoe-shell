@@ -1,63 +1,9 @@
 use super::*;
 
-const DRY_UPDATE: &str = include_str!("../tests/fixtures/dryrun-update.txt");
-const DRY_INSTALL: &str = include_str!("../tests/fixtures/dryrun-install.txt");
-const INSTALL_OK: &str = include_str!("../tests/fixtures/install-ok.txt");
-const REMOVE_OK: &str = include_str!("../tests/fixtures/remove-ok.txt");
-const SYNC_FAIL: &str = include_str!("../tests/fixtures/sync-network-fail.txt");
-const LOCK_BUSY: &str = include_str!("../tests/fixtures/lock-busy.txt");
-const NOT_FOUND: &str = include_str!("../tests/fixtures/notfound.txt");
-
-#[test]
-fn pkgver_splits_at_the_last_dash() {
-    assert_eq!(split_pkgver("cairo-1.18.6_1"), Some(("cairo", "1.18.6_1")));
-    assert_eq!(
-        split_pkgver("linux6.18-6.18.69_1"),
-        Some(("linux6.18", "6.18.69_1"))
-    );
-    assert_eq!(
-        split_pkgver("xdg-desktop-portal-gtk-1.15.2_1"),
-        Some(("xdg-desktop-portal-gtk", "1.15.2_1"))
-    );
-    assert_eq!(split_pkgver("cairo"), None);
-    assert_eq!(split_pkgver("cairo-1.0"), None);
-    assert_eq!(split_pkgver("-1.0_1"), None);
-    assert_eq!(split_pkgver("a-1.0_x"), None);
-}
-
-#[test]
-fn recorded_update_dry_run() {
-    let planned = parse_dry_run(DRY_UPDATE);
-    let names: Vec<_> = planned.iter().map(|p| p.name.as_str()).collect();
-    assert_eq!(names, ["cairo", "glib", "linux6.18"]);
-    assert_eq!(planned[0].version, "1.18.6_1");
-    assert_eq!(planned[0].action, "update");
-    assert_eq!(planned[0].download_size, 679_646);
-    assert_eq!(planned[2].download_size, 182_842_316);
-}
-
-#[test]
-fn recorded_install_dry_run_and_noise() {
-    let planned = parse_dry_run(DRY_INSTALL);
-    assert_eq!(planned.len(), 1);
-    assert_eq!(planned[0].name, "sl");
-    assert_eq!(planned[0].action, "install");
-    // Transaction output is no dry run.
-    assert!(parse_dry_run(INSTALL_OK).is_empty());
-    assert!(parse_dry_run("garbage\n\nfoo bar\n").is_empty());
-}
-
-#[test]
-fn installed_list_and_unconfigured_packages() {
-    let list = parse_installed(
-        "ii cairo-1.18.4_1   Vector graphics library\n\
-         uu glib-2.88.3_3   GNU library of C routines\n\
-         hr old-1.0_1   half removed\n\
-         garbage\n",
-    );
-    assert_eq!(list.len(), 3);
-    assert_eq!(list[0], ("ii".into(), "cairo".into(), "1.18.4_1".into()));
-    assert_eq!(unconfigured(&list), vec!["glib", "old"]);
+macro_rules! fixture {
+    ($file:literal) => {
+        include_str!(concat!("../tests/fixtures/", $file, ".txt"))
+    };
 }
 
 fn kinds(text: &str) -> Vec<Line<'_>> {
@@ -67,155 +13,152 @@ fn kinds(text: &str) -> Vec<Line<'_>> {
         .collect()
 }
 
+fn errors(text: &str) -> Vec<ErrorKind> {
+    let mut found: Vec<_> = kinds(text)
+        .into_iter()
+        .filter_map(|l| match l {
+            Line::Error(kind) => Some(kind),
+            _ => None,
+        })
+        .collect();
+    found.sort();
+    found
+}
+
 #[test]
-fn recorded_install_phases() {
+fn recorded_plans() {
+    let plan = parse_plan(fixture!("plan-update"));
+    let names: Vec<_> = plan.iter().map(|p| p.name.as_str()).collect();
+    assert_eq!(names, ["archlinux-keyring", "nano"]);
+    assert_eq!((plan[1].version.as_str(), plan[1].size), ("9.4-1", 661_059));
+    assert_eq!(parse_plan(fixture!("plan-install"))[0].name, "sl");
+    assert_eq!(parse_plan(fixture!("plan-remove"))[0].name, "sl");
+    assert!(parse_plan(fixture!("plan-present")).is_empty());
+    // What is no plan gives none.
+    for text in [fixture!("install-ok"), "a|b\n-x|1|r|1\na|1|r|1|z\n|1|r|1\n"] {
+        assert!(parse_plan(text).is_empty(), "{text}");
+    }
+}
+
+#[test]
+fn recorded_lists() {
     assert_eq!(
-        kinds(INSTALL_OK),
-        vec![
-            Line::Downloading,
-            Line::DownloadProgress {
-                file: "sl-5.05_1.x86_64.xbps.sig2",
-                percent: 100
-            },
-            Line::DownloadProgress {
-                file: "sl-5.05_1.x86_64.xbps",
-                percent: 43
-            },
-            Line::Collecting,
-            Line::Unpacking,
-            Line::Changing("sl-5.05_1"),
-            Line::Configuring,
-            Line::Configure("sl-5.05_1"),
-            Line::Done("sl-5.05_1"),
+        parse_installed("acl 2.4.0-1\nzlib 1:1.3.1-2\n"),
+        [
+            ("acl".to_string(), "2.4.0-1".to_string()),
+            ("zlib".into(), "1:1.3.1-2".into())
         ]
     );
+    assert_eq!(
+        parse_outdated(fixture!("outdated")),
+        ["archlinux-keyring", "nano"]
+    );
+    assert!(parse_outdated(fixture!("outdated-none")).is_empty());
+    assert!(parse_outdated("nano 8.6-1 -> 9.4-1 [ignored]\n").is_empty());
 }
 
 #[test]
-fn recorded_remove_lines() {
+fn recorded_runs() {
     assert_eq!(
-        kinds(REMOVE_OK),
-        vec![Line::Changing("sl-5.05_1"), Line::Done("sl-5.05_1")]
-    );
-}
-
-#[test]
-fn update_lines_name_the_old_package() {
-    assert_eq!(
-        classify("cairo-1.18.4_1: updating to 1.18.6_1 ..."),
-        Line::Changing("cairo-1.18.4_1")
+        kinds(fixture!("download-update")),
+        [
+            Line::Download("archlinux-keyring"),
+            Line::Download("nano"),
+            Line::Verifying
+        ]
     );
     assert_eq!(
-        classify("cairo-1.18.6_1: updated successfully."),
-        Line::Done("cairo-1.18.6_1")
+        kinds(fixture!("install-ok")),
+        [
+            Line::Verifying,
+            Line::Processing,
+            Line::Changing("sl"),
+            Line::Hooks,
+            Line::Hook { number: 1, of: 1 }
+        ]
+    );
+    assert!(kinds(fixture!("remove-ok")).contains(&Line::Changing("sl")));
+    assert!(kinds(fixture!("sync-ok")).is_empty());
+    assert_eq!(
+        classify("( 2/12) Updating icon cache..."),
+        Line::Hook { number: 2, of: 12 }
     );
 }
 
 #[test]
 fn recorded_errors() {
-    assert_eq!(kinds(SYNC_FAIL)[0], Line::Error(ErrorKind::Network));
-    assert!(kinds(LOCK_BUSY).contains(&Line::LockWait));
-    assert!(kinds(NOT_FOUND).contains(&Line::Error(ErrorKind::NotFound)));
+    assert_eq!(errors(fixture!("sync-fail"))[0], ErrorKind::Network);
+    assert_eq!(errors(fixture!("download-gone"))[0], ErrorKind::Gone);
+    assert_eq!(errors(fixture!("damaged"))[0], ErrorKind::Signature);
+    assert_eq!(errors(fixture!("file-conflict"))[0], ErrorKind::Conflict);
+    assert_eq!(errors(fixture!("not-found")), [ErrorKind::NotFound]);
+    assert_eq!(errors(fixture!("scriptlet-fail")), [ErrorKind::Script]);
+    assert!(kinds(fixture!("lock-busy")).contains(&Line::Locked));
 }
 
 #[test]
-fn errors_from_the_xbps_sources() {
-    let cases = [
+fn further_errors_of_pacman() {
+    for (line, kind) in [
         (
-            "ERROR: The 'xbps' package must be updated, please run `xbps-install -u xbps`",
-            ErrorKind::XbpsOutdated,
-        ),
-        (
-            "ERROR: Failed to import pubkey from https://example.org/repo: Resource temporarily unavailable",
+            "error: sl: signature from \"x\" is unknown trust",
             ErrorKind::UntrustedKey,
         ),
         (
-            "ERROR: cairo-1.18.6_1: the RSA signature is not valid!",
-            ErrorKind::Signature,
-        ),
-        (
-            "ERROR: Transaction aborted due to insufficient disk space (need 1GB, got 200MB free).",
+            "error: Partition / too full: 9 blocks needed, 1 blocks free",
             ErrorKind::DiskFull,
         ),
         (
-            "ERROR: [trans] failed to download `cairo-1.18.6_1' package from `https://x': Operation timed out",
-            ErrorKind::Network,
+            "error: failed to commit transaction (not enough free disk space)",
+            ErrorKind::DiskFull,
         ),
         (
-            "ERROR: dracut-1_1: [configure] INSTALL script failed to execute the post ACTION: Exec format error",
-            ErrorKind::Configure,
-        ),
-        (
-            "ERROR: Transaction aborted due to unresolved shlibs.",
+            "error: failed to prepare transaction (could not satisfy dependencies)",
             ErrorKind::Unresolved,
         ),
         (
-            "ERROR: Transaction aborted due to conflicting packages.",
-            ErrorKind::Conflict,
+            ":: removing zlib breaks dependency 'zlib' required by curl",
+            ErrorKind::Unresolved,
         ),
         (
-            "ERROR: Transaction failed! see above for errors.",
-            ErrorKind::Failed,
+            "error: unresolvable package conflicts detected",
+            ErrorKind::Conflict,
         ),
-    ];
-    for (line, kind) in cases {
+        ("error: something new", ErrorKind::Failed),
+    ] {
         assert_eq!(classify(line), Line::Error(kind), "{line}");
     }
-    // Ordinary output is no error.
-    assert_eq!(
-        classify("sl-5.05_1: verifying RSA signature..."),
-        Line::Other
-    );
-    assert_eq!(
-        classify("Space available on disk:        33GB"),
-        Line::Other
-    );
-}
-
-#[test]
-fn the_most_telling_error_ranks_first() {
-    let mut found = [
-        ErrorKind::Failed,
-        ErrorKind::Network,
-        ErrorKind::XbpsOutdated,
-    ];
-    found.sort();
-    assert_eq!(found[0], ErrorKind::XbpsOutdated);
-    assert!(ErrorKind::Signature < ErrorKind::Network);
-    assert!(ErrorKind::Configure < ErrorKind::Failed);
+    for line in [
+        "warning: /etc/locale.gen installed as /etc/locale.gen.pacnew",
+        "Errors occurred, no packages were upgraded.",
+        "installing foo bar...",
+    ] {
+        assert_eq!(classify(line), Line::Other, "{line}");
+    }
 }
 
 #[test]
 fn kernels_and_session_parts() {
-    for kernel in [
-        "linux",
-        "linux6.18",
-        "linux6.12",
-        "linux-lts",
-        "linux-mainline",
-    ] {
+    for kernel in ["linux", "linux-lts", "linux-zen", "linux-hardened"] {
         assert!(is_kernel(kernel), "{kernel}");
         assert_eq!(effect_of(kernel), Effect::Restart);
     }
     for other in [
         "linux-firmware",
         "linux-headers",
-        "linux6.18-headers",
-        "linuxx",
+        "linux-api-headers",
         "util-linux",
     ] {
         assert!(!is_kernel(other), "{other}");
     }
-    assert_eq!(effect_of("glibc"), Effect::Restart);
+    assert_eq!(effect_of("systemd"), Effect::Restart);
     assert_eq!(effect_of("niri"), Effect::Relogin);
     assert_eq!(effect_of("niwoe-shell"), Effect::Relogin);
-    assert_eq!(effect_of("niwoe-polkit-agent"), Effect::Relogin);
     // The package service is started on demand: no new login for it.
     assert_eq!(effect_of("niwoe-pkgd"), Effect::None);
     assert_eq!(effect_of("niwoe-greeter"), Effect::None);
     assert_eq!(effect_of("cairo"), Effect::None);
     assert_eq!(
-        restart_reason(&["cairo".into(), "linux6.18".into()]),
+        restart_reason(&["cairo".into(), "linux".into()]),
         Some("Neuer Kernel installiert")
     );
     assert_eq!(

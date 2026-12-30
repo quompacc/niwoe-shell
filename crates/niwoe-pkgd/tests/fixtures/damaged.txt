@@ -1,0 +1,18 @@
+resolving dependencies...
+looking for conflicting packages...
+
+Package (1)  New Version  Net Change
+
+extra/sl     5.05-6         0.03 MiB
+
+Total Installed Size:  0.03 MiB
+
+:: Proceed with installation? [Y/n] 
+checking keyring...
+checking package integrity...
+error: sl: signature from "Packager <packager@example.org>" is invalid
+:: File /var/cache/pacman/pkg/sl-5.05-6-x86_64.pkg.tar.zst is corrupted (invalid or corrupted package (PGP signature)).
+Do you want to delete it? [Y/n] error: failed to commit transaction (invalid or corrupted package (PGP signature))
+
+Errors occurred, no packages were upgraded.
+exit=1

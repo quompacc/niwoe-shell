@@ -1,10 +1,10 @@
-//! Package names from callers. Nothing a caller sends reaches xbps unless
-//! it passed this check: ASCII letters and digits plus `+ - . _`, starting
+//! Package names from callers. Nothing a caller sends reaches pacman unless
+//! it passed this check: ASCII letters and digits plus `@ + - . _`, starting
 //! with a letter or digit (so never an option), bounded in length and
-//! count. Version patterns (`foo>=1`), exact versions (`foo-1.0_1`),
+//! count. Versions (`foo>=1`), repositories (`core/foo`),
 //! paths and file names are refused.
 
-/// Void's longest package names are around 50 characters.
+/// Arch's longest package names are around 50 characters.
 pub const MAX_NAME_LEN: usize = 96;
 /// One store action or one selection of updates; a full update passes none.
 pub const MAX_NAMES: usize = 256;
@@ -36,33 +36,39 @@ pub fn valid_name(name: &str) -> bool {
         && bytes[0].is_ascii_alphanumeric()
         && bytes
             .iter()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'-' | b'.' | b'_'))
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'@' | b'+' | b'-' | b'.' | b'_'))
         && !name.contains("..")
-        && !name.ends_with(".xbps")
-        // `foo-1.0_1` is how xbps writes an exact version, not a name.
-        && crate::parse::split_pkgver(name).is_none()
+        && !name.ends_with(".pkg.tar.zst")
 }
 
 /// Packages the store may never remove, and never let an installation
-/// replace: without them the system does not start (`base-system`,
-/// `base-files`, `glibc`, the kernel, `runit`, `runit-void`), cannot update
-/// itself (`xbps`), or has no seat, bus, rights or desktop (`dbus`,
-/// `elogind`, `polkit`, `niri`, NIWOE's own packages). Most of the base is
-/// also guarded by xbps itself, which refuses to remove a package others
-/// still need; `base-system` is a meta package nothing depends on, and
-/// with `-R` its removal would take everything it pulled in.
-/// Installing or updating them stays allowed.
+/// replace: without them the system does not start (`base`, `glibc`, the
+/// kernel, `systemd`, the boot), cannot update itself (`pacman`, the keys),
+/// is not reached any more (`networkmanager`), or has no rights or desktop
+/// (`sudo`, `polkit`, `greetd`, `niri`, NIWOE's own packages). pacman itself
+/// refuses to remove what others still need; these are also those nothing
+/// depends on. Installing or updating them stays allowed.
 pub const PROTECTED: &[&str] = &[
-    "base-system",
-    "base-files",
-    "xbps",
+    "base",
+    "filesystem",
     "glibc",
-    "linux-base",
-    "runit",
-    "runit-void",
+    "systemd",
+    "systemd-libs",
     "dbus",
-    "elogind",
+    "dbus-broker",
+    "pacman",
+    "pacman-mirrorlist",
+    "archlinux-keyring",
+    "grub",
+    "dracut",
+    "mkinitcpio",
+    "btrfs-progs",
+    "cryptsetup",
+    "linux-firmware",
+    "networkmanager",
+    "sudo",
     "polkit",
+    "greetd",
     "niri",
 ];
 
@@ -95,17 +101,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn real_void_names_pass() {
+    fn real_arch_names_pass() {
         for name in [
-            "xbps",
-            "linux6.18",
+            "pacman",
+            "gtk4",
+            "libstdc++5",
             "gtk+3",
-            "Thunar",
-            "SDL2-devel",
             "xdg-desktop-portal-gtk",
-            "libstdc++",
-            "python3.13",
-            "font_misc",
+            "python-pip",
+            "r",
+            "ttf-ms_fonts",
+            "7zip",
         ] {
             assert!(valid_name(name), "{name}");
         }
@@ -122,13 +128,15 @@ mod tests {
             "_x",
             "+x",
             "foo>=1.0",
-            "foo<2",
+            "foo=2",
             "foo*",
+            "core/foo",
             "../etc/passwd",
-            "a/b",
             "foo..bar",
-            "pkg.xbps",
+            "foo-1-1-any.pkg.tar.zst",
+            "https://x.example/a",
             "a b",
+            "a|b",
             "a;rm -rf /",
             "$(id)",
             "`id`",
@@ -136,9 +144,6 @@ mod tests {
             "a\0b",
             "ä",
             "foo\u{200b}",
-            "cairo-1.18.6_1",
-            "linux6.18-6.18.69_1",
-            "xbps-0.60.7_1",
         ] {
             assert!(!valid_name(name), "{name:?}");
         }
@@ -147,15 +152,14 @@ mod tests {
     #[test]
     fn the_base_of_the_system_is_protected() {
         for name in [
-            "base-system",
-            "xbps",
+            "base",
+            "pacman",
             "glibc",
             "linux",
-            "linux6.18",
             "linux-lts",
-            "runit-void",
-            "dbus",
-            "elogind",
+            "systemd",
+            "dbus-broker",
+            "archlinux-keyring",
             "polkit",
             "niri",
             "niwoe-desktop",
@@ -163,14 +167,7 @@ mod tests {
         ] {
             assert!(is_protected(name), "{name}");
         }
-        for name in [
-            "sl",
-            "firefox",
-            "linux-firmware-network",
-            "dbus-libs",
-            "niwoes",
-            "xbps-triggers",
-        ] {
+        for name in ["sl", "firefox", "linux-headers", "niwoes", "pacman-contrib"] {
             assert!(!is_protected(name), "{name}");
         }
     }

@@ -1,6 +1,5 @@
-/usr/bin/flock
-WARNING: package database locked, waiting...
-exit=124
-WARNING: package database locked, waiting...
-ERROR: Package 'nosuchpkg-xyz' not found in repository pool.
-exit=2
+error: failed to init transaction (unable to lock database)
+error: could not lock database: File exists
+  if you're sure a package manager is not already
+  running, you can remove /var/lib/pacman/db.lck
+exit=1

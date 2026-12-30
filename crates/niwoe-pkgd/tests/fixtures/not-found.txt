@@ -1,0 +1,2 @@
+error: target not found: nixgibts
+exit=1

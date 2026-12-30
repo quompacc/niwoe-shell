@@ -1,94 +1,70 @@
-//! Reading xbps output. Everything runs with `LANG=C`, so the texts are the
-//! English ones from the xbps sources (0.60). Tests use recorded output.
+//! Reading pacman's output. Everything runs with `LANG=C`, so the texts are
+//! the English ones of pacman 7. Tests use recorded output.
 
-/// `name-version_revision` → (`name`, `version_revision`).
-pub fn split_pkgver(pkgver: &str) -> Option<(&str, &str)> {
-    let (name, version) = pkgver.rsplit_once('-')?;
-    let (_, revision) = version.rsplit_once('_')?;
-    (!name.is_empty()
-        && !version.is_empty()
-        && !revision.is_empty()
-        && revision.bytes().all(|b| b.is_ascii_digit()))
-    .then_some((name, version))
-}
-
-/// One line of `xbps-install -n` / `xbps-remove -n`:
-/// `pkgver action arch repository installed_size download_size`.
+/// One package of a plan, `pacman -S/-R --print-format "%n|%v|%r|%s"`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Planned {
     pub name: String,
     pub version: String,
-    pub action: String,
-    pub arch: String,
-    /// Where xbps takes it from (a URL or a local directory).
-    pub repository: String,
-    pub download_size: u64,
+    /// Size of the package file; for a removal the installed size.
+    pub size: u64,
 }
 
-pub fn parse_dry_run(stdout: &str) -> Vec<Planned> {
+pub fn parse_plan(stdout: &str) -> Vec<Planned> {
     stdout
         .lines()
         .filter_map(|line| {
-            let mut fields = line.split_whitespace();
-            let pkgver = fields.next()?;
-            let action = fields.next()?;
-            if !matches!(
-                action,
-                "install" | "update" | "remove" | "configure" | "reinstall" | "downgrade" | "hold"
-            ) {
-                return None;
-            }
-            let (name, version) = split_pkgver(pkgver)?;
-            let arch = fields.next().unwrap_or_default();
-            let repository = fields.next().unwrap_or_default();
-            let download_size = fields.nth(1).and_then(|s| s.parse().ok()).unwrap_or(0);
-            Some(Planned {
-                name: name.to_string(),
-                version: version.to_string(),
-                action: action.to_string(),
-                arch: arch.to_string(),
-                repository: repository.to_string(),
-                download_size,
-            })
+            let mut fields = line.split('|');
+            let (name, version) = (fields.next()?, fields.next()?);
+            let (_repository, size) = (fields.next()?, fields.next()?);
+            (fields.next().is_none() && crate::names::valid_name(name) && !version.is_empty()).then(
+                || Planned {
+                    name: name.to_string(),
+                    version: version.to_string(),
+                    size: size.parse().unwrap_or(0),
+                },
+            )
         })
         .collect()
 }
 
-/// `xbps-query -l`: `ii pkgver description`. Returns (state, name, version).
-pub fn parse_installed(stdout: &str) -> Vec<(String, String, String)> {
+/// `pacman -Q`: `name version`.
+pub fn parse_installed(stdout: &str) -> Vec<(String, String)> {
     stdout
         .lines()
         .filter_map(|line| {
-            let mut fields = line.split_whitespace();
-            let state = fields.next()?;
-            let (name, version) = split_pkgver(fields.next()?)?;
-            (state.len() == 2).then(|| (state.to_string(), name.to_string(), version.to_string()))
+            let (name, version) = line.split_once(' ')?;
+            Some((name.to_string(), version.trim().to_string()))
         })
         .collect()
 }
 
-/// Packages that are not fully installed (`uu` unpacked, `hr` half removed …).
-pub fn unconfigured(installed: &[(String, String, String)]) -> Vec<String> {
-    installed
-        .iter()
-        .filter(|(state, _, _)| state != "ii")
-        .map(|(_, name, _)| name.clone())
+/// `pacman -Qu`: `name old -> new`. Those the administrator keeps back
+/// (`IgnorePkg`) are marked and do not count.
+pub fn parse_outdated(stdout: &str) -> Vec<String> {
+    stdout
+        .lines()
+        .filter(|line| line.contains(" -> ") && !line.ends_with("[ignored]"))
+        .filter_map(|line| line.split(' ').next())
+        .map(String::from)
         .collect()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ErrorKind {
-    /// Ranked: when xbps reports several, the first in this order explains
+    /// Ranked: when pacman reports several, the first in this order explains
     /// the failure best.
-    XbpsOutdated,
     UntrustedKey,
     Signature,
     DiskFull,
+    /// The server no longer has this version of a package.
+    Gone,
     Network,
-    Configure,
     NotFound,
-    Unresolved,
     Conflict,
+    Unresolved,
+    /// A package's script or a hook failed; pacman goes on.
+    Script,
     Failed,
 }
 
@@ -96,15 +72,14 @@ impl ErrorKind {
     /// The code sent over D-Bus; the shell turns it into German text.
     pub fn code(self) -> &'static str {
         match self {
-            ErrorKind::XbpsOutdated => "xbps-outdated",
             ErrorKind::UntrustedKey => "untrusted-key",
             ErrorKind::Signature => "signature",
             ErrorKind::DiskFull => "disk-full",
-            ErrorKind::Network => "network",
-            ErrorKind::Configure => "configure-failed",
+            ErrorKind::Gone | ErrorKind::Network => "network",
             ErrorKind::NotFound => "not-found",
-            ErrorKind::Unresolved => "unresolved",
             ErrorKind::Conflict => "conflict",
+            ErrorKind::Unresolved => "unresolved",
+            ErrorKind::Script => "configure-failed",
             ErrorKind::Failed => "transaction-failed",
         }
     }
@@ -112,142 +87,128 @@ impl ErrorKind {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Line<'a> {
-    /// `[*] Updating repository …`
-    Syncing,
-    Downloading,
+    /// ` sl-5.05-6-x86_64 downloading...` (the package's name)
+    Download(&'a str),
+    /// The files are there and are checked.
     Verifying,
-    Collecting,
-    /// From here on xbps changes the system.
-    Unpacking,
-    Configuring,
-    PkgdbUpgrade,
-    /// `file.xbps: [664KB 45%] …` (one line a second without a terminal).
-    DownloadProgress {
-        file: &'a str,
-        percent: u8,
-    },
-    /// `pkgver: unpacking ...`, `oldpkgver: updating to ver ...`,
-    /// `pkgver: removing ...`, `Removing `pkgver' ...` – touches the system.
+    /// `:: Processing package changes...`: from here on the system changes.
+    Processing,
+    /// `installing sl...`, `upgrading sl...`, `removing sl...`
     Changing(&'a str),
-    Configure(&'a str),
-    /// `pkgver: updated successfully.` and friends.
-    Done(&'a str),
-    LockWait,
+    /// `:: Running post-transaction hooks...`
+    Hooks,
+    /// `(2/7) Reloading system bus configuration...`
+    Hook {
+        number: u32,
+        of: u32,
+    },
+    Locked,
     Error(ErrorKind),
     Other,
 }
 
 pub fn classify(line: &str) -> Line<'_> {
-    let line = line.trim();
-    if let Some(rest) = line.strip_prefix("[*] ") {
-        return match rest {
-            "Downloading packages" => Line::Downloading,
-            "Verifying package integrity" => Line::Verifying,
-            "Collecting package files" => Line::Collecting,
-            "Unpacking packages" => Line::Unpacking,
-            "Configuring unpacked packages" => Line::Configuring,
-            _ if rest.starts_with("pkgdb upgrade") => Line::PkgdbUpgrade,
-            _ if rest.starts_with("Updating repository") => Line::Syncing,
-            _ => Line::Other,
-        };
-    }
-    if line.contains("package database locked, waiting") {
-        return Line::LockWait;
+    let line = line.trim_end();
+    if line.contains("unable to lock database") {
+        return Line::Locked;
     }
     if let Some(kind) = error_kind(line) {
         return Line::Error(kind);
     }
-    if let Some(pkgver) = line.strip_suffix(": unpacking ...") {
-        return Line::Changing(pkgver);
+    match line {
+        "checking keyring..." => return Line::Verifying,
+        ":: Processing package changes..." => return Line::Processing,
+        ":: Running post-transaction hooks..." => return Line::Hooks,
+        _ => {}
     }
-    if let Some(pkgver) = line.strip_suffix(": removing ...") {
-        return Line::Changing(pkgver);
-    }
-    if let Some((pkgver, _)) = line.split_once(": updating to ") {
-        return Line::Changing(pkgver);
-    }
-    if let Some(pkgver) = line
-        .strip_prefix("Removing `")
-        .and_then(|r| r.strip_suffix("' ..."))
+    if let Some(file) = line
+        .strip_prefix(' ')
+        .and_then(|l| l.strip_suffix(" downloading..."))
     {
-        return Line::Changing(pkgver);
+        // An index (`core`) has no version.
+        return name_of_file(file).map_or(Line::Other, Line::Download);
     }
-    if let Some(pkgver) = line.strip_suffix(": configuring ...") {
-        return Line::Configure(pkgver);
-    }
-    for suffix in [
-        ": updated successfully.",
-        ": installed successfully.",
-        ": removed successfully.",
+    for verb in [
+        "installing ",
+        "upgrading ",
+        "reinstalling ",
+        "downgrading ",
+        "removing ",
     ] {
-        if let Some(pkgver) = line.strip_suffix(suffix) {
-            return Line::Done(pkgver);
+        if let Some(name) = line
+            .strip_prefix(verb)
+            .and_then(|l| l.strip_suffix("..."))
+            .filter(|name| crate::names::valid_name(name))
+        {
+            return Line::Changing(name);
         }
     }
-    if let Some(pkgver) = line
-        .strip_prefix("Removed `")
-        .and_then(|r| r.strip_suffix("' successfully."))
-    {
-        return Line::Done(pkgver);
-    }
-    if let Some(progress) = download_progress(line) {
-        return progress;
-    }
-    Line::Other
+    hook(line).unwrap_or(Line::Other)
 }
 
-fn download_progress(line: &str) -> Option<Line<'_>> {
-    let (file, rest) = line.split_once(": [")?;
-    if !file.ends_with(".xbps") && !file.ends_with(".sig2") {
-        return None;
-    }
-    let (inside, _) = rest.split_once(']')?;
-    let percent = inside.rsplit(' ').next()?.strip_suffix('%')?.parse().ok()?;
-    Some(Line::DownloadProgress {
-        file,
-        percent: u8::min(percent, 100),
-    })
+/// `name-version-release-arch` → `name`.
+fn name_of_file(file: &str) -> Option<&str> {
+    let mut parts = file.rsplitn(4, '-');
+    let (_arch, _release, _version) = (parts.next()?, parts.next()?, parts.next()?);
+    parts.next()
+}
+
+fn hook(line: &str) -> Option<Line<'_>> {
+    let (inside, _) = line.strip_prefix('(')?.split_once(") ")?;
+    let (number, of) = inside.split_once('/')?;
+    let (number, of) = (number.trim().parse().ok()?, of.parse().ok()?);
+    (of > 0).then_some(Line::Hook { number, of })
 }
 
 fn error_kind(line: &str) -> Option<ErrorKind> {
-    let lower = line.to_ascii_lowercase();
-    let is_error =
-        lower.starts_with("error:") || lower.contains("failed") || lower.contains("aborted");
-    if lower.contains("the 'xbps' package must be updated") {
-        return Some(ErrorKind::XbpsOutdated);
+    // `sl: /usr/bin/sl exists in filesystem` and
+    // `:: removing a breaks dependency 'a' required by b` name the cause
+    // after the error they belong to.
+    if line.contains(" exists in filesystem") {
+        return Some(ErrorKind::Conflict);
     }
-    if lower.contains("failed to import pubkey") {
-        return Some(ErrorKind::UntrustedKey);
+    if line.contains(" breaks dependency '") {
+        return Some(ErrorKind::Unresolved);
     }
-    if lower.contains("is not currently installed") {
-        return Some(ErrorKind::NotFound);
-    }
-    if !is_error
-        && !lower.contains("signature is not valid")
-        && !lower.contains("not found in repository pool")
-    {
-        return None;
-    }
-    Some(if lower.contains("signature") {
-        ErrorKind::Signature
-    } else if lower.contains("insufficient disk space") || lower.contains("no space left") {
-        ErrorKind::DiskFull
-    } else if lower.contains("[reposync]")
-        || lower.contains("failed to download")
-        || lower.contains("failed to fetch")
-    {
-        ErrorKind::Network
-    } else if lower.contains("[configure]") {
-        ErrorKind::Configure
-    } else if lower.contains("not found in repository pool") {
-        ErrorKind::NotFound
-    } else if lower.contains("unresolved") {
-        ErrorKind::Unresolved
-    } else if lower.contains("conflicting") || lower.contains("conflicts") {
-        ErrorKind::Conflict
-    } else {
-        ErrorKind::Failed
-    })
+    // A question without an answer stands in front on the same line.
+    let text = line.strip_prefix("error: ").or_else(|| {
+        line.split_once("[Y/n] error: ")
+            .or_else(|| line.split_once("[y/N] error: "))
+            .map(|(_, rest)| rest)
+    })?;
+    let has = |parts: &[&str]| parts.iter().any(|p| text.contains(p));
+    Some(
+        if has(&["unknown trust", "marginal trust", "could not be imported"]) {
+            ErrorKind::UntrustedKey
+        } else if has(&[
+            "signature",
+            "invalid or corrupted",
+            "failed to verify",
+            "checksum",
+        ]) {
+            ErrorKind::Signature
+        } else if has(&["not enough free disk space", "too full", "No space left"]) {
+            ErrorKind::DiskFull
+        } else if has(&["returned error: 404"]) {
+            ErrorKind::Gone
+        } else if has(&[
+            "failed retrieving file",
+            "failed to synchronize",
+            "failed to retrieve",
+        ]) {
+            ErrorKind::Network
+        } else if has(&["target not found"]) {
+            ErrorKind::NotFound
+        } else if has(&["conflict"]) {
+            ErrorKind::Conflict
+        } else if has(&["could not satisfy", "unable to satisfy", "unresolvable"]) {
+            ErrorKind::Unresolved
+        } else if has(&["command failed to execute", "scriptlet"]) {
+            ErrorKind::Script
+        } else {
+            ErrorKind::Failed
+        },
+    )
 }
 
 /// What an updated package asks of the user afterwards.
@@ -271,12 +232,12 @@ impl Effect {
     }
 }
 
+/// Arch's kernels; each keeps one name and one file in `/boot`.
 pub fn is_kernel(name: &str) -> bool {
-    match name.strip_prefix("linux") {
-        Some("" | "-lts" | "-mainline" | "-rt") => true,
-        Some(rest) => !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit() || b == b'.'),
-        None => false,
-    }
+    matches!(
+        name,
+        "linux" | "linux-lts" | "linux-zen" | "linux-hardened" | "linux-rt" | "linux-rt-lts"
+    )
 }
 
 /// NIWOE packages that do not run in the session: the package service
@@ -291,7 +252,7 @@ fn outside_the_session(name: &str) -> bool {
             | "niwoe-greeter-session"
             | "niwoe-boot"
             | "niwoe-splash"
-            | "niwoe-repo-key"
+            | "niwoe-keyring"
             | "niwoe-ctl"
             | "niwoe-catalog"
             | "niwoe-screenshot"
@@ -302,13 +263,13 @@ pub fn effect_of(name: &str) -> Effect {
     if is_kernel(name)
         || matches!(
             name,
-            "glibc" | "dbus" | "dbus-libs" | "elogind" | "eudev" | "runit" | "runit-void"
+            "glibc" | "systemd" | "systemd-libs" | "dbus" | "dbus-broker" | "nvidia-utils"
         )
     {
         Effect::Restart
     } else if matches!(
         name,
-        "niri" | "mesa" | "mesa-dri" | "pipewire" | "wireplumber" | "xwayland-satellite"
+        "niri" | "mesa" | "pipewire" | "wireplumber" | "xwayland-satellite"
     ) || (name.starts_with("niwoe") && !outside_the_session(name))
         || name.starts_with("xdg-desktop-portal")
     {

@@ -1,65 +1,53 @@
 //! The steps of a change that touch the system or prepare it: download,
-//! transaction, configuring what is left, repair, protected packages.
+//! transaction, the kernel's files, protected packages.
 //! Part of `job.rs`.
 
-use super::{Fail, Job, Kind, Stoppable, Tools, DOWNLOAD_LIMIT, QUERY_LIMIT};
+use super::{Fail, Job, Kind, Stoppable, DOWNLOAD_LIMIT, QUERY_LIMIT};
 use crate::names;
 use crate::parse::{self, Planned};
 use crate::runner::Program;
 use crate::track::{Phase, Tracker};
 
-/// A kernel with its initramfs (up to 235 MB seen), and some reserve.
+/// A new kernel with its initramfs beside the old ones, and some reserve.
 const KERNEL_BYTES: u64 = 300 << 20;
 
 impl Job<'_> {
-    /// Fetches the plan's packages into xbps' cache, so the transaction
-    /// that follows finds them there. May be cancelled and has a time
-    /// limit; xbps checks every file's signature again before it unpacks.
-    /// When the files cannot go to the cache, xbps downloads them inside
-    /// the transaction (then without cancel and time limit).
-    pub(super) fn download(&self, plan: &[Planned]) -> Result<(), Fail> {
-        let files: Vec<(String, String)> = crate::xbps::download_files(plan)
-            .into_iter()
-            .filter(|(_, file)| {
-                let cached = self.tools.cache.join(file);
-                !(cached.exists() && self.tools.cache.join(format!("{file}.sig2")).exists())
-            })
-            .collect();
-        if files.is_empty() {
+    /// Fetches what `kind` needs into pacman's cache and checks every
+    /// signature, so the transaction that follows finds the files there.
+    /// May be cancelled and has a time limit.
+    pub(super) fn download(&self, kind: Kind, names: &[String], total: usize) -> Result<(), Fail> {
+        let Some(program) = kind.download(self.tools, names) else {
             return Ok(());
+        };
+        if kind == Kind::Update {
+            self.own_db()?;
         }
-        if let Some(conf) = crate::xbps::own_cachedir(&self.tools.conf_dirs) {
-            self.log(&format!(
-                "Eigener Paket-Cache in {}: xbps lädt selbst (ohne Abbruch).",
-                conf.display()
-            ));
-            return Ok(());
-        }
-        if let Err(e) = crate::xbps::cache_dir(&self.tools.cache) {
-            self.log(&format!(
-                "Paket-Cache nicht nutzbar ({e}): xbps lädt selbst."
-            ));
-            return Ok(());
-        }
+        self.fetch(program, total).map_err(|fail| {
+            // The system's index is as old as the last update; the servers
+            // keep only the newest version of a package.
+            if kind == Kind::Install && fail.gone {
+                Fail::new("update-first", fail.detail)
+            } else {
+                fail
+            }
+        })
+    }
+
+    pub(super) fn fetch(&self, program: Program, total: usize) -> Result<(), Fail> {
         self.sink.phase(Phase::Downloading, true);
-        let mut args = Vec::with_capacity(files.len() * 2);
-        for (url, _) in &files {
-            args.push(url.clone());
-            args.push(format!("{url}.sig2"));
-        }
-        let mut program = Program::new(&self.tools.fetch, args);
-        program.dir = self.tools.cache.clone();
-        let ran = self.exec(
-            &program,
-            Stoppable::Yes(DOWNLOAD_LIMIT),
-            Tracker::new(files.len(), false),
-            false,
-        )?;
+        let tracker = Tracker::new(total, false);
+        let ran = self.exec(&program, Stoppable::Yes(DOWNLOAD_LIMIT), tracker, false)?;
         Self::verdict(&ran)
     }
 
-    /// The transaction itself. Never stopped (see the module comment); on
-    /// failure what xbps left unconfigured is configured.
+    /// The refreshed index takes the place of the system's.
+    pub(super) fn adopt(&self) -> Result<(), Fail> {
+        self.database_free()?;
+        crate::pacman::adopt(self.tools)
+            .map_err(|e| Fail::new("internal", format!("Paketverzeichnis: {e}")))
+    }
+
+    /// The transaction itself. Never stopped (see the module comment).
     pub(super) fn transact(
         &self,
         program: Program,
@@ -75,51 +63,62 @@ impl Job<'_> {
         };
         self.sink.phase(phase, false);
         self.begun.set(true);
-        let ran = self.exec(
-            &program,
-            Stoppable::No,
-            Tracker::new(total, kind == Kind::Remove),
-            false,
-        )?;
+        let tracker = Tracker::new(total, kind == Kind::Remove);
+        let ran = self.exec(&program, Stoppable::No, tracker, false)?;
         changed.extend(ran.tracker.done.iter().cloned());
-        if let Err(fail) = Self::verdict(&ran) {
-            // xbps may have changed part of the system before it failed.
-            let _ = self.configure_rest();
-            return Err(fail);
+        Self::verdict(&ran)?;
+        // pacman goes on when a package's script fails, and so do we; the
+        // log says it. Whether the kernel starts is checked on its own.
+        for (_, text) in &ran.tracker.errors {
+            self.log(&format!("Nicht alles eingerichtet: {text}"));
         }
-        // The plan may have counted packages xbps then left alone (held).
         self.sink.progress(1.0, "");
         Ok(())
     }
 
-    /// `xbps-reconfigure -a` when packages were left unpacked. Never
-    /// stopped.
-    pub(super) fn configure_rest(&self) -> Result<(), Fail> {
-        let open = parse::unconfigured(&self.installed(Stoppable::No)?);
-        if open.is_empty() {
-            return Ok(());
-        }
-        self.sink.phase(Phase::Reconfiguring, false);
-        self.log(&format!("Nicht fertig eingerichtet: {}", open.join(", ")));
-        let program = Tools::program(&self.tools.reconfigure, &["-a"], &[]);
+    /// An update that did not get to its end left an index newer than the
+    /// system. Installing from it could break what is there: first the rest
+    /// of the update.
+    pub(super) fn nothing_pending(&self) -> Result<(), Fail> {
+        // pacman's exit status is 1 when there is nothing to tell.
         let ran = self.exec(
-            &program,
-            Stoppable::No,
-            Tracker::new(open.len(), false),
-            false,
+            &self.tools.outdated(),
+            Stoppable::Yes(QUERY_LIMIT),
+            Tracker::new(1, false),
+            true,
         )?;
-        let still = parse::unconfigured(&self.installed(Stoppable::No)?);
-        if still.is_empty() && ran.finished.success() {
+        if ran.finished.stopped.is_some() || ran.tracker.worst_error().is_some() {
+            Self::verdict(&ran)?;
+        }
+        let open = parse::parse_outdated(&ran.stdout);
+        if open.is_empty() {
+            Ok(())
+        } else {
+            Err(Fail::new("update-first", open.join(", ")))
+        }
+    }
+
+    /// pacman also takes a group or something a package provides for a name.
+    /// The administrator was asked about these names only.
+    pub(super) fn exactly_these(&self, names: &[String], plan: &[Planned]) -> Result<(), Fail> {
+        let missing: Vec<&String> = names
+            .iter()
+            .filter(|n| !plan.iter().any(|p| p.name == **n))
+            .collect();
+        if missing.is_empty() {
             return Ok(());
         }
-        Err(Fail::new(
-            "configure-failed",
-            if still.is_empty() {
-                ran.tracker.last_err_line.clone().unwrap_or_default()
-            } else {
-                still.join(", ")
-            },
-        ))
+        let installed = self.installed()?;
+        let unknown: Vec<&str> = missing
+            .into_iter()
+            .filter(|n| !installed.iter().any(|(name, _)| name == *n))
+            .map(String::as_str)
+            .collect();
+        if unknown.is_empty() {
+            Ok(())
+        } else {
+            Err(Fail::new("not-found", unknown.join(", ")))
+        }
     }
 
     /// Room for the snapshot and the update after it.
@@ -134,21 +133,14 @@ impl Job<'_> {
         Ok(())
     }
 
-    /// xbps looks at the room on `/` only. When `/boot` is a file system
-    /// of its own (encrypted installation) and full, the initramfs is not
-    /// written and xbps still reports success.
+    /// pacman looks at the room for its own files only. When `/boot` is a
+    /// file system of its own (encrypted installation) and full, a hook
+    /// cannot write the initramfs and pacman still reports success.
     pub(super) fn room_for_kernels(&self, plan: &[Planned]) -> Result<(), Fail> {
-        let kernels = plan
-            .iter()
-            .filter(|p| p.action != "remove" && parse::is_kernel(&p.name))
-            .count() as u64;
-        let Some(mut free) = self.snapshots.boot_free_bytes() else {
+        let kernels = plan.iter().filter(|p| parse::is_kernel(&p.name)).count() as u64;
+        let Some(free) = self.snapshots.boot_free_bytes() else {
             return Ok(());
         };
-        if kernels > 0 && free < kernels * KERNEL_BYTES {
-            self.remove_old_kernels();
-            free = self.snapshots.boot_free_bytes().unwrap_or(0);
-        }
         if kernels > 0 && free < kernels * KERNEL_BYTES {
             return Err(Fail::new(
                 "boot-full",
@@ -158,87 +150,32 @@ impl Job<'_> {
         Ok(())
     }
 
-    /// Removes the kernels nothing needs any more (`kernels.rs`) with
-    /// Void's `vkpurge`, which also renews the boot menu. A problem here is
-    /// only logged: the update itself is done.
-    pub(super) fn remove_old_kernels(&self) {
-        if !self.tools.vkpurge.exists() {
-            return;
-        }
-        let needed =
-            if self.snapshots.boot_free_bytes().is_some() && self.snapshots.support().is_ok() {
-                match self.snapshots.kernels() {
-                    Ok(needed) => needed,
-                    Err(e) => {
-                        self.log(&format!("Alte Kernel bleiben, Snapshots nicht lesbar: {e}"));
-                        return;
-                    }
-                }
-            } else {
-                Vec::new()
-            };
-        let result = self
-            .simple(
-                Tools::program(&self.tools.vkpurge, &["list"], &[]),
-                Stoppable::No,
-                true,
-            )
-            .and_then(|listed| {
-                let old = crate::kernels::to_remove(&listed, &needed);
-                if old.is_empty() {
-                    return Ok(());
-                }
-                self.log(&format!("Alte Kernel werden entfernt: {}", old.join(", ")));
-                self.sink.phase(Phase::Removing, false);
-                let mut args = vec!["rm"];
-                args.extend(old.iter().map(String::as_str));
-                self.simple(
-                    Tools::program(&self.tools.vkpurge, &args, &[]),
-                    Stoppable::No,
-                    false,
-                )
-                .map(|_| ())
-            });
-        if let Err(fail) = result {
-            self.log(&format!("Alte Kernel nicht entfernt: {}", fail.detail));
-        }
-    }
-
-    /// Every kernel of `plan` that is now in `/boot` has its initramfs.
-    /// Meta packages (`linux`) have no file there and are passed over.
-    pub(super) fn kernels_can_start(&self, plan: &[Planned]) -> Result<(), Fail> {
+    /// Every kernel of `plan` that is now in `/boot` has an initramfs made
+    /// since `begin`. The names stay the same from one version to the next:
+    /// an old initramfs would start the new kernel without its drivers.
+    pub(super) fn kernels_can_start(
+        &self,
+        plan: &[Planned],
+        begin: std::time::SystemTime,
+    ) -> Result<(), Fail> {
         let boot = &self.tools.boot;
-        let filled = |path: std::path::PathBuf| path.metadata().is_ok_and(|m| m.len() > 0);
+        // File systems keep times less exactly than the clock.
+        let begin = begin - std::time::Duration::from_secs(2);
+        let fresh = |path: std::path::PathBuf| {
+            path.metadata()
+                .is_ok_and(|m| m.len() > 0 && m.modified().is_ok_and(|t| t >= begin))
+        };
         let broken: Vec<&str> = plan
             .iter()
-            .filter(|p| p.action != "remove" && parse::is_kernel(&p.name))
-            .map(|p| p.version.as_str())
-            .filter(|v| boot.join(format!("vmlinuz-{v}")).exists())
-            .filter(|v| !filled(boot.join(format!("initramfs-{v}.img"))))
+            .map(|p| p.name.as_str())
+            .filter(|n| parse::is_kernel(n))
+            .filter(|n| boot.join(format!("vmlinuz-{n}")).exists())
+            .filter(|n| !fresh(boot.join(format!("initramfs-{n}.img"))))
             .collect();
         if broken.is_empty() {
             Ok(())
         } else {
             Err(Fail::new("kernel-not-ready", broken.join(", ")))
-        }
-    }
-
-    /// `xbps-install -u NAME` installs a package that is not there yet. The
-    /// question to the administrator speaks of updates only.
-    pub(super) fn only_installed(&self, names: &[String]) -> Result<(), Fail> {
-        if names.is_empty() {
-            return Ok(());
-        }
-        let installed = self.installed(Stoppable::Yes(QUERY_LIMIT))?;
-        let new: Vec<&str> = names
-            .iter()
-            .map(String::as_str)
-            .filter(|n| !installed.iter().any(|(_, name, _)| name == n))
-            .collect();
-        if new.is_empty() {
-            Ok(())
-        } else {
-            Err(Fail::new("not-installed", new.join(", ")))
         }
     }
 
@@ -266,34 +203,19 @@ impl Job<'_> {
         }
     }
 
-    /// Packages a former run left half done (the service or the machine
-    /// died during a transaction) are finished first. If that fails,
-    /// nothing new is installed on top; updating and removing go on.
-    pub(super) fn repair(&self) -> Result<(), Fail> {
-        let open = parse::unconfigured(&self.installed(Stoppable::Yes(QUERY_LIMIT))?);
-        if open.is_empty() {
-            return Ok(());
-        }
-        self.log(&format!(
-            "Von einem früheren Lauf nicht fertig: {}",
-            open.join(", ")
-        ));
-        self.configure_rest()
-    }
-
-    /// Installing or removing never takes away a package the system needs
-    /// to start, to update itself or to show the desktop (`names.rs`).
-    /// Checked against the plan, so it also covers what `-R` would take
-    /// along and virtual names. System updates are not checked: they come
-    /// from the configured, signed repositories as they are.
+    /// Removing never takes away a package the system needs to start, to
+    /// update itself or to show the desktop (`names.rs`). Checked against
+    /// the plan, so it also covers what `-s` would take along. An
+    /// installation removes nothing: pacman asks before it replaces a
+    /// package, and without an answer it does not.
     pub(super) fn protect(kind: Kind, plan: &[Planned]) -> Result<(), Fail> {
-        if kind == Kind::Update {
+        if kind != Kind::Remove {
             return Ok(());
         }
         let hit: Vec<&str> = plan
             .iter()
-            .filter(|p| p.action == "remove" && names::is_protected(&p.name))
             .map(|p| p.name.as_str())
+            .filter(|n| names::is_protected(n))
             .collect();
         if hit.is_empty() {
             Ok(())

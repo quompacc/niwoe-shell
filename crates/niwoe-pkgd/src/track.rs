@@ -1,8 +1,8 @@
-//! Follows one xbps transaction line by line: the phase, a progress
+//! Follows one run of pacman line by line: the phase, a progress
 //! fraction, the point of no return, the packages done and the errors.
 //! Pure, so it is tested with recorded output.
 
-use crate::parse::{classify, split_pkgver, ErrorKind, Line};
+use crate::parse::{classify, ErrorKind, Line};
 use crate::runner::Flow;
 
 /// What the service is doing; sent as the `Phase` signal.
@@ -12,12 +12,12 @@ pub enum Phase {
     Refreshing,
     Resolving,
     Snapshot,
+    /// The keys that packages are checked with come first.
     SelfUpdate,
     Downloading,
     Unpacking,
     Configuring,
     Removing,
-    Reconfiguring,
     /// The system returns to a snapshot.
     Restoring,
 }
@@ -34,16 +34,15 @@ impl Phase {
             Phase::Unpacking => "unpacking",
             Phase::Configuring => "configuring",
             Phase::Removing => "removing",
-            Phase::Reconfiguring => "reconfiguring",
             Phase::Restoring => "restoring",
         }
     }
 }
 
-/// Shares of the bar: downloading up to 40 %, unpacking up to 80 %, then
-/// configuring. Removing has only one part.
+/// Shares of the bar: downloading up to 40 %, changing up to 90 %, then the
+/// hooks. Removing has no download.
 const DOWNLOAD_SHARE: f64 = 0.4;
-const UNPACK_SHARE: f64 = 0.4;
+const HOOKS_AT: f64 = 0.9;
 
 #[derive(Debug, Default, PartialEq)]
 pub struct Step {
@@ -58,11 +57,12 @@ pub struct Step {
 pub struct Tracker {
     total: usize,
     removing: bool,
-    files: Vec<String>,
+    files: usize,
     changing: usize,
-    configured: usize,
     pub committed: bool,
-    pub lock_wait: bool,
+    pub locked: bool,
+    hooks: bool,
+    /// Packages whose change began.
     pub done: Vec<String>,
     pub errors: Vec<(ErrorKind, String)>,
     pub last_err_line: Option<String>,
@@ -73,11 +73,11 @@ impl Tracker {
         Self {
             total: total.max(1),
             removing,
-            files: Vec::new(),
+            files: 0,
             changing: 0,
-            configured: 0,
             committed: false,
-            lock_wait: false,
+            locked: false,
+            hooks: false,
             done: Vec::new(),
             errors: Vec::new(),
             last_err_line: None,
@@ -97,74 +97,63 @@ impl Tracker {
 
     pub fn feed(&mut self, line: &str, from_stderr: bool) -> Step {
         let mut step = Step {
-            log: !line.trim().is_empty(),
+            // A question pacman answers itself (`--noconfirm`) tells nothing.
+            log: !line.trim().is_empty() && !line.trim_end().ends_with("[Y/n]"),
             ..Step::default()
         };
         if from_stderr && step.log {
             self.last_err_line = Some(line.trim().to_string());
         }
         match classify(line) {
-            Line::Downloading => step.phase = Some(Phase::Downloading),
-            Line::DownloadProgress { file, percent } => {
-                step.log = false;
-                if let Some(pkgver) = file.strip_suffix(".xbps").and_then(|f| f.rsplit_once('.')) {
-                    let pkgver = pkgver.0;
-                    if !self.files.iter().any(|f| f == pkgver) && self.files.len() < self.total {
-                        self.files.push(pkgver.to_string());
-                    }
-                    let done =
-                        self.files.len().saturating_sub(1) as f64 + f64::from(percent) / 100.0;
-                    step.progress = Some((
-                        DOWNLOAD_SHARE * self.fraction(done),
-                        name_of(pkgver).to_string(),
-                    ));
+            Line::Download(name) => {
+                step.phase = (self.files == 0).then_some(Phase::Downloading);
+                let done = self.fraction(self.files as f64);
+                self.files += 1;
+                step.progress = Some((DOWNLOAD_SHARE * done, name.to_string()));
+            }
+            Line::Verifying => {
+                if self.files > 0 {
+                    step.progress = Some((DOWNLOAD_SHARE, String::new()));
                 }
             }
-            Line::Unpacking => {
-                step.phase = Some(Phase::Unpacking);
-                self.commit(&mut step);
-            }
-            Line::PkgdbUpgrade => self.commit(&mut step),
-            Line::Changing(pkgver) => {
-                self.commit(&mut step);
-                if self.removing {
-                    step.phase = Some(Phase::Removing);
-                }
-                self.changing += 1;
-                let share = if self.removing {
-                    self.fraction(self.changing as f64)
+            Line::Processing => {
+                step.phase = Some(if self.removing {
+                    Phase::Removing
                 } else {
-                    DOWNLOAD_SHARE + UNPACK_SHARE * self.fraction(self.changing as f64)
-                };
-                step.progress = Some((share, name_of(pkgver).to_string()));
+                    Phase::Unpacking
+                });
+                self.commit(&mut step);
             }
-            Line::Configuring => step.phase = Some(Phase::Configuring),
-            Line::Configure(pkgver) => {
-                self.configured += 1;
-                let rest = 1.0 - DOWNLOAD_SHARE - UNPACK_SHARE;
-                step.progress = Some((
-                    DOWNLOAD_SHARE + UNPACK_SHARE + rest * self.fraction(self.configured as f64),
-                    name_of(pkgver).to_string(),
-                ));
-            }
-            Line::Done(pkgver) => {
-                let name = name_of(pkgver).to_string();
-                if !self.done.contains(&name) {
-                    self.done.push(name);
+            Line::Changing(name) => {
+                self.commit(&mut step);
+                self.changing += 1;
+                let from = if self.removing { 0.0 } else { DOWNLOAD_SHARE };
+                let done = self.fraction(self.changing as f64);
+                step.progress = Some((from + (HOOKS_AT - from) * done, name.to_string()));
+                if !self.done.iter().any(|n| n == name) {
+                    self.done.push(name.to_string());
                 }
             }
-            Line::LockWait => {
-                self.lock_wait = true;
+            Line::Hooks => {
+                self.hooks = true;
+                step.phase = Some(Phase::Configuring);
+            }
+            Line::Hook { number, of } if self.hooks => {
+                let done = (f64::from(number) / f64::from(of)).clamp(0.0, 1.0);
+                step.progress = Some((HOOKS_AT + (1.0 - HOOKS_AT) * done, String::new()));
+            }
+            Line::Locked => {
+                self.locked = true;
                 step.flow = Some(Flow::Abort);
             }
             Line::Error(kind) => {
                 if self.errors.len() < 32 {
                     let text = line.trim();
-                    let text = text.strip_prefix("ERROR: ").unwrap_or(text);
+                    let text = text.strip_prefix("error: ").unwrap_or(text);
                     self.errors.push((kind, text.to_string()));
                 }
             }
-            Line::Syncing | Line::Verifying | Line::Collecting | Line::Other => {}
+            Line::Hook { .. } | Line::Other => {}
         }
         step
     }
@@ -175,115 +164,84 @@ impl Tracker {
     }
 }
 
-fn name_of(pkgver: &str) -> &str {
-    split_pkgver(pkgver).map(|(n, _)| n).unwrap_or(pkgver)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     const INSTALL_OK: &str = include_str!("../tests/fixtures/install-ok.txt");
+    const DOWNLOAD_UPDATE: &str = include_str!("../tests/fixtures/download-update.txt");
+    const UPDATE_OK: &str = include_str!("../tests/fixtures/update-ok.txt");
     const REMOVE_OK: &str = include_str!("../tests/fixtures/remove-ok.txt");
-    /// The full update of 20.12.2026 in the VM (glib and a kernel, with the
-    /// output of dracut and GRUB in between), from the `Log` signals.
-    const UPDATE_KERNEL: &str = include_str!("../tests/fixtures/update-kernel-glib-recorded.txt");
 
     fn feed_all(tracker: &mut Tracker, text: &str) -> Vec<Step> {
         text.lines().map(|l| tracker.feed(l, false)).collect()
     }
 
-    #[test]
-    fn recorded_install_walks_through_the_phases() {
-        let mut t = Tracker::new(1, false);
-        let steps = feed_all(&mut t, INSTALL_OK);
-        let phases: Vec<_> = steps.iter().filter_map(|s| s.phase).collect();
-        assert_eq!(
-            phases,
-            [Phase::Downloading, Phase::Unpacking, Phase::Configuring]
-        );
-        let commits = steps
-            .iter()
-            .filter(|s| s.flow == Some(Flow::Committed))
-            .count();
-        assert_eq!(commits, 1, "committed exactly once, at unpacking");
-        let fractions: Vec<f64> = steps
+    fn fractions(steps: &[Step]) -> Vec<f64> {
+        steps
             .iter()
             .filter_map(|s| s.progress.as_ref().map(|p| p.0))
-            .collect();
-        assert!(fractions.windows(2).all(|w| w[0] <= w[1]), "{fractions:?}");
-        assert_eq!(*fractions.last().unwrap(), 1.0);
-        assert_eq!(t.done, ["sl"]);
-        assert!(t.errors.is_empty());
-        // Download progress is for the bar, not for the log.
-        assert!(steps.iter().any(|s| s.progress.is_some() && !s.log));
+            .collect()
     }
 
     #[test]
-    fn recorded_kernel_update_reads_cleanly() {
+    fn a_recorded_update_walks_through_the_phases() {
+        let mut download = Tracker::new(2, false);
+        let mut all = fractions(&feed_all(&mut download, DOWNLOAD_UPDATE));
+        assert!(!download.committed && download.done.is_empty());
         let mut t = Tracker::new(2, false);
-        let steps = feed_all(&mut t, UPDATE_KERNEL);
+        let steps = feed_all(&mut t, UPDATE_OK);
         let phases: Vec<_> = steps.iter().filter_map(|s| s.phase).collect();
-        assert_eq!(
-            phases,
-            [Phase::Downloading, Phase::Unpacking, Phase::Configuring]
-        );
+        assert_eq!(phases, [Phase::Unpacking, Phase::Configuring]);
         let commits = steps
             .iter()
             .filter(|s| s.flow == Some(Flow::Committed))
             .count();
-        assert_eq!(commits, 1, "committed once, at unpacking");
-        let fractions: Vec<f64> = steps
-            .iter()
-            .filter_map(|s| s.progress.as_ref().map(|p| p.0))
-            .collect();
-        assert!(fractions.windows(2).all(|w| w[0] <= w[1]), "{fractions:?}");
-        assert_eq!(*fractions.last().unwrap(), 1.0);
-        assert_eq!(t.done, ["glib", "linux6.18"]);
-        // dracut ("Could not find …") and GRUB ("Warning: os-prober …")
-        // talk a lot; none of it is an xbps error.
-        assert!(t.errors.is_empty(), "{:?}", t.errors);
-        assert!(!t.lock_wait);
-        assert_eq!(
-            crate::parse::restart_reason(&t.done),
-            Some("Neuer Kernel installiert")
-        );
+        assert_eq!(commits, 1);
+        all.extend(fractions(&steps));
+        assert!(all.windows(2).all(|w| w[0] <= w[1]), "{all:?}");
+        assert_eq!(all.first(), Some(&0.0));
+        assert_eq!(all.last(), Some(&1.0));
+        assert_eq!(t.done, ["archlinux-keyring", "nano"]);
     }
 
     #[test]
-    fn recorded_remove_commits_at_the_first_removal() {
+    fn recorded_install_and_remove() {
+        let mut t = Tracker::new(1, false);
+        feed_all(&mut t, INSTALL_OK);
+        assert_eq!(t.done, ["sl"]);
+        assert!(t.committed && t.errors.is_empty());
+        assert!(!t.feed(":: Proceed with installation? [Y/n] ", false).log);
         let mut t = Tracker::new(1, true);
         let steps = feed_all(&mut t, REMOVE_OK);
-        assert!(steps.iter().any(|s| s.phase == Some(Phase::Removing)));
-        assert!(t.committed);
+        assert_eq!(steps.iter().find_map(|s| s.phase), Some(Phase::Removing));
         assert_eq!(t.done, ["sl"]);
     }
 
     #[test]
-    fn lock_wait_aborts_and_errors_rank() {
+    fn a_lock_aborts_and_errors_rank() {
         let mut t = Tracker::new(2, false);
-        let step = t.feed("WARNING: package database locked, waiting...", true);
-        assert_eq!(step.flow, Some(Flow::Abort));
-        assert!(t.lock_wait);
-        t.feed("ERROR: Transaction failed! see above for errors.", true);
-        t.feed(
-            "ERROR: cairo-1.18.6_1: the RSA signature is not valid!",
+        let step = t.feed(
+            "error: failed to init transaction (unable to lock database)",
             true,
         );
+        assert_eq!(step.flow, Some(Flow::Abort));
+        assert!(t.locked);
+        t.feed(
+            "error: failed to commit transaction (unexpected error)",
+            true,
+        );
+        t.feed("error: sl: signature from \"x\" is invalid", true);
         let (kind, text) = t.worst_error().unwrap();
         assert_eq!(*kind, ErrorKind::Signature);
-        assert_eq!(text, "cairo-1.18.6_1: the RSA signature is not valid!");
-        assert_eq!(
-            t.last_err_line.as_deref(),
-            Some("ERROR: cairo-1.18.6_1: the RSA signature is not valid!")
-        );
+        assert_eq!(text, "sl: signature from \"x\" is invalid");
     }
 
     #[test]
     fn progress_never_exceeds_one_with_more_packages_than_planned() {
         let mut t = Tracker::new(1, false);
         for i in 0..5 {
-            let step = t.feed(&format!("p{i}-1.0_1: unpacking ..."), false);
+            let step = t.feed(&format!("installing p{i}..."), false);
             assert!(step.progress.unwrap().0 <= 1.0);
         }
     }

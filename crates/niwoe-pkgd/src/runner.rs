@@ -1,9 +1,9 @@
-//! Runs one xbps program: fixed path and argument vector, no shell, a clean
+//! Runs one pacman program: fixed path and argument vector, no shell, a clean
 //! environment, a fixed working directory (`/` unless the step needs
-//! another), stdin from /dev/null (so xbps never gets a "yes" it was not
+//! another), stdin from /dev/null (so pacman never gets a "yes" it was not
 //! given; a new repository key is therefore never imported), its own
 //! process group. Output goes to files the service follows (`follow.rs`),
-//! so xbps never depends on the service staying alive; lines are cut to
+//! so pacman never depends on the service staying alive; lines are cut to
 //! [`MAX_LINE`].
 //!
 //! Stopping: the caller decides per run whether it may be stopped at all.
@@ -22,7 +22,7 @@ use std::time::{Duration, Instant};
 
 use crate::follow;
 
-/// Longer lines are cut; xbps lines are short, a runaway script's are not.
+/// Longer lines are cut; pacman lines are short, a runaway script's are not.
 pub const MAX_LINE: usize = 1024;
 const PATH: &str = "/usr/bin:/usr/sbin:/bin:/sbin";
 /// After SIGTERM the group gets this long before SIGKILL.
@@ -56,7 +56,7 @@ pub enum Stream {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Flow {
     Continue,
-    /// xbps now changes the system: no more stopping.
+    /// pacman now changes the system: no more stopping.
     Committed,
     /// Stop the run (honoured only before the point of no return).
     Abort,
@@ -189,7 +189,7 @@ pub fn run(
 ) -> std::io::Result<Finished> {
     let (tx, rx) = mpsc::channel();
     // The follow thread runs before the child exists, so a failure to
-    // start it never leaves an unfollowed xbps behind.
+    // start it never leaves an unfollowed pacman behind.
     let (out, err, finish) = follow::open(output)?.follow(tx.clone())?;
     let pid = match spawn(program, &out, &err) {
         Ok(pid) => pid as libc::pid_t,
@@ -503,13 +503,13 @@ mod tests {
         let status = wait_pid(pid).unwrap();
         assert!(status.success(), "{status:?}");
         assert!(done.exists());
-        let text = std::fs::read_to_string(dir.join("xbps.out")).unwrap();
+        let text = std::fs::read_to_string(dir.join("pacman.out")).unwrap();
         assert!(text.contains("line 1999"));
         let _ = std::fs::remove_file(&done);
     }
 
     /// A program whose standard output is fully buffered at a pipe or
-    /// file, as glibc does for xbps: nothing arrives until it exits. A
+    /// file, as glibc does for pacman: nothing arrives until it exits. A
     /// cancel in the meantime is not honoured when the caller made the run
     /// unstoppable (no control, no limit) – the run decides, not the lines.
     #[test]

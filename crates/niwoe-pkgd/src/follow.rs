@@ -1,15 +1,15 @@
-//! Where xbps writes its output: two files in a directory only root can
+//! Where pacman writes its output: two files in a directory only root can
 //! read and write, followed by a thread that wakes on inotify.
 //!
 //! Why files and not pipes: when the service dies (crash, OOM, killed),
-//! the read ends of pipes close and the next write of xbps – or of a
+//! the read ends of pipes close and the next write of pacman – or of a
 //! package's INSTALL script – gets SIGPIPE or EPIPE in the middle of the
-//! transaction. A file never closes on the reader's side, so xbps runs to
+//! transaction. A file never closes on the reader's side, so pacman runs to
 //! its end on its own whatever happens to the service.
 //!
 //! The thread reads what was added since the last read whenever inotify
 //! reports a change, so nothing polls. Like a pipe, a regular file makes
-//! glibc buffer xbps' standard output in blocks; lines can arrive late.
+//! glibc buffer pacman's standard output in blocks; lines can arrive late.
 //! Nothing that keeps the system safe depends on when a line arrives.
 
 use std::ffi::CString;
@@ -21,8 +21,8 @@ use std::sync::mpsc::Sender;
 
 use crate::runner::{clean, Msg, Stream, MAX_LINE};
 
-const OUT_NAME: &str = "xbps.out";
-const ERR_NAME: &str = "xbps.err";
+const OUT_NAME: &str = "pacman.out";
+const ERR_NAME: &str = "pacman.err";
 
 /// The child's ends (standard output and error) and what follows them.
 pub struct Output {

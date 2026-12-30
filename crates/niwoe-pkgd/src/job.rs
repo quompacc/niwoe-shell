@@ -2,36 +2,35 @@
 //! remove. Runs on a worker thread; the D-Bus side only sees the [`Sink`]
 //! calls and the [`Outcome`].
 //!
-//! Order of a change: package database free → packages a former run left
-//! unfinished are configured → repository index → plan (dry run) →
-//! protected packages → room on `/` and `/boot` → download → snapshot →
-//! the transaction → the new kernel can start → unfinished packages
-//! configured → restart marker → old snapshots and kernels removed. If xbps itself is
-//! outdated it goes first: download, snapshot, xbps, then a new plan.
+//! Order of a change: package database free → for an update the copy of the
+//! index is refreshed → plan → protected packages → room on `/` and `/boot`
+//! → download with the check of every signature → snapshot → the
+//! transaction → the new kernel can start → restart marker → old snapshots
+//! removed. When an update brings new keys, they go first: download,
+//! snapshot, keys, then a new plan for the rest (`pacman.rs`).
 //!
 //! The snapshot comes after the download, so an attempt that fails or is
 //! cancelled there costs no old snapshot.
 //!
 //! Cancel and time limits reach only the steps that change nothing:
-//! synchronising, planning, the snapshot step and the download. The
-//! transaction itself (`xbps-install -y`, `xbps-remove -y`) runs from its
-//! first moment without either: whether xbps has started to unpack cannot
-//! be told in time from its output (glibc buffers it in blocks), so the
-//! whole run counts as past the point of no return. Because the download
-//! came first, the transaction normally needs no network and ends soon.
+//! refreshing, planning, the snapshot step and the download. The
+//! transaction itself runs from its first moment without either: whether
+//! pacman has started to unpack cannot be told in time from its output
+//! (glibc buffers it in blocks), so the whole run counts as past the point
+//! of no return. Because the download came first, the transaction normally
+//! needs no network and ends soon.
 
 use std::time::Duration;
 
+pub use crate::pacman::{Kind, Tools};
 use crate::parse::{self, Effect, ErrorKind, Planned};
 use crate::runner::{self, Control, Flow, Program, Stop, Stream};
 use crate::snapshot::Reason;
 use crate::track::{Phase, Tracker};
-pub use crate::xbps::{Kind, Tools};
 
 const SYNC_LIMIT: Duration = Duration::from_secs(10 * 60);
 const QUERY_LIMIT: Duration = Duration::from_secs(5 * 60);
-/// Downloading a large update over a slow line. xbps itself has no time
-/// limit for a stalled download; this is the only one.
+/// Downloading a large update over a slow line.
 const DOWNLOAD_LIMIT: Duration = Duration::from_secs(2 * 60 * 60);
 /// Log lines one operation sends at most; the rest is counted.
 const MAX_LOG_LINES: usize = 20_000;
@@ -41,8 +40,8 @@ const MAX_CAPTURE: usize = 8 << 20;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Operation {
     Check,
-    /// Empty: everything.
-    Update(Vec<String>),
+    /// Everything: Arch knows no updates of single packages.
+    Update,
     Install(Vec<String>),
     Remove(Vec<String>),
     /// Back to the snapshot of this name.
@@ -53,7 +52,7 @@ impl Operation {
     pub fn id(&self) -> &'static str {
         match self {
             Operation::Check => "check",
-            Operation::Update(_) => "update",
+            Operation::Update => "update",
             Operation::Install(_) => "install",
             Operation::Remove(_) => "remove",
             Operation::Rollback(_) => "rollback",
@@ -78,8 +77,6 @@ pub trait Snapshots: Send + Sync {
     fn free_bytes(&self) -> Option<u64>;
     /// Free bytes on `/boot`; `None` when it is no file system of its own.
     fn boot_free_bytes(&self) -> Option<u64>;
-    /// The kernel each snapshot starts with.
-    fn kernels(&self) -> Result<Vec<String>, String>;
     /// Takes the snapshot and returns its name; removes nothing.
     fn take(&self, reason: Reason) -> Result<String, String>;
     /// Removes old snapshots down to `keep`, never `taken`; returns notes.
@@ -114,6 +111,8 @@ pub struct Outcome {
 pub struct Fail {
     pub code: &'static str,
     pub detail: String,
+    /// The server no longer has the file.
+    pub gone: bool,
 }
 
 impl Fail {
@@ -121,6 +120,7 @@ impl Fail {
         Self {
             code,
             detail: detail.into(),
+            gone: false,
         }
     }
 }
@@ -175,7 +175,7 @@ impl<'a> Job<'a> {
                 entries,
                 ..Outcome::default()
             }),
-            Operation::Update(names) => self.change(Kind::Update, names),
+            Operation::Update => self.change(Kind::Update, &[]),
             Operation::Install(names) => self.change(Kind::Install, names),
             Operation::Remove(names) => self.change(Kind::Remove, names),
             Operation::Rollback(name) => self.rollback(name),
@@ -205,12 +205,12 @@ impl<'a> Job<'a> {
         Ok(())
     }
 
-    /// Another xbps holds the package database: say so instead of waiting.
+    /// Another pacman holds the package database: say so instead of waiting.
     fn database_free(&self) -> Result<(), Fail> {
-        if crate::xbps::lock_held(&self.tools.lock) {
+        if crate::pacman::lock_held(&self.tools.lock()) {
             return Err(Fail::new(
                 "locked",
-                "the package database is locked by another xbps",
+                "the package database is locked by another pacman",
             ));
         }
         Ok(())
@@ -274,10 +274,10 @@ impl<'a> Job<'a> {
 
     /// `Err` when the run did not end well, with the best explanation.
     fn verdict(ran: &Ran) -> Result<(), Fail> {
-        if ran.tracker.lock_wait {
+        if ran.tracker.locked {
             return Err(Fail::new(
                 "locked",
-                "the package database is locked by another xbps",
+                "the package database is locked by another pacman",
             ));
         }
         match ran.finished.stopped {
@@ -289,7 +289,9 @@ impl<'a> Job<'a> {
             return Ok(());
         }
         if let Some((kind, text)) = ran.tracker.worst_error() {
-            return Err(Fail::new(kind.code(), text.clone()));
+            let mut fail = Fail::new(kind.code(), text.clone());
+            fail.gone = *kind == ErrorKind::Gone;
+            return Err(fail);
         }
         let detail = ran.tracker.last_err_line.clone().unwrap_or_else(|| {
             format!(
@@ -314,91 +316,60 @@ impl<'a> Job<'a> {
         Ok(ran.stdout)
     }
 
-    fn sync(&self) -> Result<(), Fail> {
+    /// Refreshes the copy of the index; the system's stays as it is.
+    fn refresh(&self) -> Result<(), Fail> {
         self.sink.phase(Phase::Refreshing, true);
-        self.simple(
-            Tools::program(&self.tools.install, &["-S"], &[]),
-            Stoppable::Yes(SYNC_LIMIT),
-            false,
-        )
-        .map(|_| ())
+        self.own_db()?;
+        self.simple(self.tools.refresh(), Stoppable::Yes(SYNC_LIMIT), false)
+            .map(|_| ())
     }
 
-    /// The installed packages. `stoppable` is `No` after the system
-    /// changed: a cancel then must not cut the configuring short.
-    fn installed(&self, stoppable: Stoppable) -> Result<Vec<(String, String, String)>, Fail> {
-        let out = self.simple(
-            Tools::program(&self.tools.query, &["-l"], &[]),
-            stoppable,
-            true,
-        )?;
+    /// Before every run with the copy: a cancelled one left its lock.
+    fn own_db(&self) -> Result<(), Fail> {
+        crate::pacman::prepare_own_db(self.tools)
+            .map_err(|e| Fail::new("internal", format!("Paketverzeichnis: {e}")))
+    }
+
+    fn installed(&self) -> Result<Vec<(String, String)>, Fail> {
+        let program = self.tools.installed();
+        let out = self.simple(program, Stoppable::Yes(QUERY_LIMIT), true)?;
         Ok(parse::parse_installed(&out))
     }
 
-    fn dry(&self, kind: Kind, names: &[String]) -> Result<Vec<Planned>, Fail> {
-        let out = self.simple(
-            kind.dry_program(self.tools, names),
-            Stoppable::Yes(QUERY_LIMIT),
-            true,
-        )?;
-        Ok(parse::parse_dry_run(&out)
-            .into_iter()
-            .filter(|p| p.action != "hold")
-            .collect())
+    fn plan(&self, kind: Kind, names: &[String]) -> Result<Vec<Planned>, Fail> {
+        if kind == Kind::Update {
+            self.own_db()?;
+        }
+        let program = kind.plan(self.tools, names);
+        let out = self.simple(program, Stoppable::Yes(QUERY_LIMIT), true)?;
+        Ok(parse::parse_plan(&out))
     }
 
     fn check(&self) -> Result<Vec<Entry>, Fail> {
-        self.database_free()?;
-        self.sync()?;
+        self.refresh()?;
         self.cancel_point()?;
         self.sink.phase(Phase::Resolving, true);
-        let installed = self.installed(Stoppable::Yes(QUERY_LIMIT))?;
-        let open = parse::unconfigured(&installed);
-        if !open.is_empty() {
-            self.log(&format!(
-                "Nicht fertig eingerichtet (wird beim nächsten Installieren nachgeholt): {}",
-                open.join(", ")
-            ));
-        }
-        let planned = match self.dry(Kind::Update, &[]) {
-            Err(fail) if fail.code == "xbps-outdated" => {
-                self.log("xbps selbst hat ein Update; es wird zuerst installiert.");
-                self.dry(Kind::Update, &["xbps".to_string()])?
-            }
-            other => other?,
-        };
-        let version_of = |name: &str| {
-            installed
-                .iter()
-                .find(|(_, n, _)| n == name)
-                .map(|(_, _, version)| version.clone())
-                .unwrap_or_default()
-        };
-        let mut entries: Vec<Entry> = planned
+        let installed = self.installed()?;
+        Ok(self
+            .plan(Kind::Update, &[])?
             .into_iter()
-            .map(|p| Entry {
-                current: version_of(&p.name),
-                effect: parse::effect_of(&p.name),
-                name: p.name,
-                new: p.version,
-                action: p.action,
-                download: p.download_size,
+            .map(|p| {
+                let current = installed.iter().find(|(name, _)| *name == p.name);
+                Entry {
+                    action: if current.is_some() {
+                        "update"
+                    } else {
+                        "install"
+                    }
+                    .into(),
+                    current: current.map(|(_, v)| v.clone()).unwrap_or_default(),
+                    effect: parse::effect_of(&p.name),
+                    name: p.name,
+                    new: p.version,
+                    download: p.size,
+                }
             })
-            .collect();
-        for name in open {
-            if !entries.iter().any(|e| e.name == name) {
-                let version = version_of(&name);
-                entries.push(Entry {
-                    effect: parse::effect_of(&name),
-                    current: version.clone(),
-                    new: version,
-                    action: "configure".into(),
-                    download: 0,
-                    name,
-                });
-            }
-        }
-        Ok(entries)
+            .collect())
     }
 
     fn snapshot(&self, reason: Reason) -> Result<String, Fail> {
@@ -421,27 +392,18 @@ impl<'a> Job<'a> {
     fn change(&self, kind: Kind, names: &[String]) -> Result<Outcome, Fail> {
         self.not_set_aside()?;
         self.database_free()?;
-        match self.repair() {
-            // Updating or removing the broken package is the way out.
-            Err(fail) if fail.code == "configure-failed" && kind != Kind::Install => {
-                self.log(&format!("Lässt sich nicht einrichten: {}", fail.detail));
-            }
-            other => other?,
+        match kind {
+            Kind::Update => self.refresh()?,
+            Kind::Install => self.nothing_pending()?,
+            Kind::Remove => {}
         }
-        if kind == Kind::Update {
-            self.only_installed(names)?;
-        }
-        if kind != Kind::Remove {
-            self.sync()?;
-            self.cancel_point()?;
-        }
+        self.cancel_point()?;
         self.sink.phase(Phase::Resolving, true);
-        let (plan, self_update) = match self.dry(kind, names) {
-            Ok(plan) => (plan, false),
-            Err(fail) if fail.code == "xbps-outdated" && kind != Kind::Remove => (Vec::new(), true),
-            Err(fail) => return Err(fail),
-        };
-        if plan.is_empty() && !self_update {
+        let plan = self.plan(kind, names)?;
+        if kind == Kind::Install {
+            self.exactly_these(names, &plan)?;
+        }
+        if plan.is_empty() {
             return Ok(Outcome {
                 success: true,
                 code: "up-to-date".into(),
@@ -451,22 +413,25 @@ impl<'a> Job<'a> {
         Self::protect(kind, &plan)?;
         self.room_for_snapshot()?;
         self.room_for_kernels(&plan)?;
-        let own = if self_update {
-            self.log("Zuerst wird xbps selbst aktualisiert.");
-            self.dry(Kind::Update, &["xbps".to_string()])?
+        let keys: Vec<String> = plan
+            .iter()
+            .map(|p| p.name.clone())
+            .filter(|n| kind == Kind::Update && crate::pacman::KEYRINGS.contains(&n.as_str()))
+            .collect();
+        if keys.is_empty() {
+            self.download(kind, names, plan.len())?;
         } else {
-            Vec::new()
-        };
-        if kind != Kind::Remove {
-            self.download(if self_update { &own } else { &plan })?;
+            self.log("Zuerst werden die Schlüssel der Paketquellen aktualisiert.");
+            self.fetch(self.tools.download_keys(&keys), keys.len())?;
         }
         self.cancel_point()?;
         let mut snapshot = self.snapshot(kind.reason())?;
         // From here on the outcome always names the snapshot and what
         // changed, whatever fails.
         let mut changed = Vec::new();
-        let own = self_update.then_some(own.len());
-        let result = self.after_snapshot(kind, names, plan, own, &mut changed);
+        let fail = self
+            .after_snapshot(kind, names, plan, &keys, &mut changed)
+            .err();
         let effect = changed
             .iter()
             .map(|n| parse::effect_of(n))
@@ -479,13 +444,8 @@ impl<'a> Job<'a> {
                 }
             }
         }
-        let fail = match result {
-            Ok(()) => self.configure_rest().err(),
-            Err(fail) => Some(fail),
-        };
         self.tidy_snapshots(&mut snapshot, fail.is_none());
         if fail.is_none() && kind == Kind::Update {
-            self.remove_old_kernels();
             self.remove_old_systems();
         }
         self.renew_boot_menu();
@@ -508,32 +468,29 @@ impl<'a> Job<'a> {
         kind: Kind,
         names: &[String],
         mut plan: Vec<Planned>,
-        self_update: Option<usize>,
+        keys: &[String],
         changed: &mut Vec<String>,
     ) -> Result<(), Fail> {
         self.cancel_point()?;
-        if let Some(own) = self_update {
+        if !keys.is_empty() {
             self.sink.phase(Phase::SelfUpdate, true);
-            let xbps = ["xbps".to_string()];
-            self.transact(
-                Kind::Update.program(self.tools, &xbps),
-                own.max(1),
-                Kind::Update,
-                changed,
-            )?;
+            self.adopt()?;
+            self.transact(self.tools.install_keys(keys), keys.len(), kind, changed)?;
             self.cancel_point()?;
             self.sink.phase(Phase::Resolving, true);
-            plan = self.dry(kind, names)?;
-            Self::protect(kind, &plan)?;
-            self.room_for_kernels(&plan)?;
-            self.download(&plan)?;
+            plan = self.plan(kind, names)?;
+            if plan.is_empty() {
+                return Ok(());
+            }
+            self.download(kind, names, plan.len())?;
             self.cancel_point()?;
         }
-        if plan.is_empty() {
-            return Ok(());
+        if kind == Kind::Update {
+            self.adopt()?;
         }
+        let begin = std::time::SystemTime::now();
         self.transact(kind.program(self.tools, names), plan.len(), kind, changed)?;
-        self.kernels_can_start(&plan)
+        self.kernels_can_start(&plan, begin)
     }
 }
 

@@ -1,12 +1,14 @@
-1 package will be removed:
+checking dependencies...
 
-  sl-5.05_1 
+Package (1)  Old Version  Net Change
 
-Size freed on disk:             36KB
-Space available on disk:        33GB
+sl           5.05-6        -0.03 MiB
 
-Removing `sl-5.05_1' ...
-Removed `sl-5.05_1' successfully.
+Total Removed Size:  0.03 MiB
 
-0 downloaded, 0 installed, 0 updated, 0 configured, 1 removed, 0 on hold.
+:: Do you want to remove these packages? [Y/n] 
+:: Processing package changes...
+removing sl...
+:: Running post-transaction hooks...
+(1/1) Arming ConditionNeedsUpdate...
 exit=0

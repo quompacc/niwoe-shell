@@ -1,30 +1,52 @@
-//! Fake xbps programs for the job tests: shell scripts that answer each
-//! argument vector with recorded (or, where marked `constructed`,
-//! source-derived) output and log how they were called.
+//! A fake pacman for the job tests: a shell script that answers each
+//! argument vector with recorded (or, where a test writes it, derived)
+//! output and logs how it was called.
 
 use super::*;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Mutex;
 
-pub(super) const SYNC_OK: &str = include_str!("../tests/fixtures/sync-ok.txt");
-pub(super) const SYNC_FAIL: &str = include_str!("../tests/fixtures/sync-network-fail.txt");
-pub(super) const DRY_UPDATE: &str = include_str!("../tests/fixtures/dryrun-update.txt");
-pub(super) const DRY_INSTALL: &str = include_str!("../tests/fixtures/dryrun-install.txt");
-pub(super) const DRY_REMOVE: &str = include_str!("../tests/fixtures/dryrun-remove.txt");
-pub(super) const INSTALL_OK: &str = include_str!("../tests/fixtures/install-ok.txt");
-pub(super) const REMOVE_OK: &str = include_str!("../tests/fixtures/remove-ok.txt");
-pub(super) const UPDATE_OK: &str = include_str!("../tests/fixtures/update-constructed.txt");
-pub(super) const CONFIGURE_FAIL: &str =
-    include_str!("../tests/fixtures/configure-fail-constructed.txt");
-pub(super) const XBPS_OUTDATED: &str =
-    include_str!("../tests/fixtures/xbps-outdated-constructed.txt");
+macro_rules! recorded {
+    ($($name:ident $file:literal),* $(,)?) => {
+        $(pub(super) const $name: &str =
+            include_str!(concat!("../tests/fixtures/", $file, ".txt"));)*
+    };
+}
+recorded! {
+    SYNC_OK "sync-ok", SYNC_FAIL "sync-fail", PLAN_UPDATE "plan-update",
+    PLAN_INSTALL "plan-install", PLAN_REMOVE "plan-remove", NOT_FOUND "not-found",
+    DOWNLOAD_INSTALL "download-install", DOWNLOAD_UPDATE "download-update",
+    DOWNLOAD_GONE "download-gone", INSTALL_OK "install-ok", REMOVE_OK "remove-ok",
+    UPDATE_OK "update-ok", OUTDATED "outdated", OUTDATED_NONE "outdated-none",
+    DAMAGED "damaged", FILE_CONFLICT "file-conflict", LOCK_BUSY "lock-busy",
+    SCRIPT_FAIL "scriptlet-fail",
+}
 
-pub(super) const INSTALLED: &str = "ii cairo-1.18.4_1 Vector graphics\nii linux6.18-6.18.68_1 Kernel\nii xbps-0.60.6_1 pkg\nexit=0\n";
-pub(super) const INSTALLED_OPEN: &str =
-    "ii linux6.18-6.18.69_1 Kernel\nuu cairo-1.18.6_1 Vector graphics\nexit=0\n";
+pub(super) const INSTALLED: &str = "linux 7.3.10.arch1-1\nnano 8.6-1\nexit=0\n";
 pub(super) const EMPTY_OK: &str = "exit=0\n";
+/// An update without new keys: a kernel and a program.
+pub(super) const PLAN: &str =
+    "linux|7.3.11.arch1-2|core|151000000\nnano|9.4-1|core|661059\nexit=0\n";
+pub(super) const DONE: &str = ":: Processing package changes...\nupgrading linux...\nupgrading nano...\n:: Running post-transaction hooks...\n(1/1) Updating linux initcpios...\nexit=0\n";
 
-/// One fake program: `(argument string, output file, condition)`.
+// The argument vectors; OWN is the copy of the database.
+const PRINT: &str = "--print-format %n|%v|%r|%s";
+pub(super) const REFRESH: &str = "-Sy --logfile /dev/null --dbpath OWN";
+pub(super) const DOWNLOAD: &str = "-Suw --noconfirm --dbpath OWN";
+pub(super) const UPDATE: &str = "-Su --noconfirm";
+pub(super) fn plan_update() -> String {
+    format!("-Sup {PRINT} --dbpath OWN")
+}
+pub(super) fn plan_install(name: &str) -> String {
+    format!("-Sp --needed {PRINT} -- {name}")
+}
+pub(super) fn plan_remove(name: &str) -> String {
+    format!("-Rsp {PRINT} -- {name}")
+}
+pub(super) const GET_SL: &str = "-Sw --needed --noconfirm -- sl";
+pub(super) const INSTALL_SL: &str = "-S --needed --noconfirm -- sl";
+pub(super) const REMOVE_SL: &str = "-Rs --noconfirm -- sl";
+
 pub(super) struct Fake {
     pub(super) dir: PathBuf,
     pub(super) log: PathBuf,
@@ -33,7 +55,7 @@ pub(super) struct Fake {
 
 /// An answer: the arguments as one string, the fixture, flag files that
 /// must exist (`+flag`) or not exist (`-flag`), a flag file the call
-/// creates, and seconds to wait before answering (xbps' output then comes
+/// creates, and seconds to wait before answering (pacman's output then comes
 /// all at once at the end, as glibc's buffer does).
 pub(super) struct Answer<'a> {
     pub(super) args: &'a str,
@@ -58,30 +80,27 @@ impl Fake {
         let dir = std::env::temp_dir().join(format!("niwoe-pkgd-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
+        std::fs::create_dir_all(dir.join("own/sync")).unwrap();
+        std::fs::create_dir_all(dir.join("db/local")).unwrap();
         let log = dir.join("calls.log");
         let tools = Tools {
-            install: dir.join("xbps-install"),
-            remove: dir.join("xbps-remove"),
-            query: dir.join("xbps-query"),
-            reconfigure: dir.join("xbps-reconfigure"),
-            fetch: dir.join("xbps-fetch"),
-            lock: dir.join("lock"),
+            pacman: dir.join("pacman"),
+            db: dir.join("db"),
+            own_db: dir.join("own"),
             marker_dir: dir.join("run-niwoe"),
             output: dir.join("out"),
-            cache: dir.join("cache"),
-            conf_dirs: vec![dir.join("xbps.d")],
             boot: dir.join("boot"),
-            vkpurge: dir.join("vkpurge"),
             rollback: dir.join("niwoe-rollback"),
         };
         Self { dir, log, tools }
     }
 
-    pub(super) fn program(&self, path: &Path, answers: &[Answer<'_>]) {
+    pub(super) fn program(&self, path: &std::path::Path, answers: &[Answer<'_>]) {
         use std::os::unix::fs::PermissionsExt;
         let name = path.file_name().unwrap().to_str().unwrap();
         let mut script = format!(
-            "#!/bin/sh\necho \"{name} $*\" >> '{}'\ncase \"$*\" in\n",
+            "#!/bin/sh\nargs=$(echo \"$*\" | sed 's|{}|OWN|')\necho \"{name} $args\" >> '{}'\ncase \"$args\" in\n",
+            self.tools.own_db.display(),
             self.log.display()
         );
         let mut by_args: Vec<(&str, Vec<&Answer<'_>>)> = Vec::new();
@@ -129,18 +148,21 @@ impl Fake {
         std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
     }
 
-    /// `xbps-fetch`: logs the call, writes each URL's file into its
-    /// working directory and shows progress; `slow` waits first.
-    pub(super) fn fetcher(&self, slow: bool) {
-        use std::os::unix::fs::PermissionsExt;
-        let wait = if slow { "sleep 30\n" } else { "" };
-        let script = format!(
-            "#!/bin/sh\necho \"xbps-fetch $*\" >> '{}'\n{wait}for u in \"$@\"; do f=${{u##*/}}; echo data > \"$f\"; echo \"$f: [1KB 100%] 1MB/s ETA: 00m00s\"; done\n",
-            self.log.display()
-        );
-        std::fs::write(&self.tools.fetch, script).unwrap();
-        std::fs::set_permissions(&self.tools.fetch, std::fs::Permissions::from_mode(0o755))
-            .unwrap();
+    pub(super) fn pacman(&self, answers: &[Answer<'_>]) {
+        self.program(&self.tools.pacman, answers);
+    }
+
+    /// The system changed: a call without `p` (plan), `w` (download) or `Q`.
+    pub(super) fn changed(&self) -> bool {
+        self.calls().iter().any(|c| {
+            ["pacman -Su --", "pacman -S --", "pacman -Rs --"]
+                .iter()
+                .any(|start| c.starts_with(start))
+        })
+    }
+
+    pub(super) fn adopted(&self) -> bool {
+        self.tools.db.join("sync/core.db").exists()
     }
 
     pub(super) fn calls(&self) -> Vec<String> {
@@ -196,8 +218,6 @@ pub(super) struct FakeSnapshots {
     pub(super) free: u64,
     pub(super) fail: bool,
     pub(super) boot_free: Option<u64>,
-    /// `None`: the snapshots cannot be read.
-    pub(super) kernels: Option<Vec<String>>,
     pub(super) taken: Mutex<Vec<Reason>>,
     /// `prune KEEP` and `discard`, in order.
     pub(super) tidied: Mutex<Vec<String>>,
@@ -212,7 +232,6 @@ impl FakeSnapshots {
             free: u64::MAX,
             fail: false,
             boot_free: None,
-            kernels: Some(Vec::new()),
             taken: Mutex::default(),
             tidied: Mutex::default(),
         }
@@ -244,9 +263,6 @@ impl Snapshots for FakeSnapshots {
     }
     fn boot_free_bytes(&self) -> Option<u64> {
         self.boot_free
-    }
-    fn kernels(&self) -> Result<Vec<String>, String> {
-        self.kernels.clone().ok_or_else(|| "unreadable".into())
     }
     fn prune(&self, keep: usize, _taken: &str) -> Vec<String> {
         self.tidied.lock().unwrap().push(format!("prune {keep}"));
@@ -292,23 +308,20 @@ pub(super) fn cancel_at(
     (outcome, sink)
 }
 
-pub(super) fn standard_update(fake: &Fake) {
-    fake.fetcher(false);
-    fake.program(
-        &fake.tools.install,
-        &[
-            answer("-S", SYNC_OK),
-            answer("-n -u", DRY_UPDATE),
-            answer("-y -u", UPDATE_OK),
-        ],
-    );
-    fake.program(&fake.tools.query, &[answer("-l", INSTALLED)]);
+/// Refreshing leaves an index in the copy.
+pub(super) fn refresh() -> Answer<'static> {
+    Answer {
+        sets: Some("own/sync/core.db"),
+        ..answer(REFRESH, SYNC_OK)
+    }
 }
 
-pub(super) const FETCH_UPDATE: &str = "xbps-fetch \
-https://repo-de.voidlinux.org/current/cairo-1.18.6_1.x86_64.xbps \
-https://repo-de.voidlinux.org/current/cairo-1.18.6_1.x86_64.xbps.sig2 \
-https://repo-de.voidlinux.org/current/glib-2.88.3_3.x86_64.xbps \
-https://repo-de.voidlinux.org/current/glib-2.88.3_3.x86_64.xbps.sig2 \
-https://repo-de.voidlinux.org/current/linux6.18-6.18.69_1.x86_64.xbps \
-https://repo-de.voidlinux.org/current/linux6.18-6.18.69_1.x86_64.xbps.sig2";
+pub(super) fn standard_update(fake: &Fake) {
+    fake.pacman(&[
+        refresh(),
+        answer("-Q", INSTALLED),
+        answer(&plan_update(), PLAN),
+        answer(DOWNLOAD, DOWNLOAD_UPDATE),
+        answer(UPDATE, DONE),
+    ]);
+}

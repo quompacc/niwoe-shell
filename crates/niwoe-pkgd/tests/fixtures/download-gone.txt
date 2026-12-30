@@ -1,0 +1,16 @@
+resolving dependencies...
+
+Package (1)  New Version  Net Change  Download Size
+
+extra/sl     5.05-6         0.03 MiB       0.01 MiB
+
+Total Download Size:  0.01 MiB
+
+:: Proceed with download? [Y/n] 
+:: Retrieving packages...
+ sl-5.05-6-x86_64 downloading...
+error: failed retrieving file 'sl-5.05-6-x86_64.pkg.tar.zst' from geo.mirror.pkgbuild.com : The requested URL returned error: 404
+warning: failed to retrieve some files
+error: failed to commit transaction (failed to retrieve some files)
+Errors occurred, no packages were upgraded.
+exit=1

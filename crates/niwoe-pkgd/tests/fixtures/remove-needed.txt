@@ -1,0 +1,2 @@
+error: target not found: libuv
+exit=1

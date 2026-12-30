@@ -62,7 +62,7 @@ fn nothing_changes_between_a_return_and_the_restart() {
         ..with_list()
     };
     for op in [
-        Operation::Update(vec![]),
+        Operation::Update,
         Operation::Install(vec!["sl".into()]),
         Operation::Remove(vec!["sl".into()]),
         Operation::Rollback(NAME.into()),
@@ -83,7 +83,7 @@ fn an_update_renews_the_boot_menu_and_a_problem_there_is_no_failure() {
             answer("--startmenue", "exit=1\n"),
         ],
     );
-    let (outcome, sink) = run(&fake, &with_list(), Operation::Update(vec![]));
+    let (outcome, sink) = run(&fake, &with_list(), Operation::Update);
     assert!(outcome.success, "{outcome:?}");
     let calls = fake.calls();
     assert_eq!(

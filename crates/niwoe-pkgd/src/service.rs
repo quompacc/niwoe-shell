@@ -153,7 +153,7 @@ pub struct Service {
 }
 
 /// The job thread's side of the events. A full queue slows the job's
-/// reading of xbps' output, never xbps (it writes into a file).
+/// reading of pacman's output, never pacman (it writes into a file).
 struct ChannelSink {
     events: mpsc::Sender<Event>,
     running: Arc<Mutex<Option<Running>>>,
@@ -343,8 +343,9 @@ impl Service {
         ))
     }
 
-    /// Installs updates: all of them, or only `names`. Returns once the work
-    /// has started; the end comes as `Finished`.
+    /// Installs all updates; `names` has to be empty, as Arch knows no
+    /// updates of single packages. Returns once the work has started; the
+    /// end comes as `Finished`.
     async fn install_updates(
         &self,
         #[zbus(connection)] conn: &Connection,
@@ -352,12 +353,15 @@ impl Service {
         names: Vec<String>,
     ) -> fdo::Result<()> {
         let _call = self.activity.call();
+        if !names.is_empty() {
+            return Err(fdo::Error::InvalidArgs("only whole updates".into()));
+        }
         self.change(
             conn,
             &header,
             names,
             ACTION_UPDATE,
-            Operation::Update,
+            |_| Operation::Update,
             false,
         )
         .await

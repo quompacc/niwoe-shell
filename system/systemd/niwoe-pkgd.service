@@ -1,0 +1,13 @@
+# The package service (docs/update-dienst.md), started by D-Bus on the first
+# call; it ends itself when idle.
+[Unit]
+Description=NIWOE package service
+
+[Service]
+Type=dbus
+BusName=org.niwoe.Packages1
+ExecStart=/usr/libexec/niwoe-pkgd
+# A pacman that already changes the system runs to its end, whatever
+# happens to the service: half an update would leave a broken system.
+KillMode=process
+TimeoutStopSec=10s
