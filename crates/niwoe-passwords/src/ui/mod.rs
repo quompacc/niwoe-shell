@@ -2,7 +2,6 @@
 //! happens: input, an answer of a thread, the seconds of a code in sight.
 
 mod app;
-mod area;
 mod card;
 mod clip;
 mod crumbs;

@@ -21,6 +21,47 @@ pub(super) fn files_artwork(symbol: Symbol, path: &mut PathBuilder) {
             path.move_to(4., 18.);
             path.line_to(7., 18.);
         }
+        Symbol::Reply | Symbol::ReplyAll | Symbol::Forward => {
+            // To the left; forwarding goes to the right.
+            let x = |x: f32| {
+                if symbol == Symbol::Forward {
+                    24. - x
+                } else {
+                    x
+                }
+            };
+            let by = if symbol == Symbol::ReplyAll { 4.5 } else { 0. };
+            path.move_to(x(8.5 + by), 5.);
+            path.line_to(x(3. + by), 10.5);
+            path.line_to(x(8.5 + by), 16.);
+            path.move_to(x(3. + by), 10.5);
+            path.line_to(x(14.), 10.5);
+            path.cubic_to(x(18.5), 10.5, x(21.), 13., x(21.), 19.);
+            if by > 0. {
+                path.move_to(8.5, 5.);
+                path.line_to(3., 10.5);
+                path.line_to(8.5, 16.);
+            }
+        }
+        Symbol::Send => {
+            path.move_to(21., 3.);
+            path.line_to(3., 10.);
+            path.line_to(10.5, 13.5);
+            path.line_to(14., 21.);
+            path.close();
+            path.move_to(21., 3.);
+            path.line_to(10.5, 13.5);
+        }
+        Symbol::Paperclip => {
+            path.move_to(20., 11.);
+            path.line_to(11.5, 19.5);
+            path.cubic_to(8., 23., 2., 17.5, 5.5, 13.5);
+            path.line_to(14., 5.);
+            path.cubic_to(16.5, 2.5, 20.5, 6.5, 18., 9.);
+            path.line_to(9.8, 17.2);
+            path.cubic_to(8.5, 18.5, 6.4, 16.6, 7.8, 15.2);
+            path.line_to(15., 8.);
+        }
         Symbol::ChevronRight => {
             path.move_to(9., 6.);
             path.line_to(15., 12.);

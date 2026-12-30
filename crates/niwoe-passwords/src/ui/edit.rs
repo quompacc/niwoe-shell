@@ -5,6 +5,7 @@ use std::io::ErrorKind;
 use std::path::PathBuf;
 
 use niwoe_i18n::t;
+use niwoe_scene::area;
 use niwoe_scene::field::Edit;
 use niwoe_scene::input::inner;
 use niwoe_scene::keys::{Key, Mods};
@@ -14,7 +15,6 @@ use niwoe_vault::{EntryId, Error, GroupId, Vault};
 use zeroize::Zeroizing;
 
 use super::app::{Action, App, Open, State, Target, View, M};
-use super::area;
 use super::form::{Form, Spot};
 use super::rekey::NewKey;
 use super::sheet::{Recipe, Sheet};
@@ -433,7 +433,10 @@ impl App {
                     return Action::None;
                 };
                 let edit = match note {
-                    true => area::key(field, room, key, mods, text),
+                    true => {
+                        let lines = area::lines(&field.text, room);
+                        area::key(field, (&lines, room), key, mods, text)
+                    }
                     false => field.key(key, mods, text),
                 };
                 match edit {

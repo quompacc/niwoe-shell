@@ -10,6 +10,8 @@ pub struct Input {
     pub field: i32,
     pub small_field: i32,
     pub radius: i32,
+    /// Of a field for many lines.
+    pub area_radius: i32,
     /// Between a field's edge and its text.
     pub pad: i32,
     /// From the top of a field's name to the field.
@@ -26,6 +28,7 @@ impl Input {
         field: 40,
         small_field: 32,
         radius: Radius::DEFAULT.md,
+        area_radius: Radius::DEFAULT.lg,
         pad: 10,
         caption: 22,
         dot: 8.0,

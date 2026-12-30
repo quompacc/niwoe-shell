@@ -89,6 +89,12 @@ pub enum Symbol {
     Eject,
     /// The settings page "Standard-Apps": e-mail, text editor, archives.
     Mail,
+    /// What the mail program does with one, and a file that goes along.
+    Reply,
+    ReplyAll,
+    Forward,
+    Send,
+    Paperclip,
     TextLines,
     Archive,
     LineWrap,
@@ -511,6 +517,11 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
             | Symbol::FolderPlus
             | Symbol::Eject
             | Symbol::Mail
+            | Symbol::Reply
+            | Symbol::ReplyAll
+            | Symbol::Forward
+            | Symbol::Send
+            | Symbol::Paperclip
             | Symbol::TextLines
             | Symbol::LineWrap
             | Symbol::Archive => files_artwork(symbol, &mut path),

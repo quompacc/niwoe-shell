@@ -4,6 +4,7 @@
 //! keyboard layout's name. Both programs build their picture from these
 //! parts, so the two screens cannot drift apart.
 
+pub mod area;
 pub mod backdrop;
 pub mod boot_images;
 pub mod card;

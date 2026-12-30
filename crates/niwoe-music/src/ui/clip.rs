@@ -1,12 +1,8 @@
 //! The clipboard of the text fields. Reading and writing go through pipes
 //! in short threads: a program that hangs never stops the window.
 
-use std::sync::Arc;
-
-use niwoe_client::clip::{hand, receive_text, TEXTS};
+use niwoe_client::clip::{copy_text, receive_text, TEXTS};
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
-use wayland_client::protocol::wl_data_source::{self, WlDataSource};
-use wayland_client::{Connection, Dispatch, QueueHandle};
 
 use super::Ui;
 
@@ -36,35 +32,9 @@ impl Ui {
     }
 
     pub(super) fn copy(&self, text: String) {
-        let (Some(data), Some(device)) = (&self.wl.data, &self.wl.clipboard) else {
-            return;
-        };
-        let source = data.create_data_source(&self.wl.qh, Arc::<str>::from(text));
-        for mime in TEXTS {
-            source.offer(mime.to_owned());
-        }
-        device.set_selection(Some(&source), self.clipboard.serial);
-        self.wl.flush();
+        copy_text(&self.wl, self.clipboard.serial, &text);
     }
 }
 
 niwoe_client::pastes!(Ui);
-
-impl Dispatch<WlDataSource, Arc<str>> for Ui {
-    fn event(
-        _: &mut Self,
-        source: &WlDataSource,
-        event: wl_data_source::Event,
-        text: &Arc<str>,
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-        match event {
-            wl_data_source::Event::Send { fd, .. } => {
-                hand(fd, text.to_string());
-            }
-            wl_data_source::Event::Cancelled => source.destroy(),
-            _ => {}
-        }
-    }
-}
+niwoe_client::copies!(Ui);

@@ -2,18 +2,20 @@
 //! threads: a program that hangs never stops the window.
 
 use std::os::fd::{AsFd, OwnedFd};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use niwoe_sys::pipe;
 use wayland_client::protocol::{
     wl_data_device::{self, WlDataDevice},
     wl_data_offer::{self, WlDataOffer},
+    wl_data_source::{self, WlDataSource},
 };
 use wayland_client::{event_created_child, Connection, Dispatch, Proxy, QueueHandle};
 
 use crate::program::Program;
 use crate::start::in_thread;
+use crate::wl::Wl;
 
 /// The longest a program may take to hand over or take something.
 const TRANSFER: Duration = Duration::from_secs(5);
@@ -89,6 +91,49 @@ pub fn hand(fd: OwnedFd, bytes: impl AsRef<[u8]> + Send + 'static) {
     in_thread("copy", move || {
         pipe::send(fd, bytes.as_ref(), Instant::now() + TRANSFER);
     });
+}
+
+/// Text a window copied; it is handed out until something else is.
+pub type Copied = Arc<str>;
+
+/// Put `text` into the clipboard. `serial`: of the last key or press.
+pub fn copy_text<U: Dispatch<WlDataSource, Copied> + 'static>(wl: &Wl<U>, serial: u32, text: &str) {
+    let (Some(data), Some(device)) = (&wl.data, &wl.clipboard) else {
+        return;
+    };
+    let source = data.create_data_source(&wl.qh, Copied::from(text));
+    for mime in TEXTS {
+        source.offer(mime.to_owned());
+    }
+    device.set_selection(Some(&source), serial);
+    wl.flush();
+}
+
+/// Let a window use [`copy_text`].
+#[macro_export]
+macro_rules! copies {
+    ($ui:ty) => {
+        wayland_client::delegate_dispatch!($ui: [
+            wayland_client::protocol::wl_data_source::WlDataSource: $crate::clip::Copied
+        ] => $crate::clip::Events);
+    };
+}
+
+impl<U: Dispatch<WlDataSource, Copied>> Dispatch<WlDataSource, Copied, U> for Events {
+    fn event(
+        _: &mut U,
+        source: &WlDataSource,
+        event: wl_data_source::Event,
+        text: &Copied,
+        _: &Connection,
+        _: &QueueHandle<U>,
+    ) {
+        match event {
+            wl_data_source::Event::Send { fd, .. } => hand(fd, text.to_string()),
+            wl_data_source::Event::Cancelled => source.destroy(),
+            _ => {}
+        }
+    }
 }
 
 /// A program that pastes, and takes nothing that is dragged over it.

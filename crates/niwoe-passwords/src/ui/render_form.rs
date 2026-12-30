@@ -1,8 +1,8 @@
 //! Drawing the form of an entry, and the sheets before the window.
 
 use niwoe_i18n::t;
+use niwoe_scene::area;
 use niwoe_scene::draw::{line_height, symbol, text, with_alpha};
-use niwoe_scene::field::Field;
 use niwoe_scene::input::{button, inner, strong, top_in, typed};
 use niwoe_scene::kit::{
     capsule_fill, clipped, focus_ring, raised, rim, round_fill, state_fill, text_fit, text_in, Rect,
@@ -13,7 +13,6 @@ use niwoe_ui::effect::Symbol;
 use tiny_skia::{Pixmap, PixmapMut};
 
 use super::app::{App, Open, Target, M};
-use super::area;
 use super::folders::name_field;
 use super::form::{Form, Spot};
 use super::render::touched;
@@ -119,7 +118,9 @@ pub fn form(out: &mut PixmapMut, app: &App, o: &Open, form: &Form, p: Palette) {
         let target = Target::Form(*spot);
         match *spot {
             Spot::Value(i) if i + 1 == form.slots.len() => {
-                note(out, &form.slots[i].value, r, on, body.h, p);
+                let field = &form.slots[i].value;
+                let lines = area::lines(&field.text, inner(r).w);
+                area::paint(out, field, &lines, r, (on, body.h), p);
             }
             Spot::Value(i) => {
                 ground(out, r, on, p);
@@ -176,42 +177,6 @@ pub fn form(out: &mut PixmapMut, app: &App, o: &Open, form: &Form, p: Palette) {
     }
     if let Some(list) = form.list() {
         choices(out, app, form, at(list), p);
-    }
-}
-
-fn note(out: &mut PixmapMut, field: &Field, r: Rect, on: bool, height: f32, p: Palette) {
-    let radius = M.card_radius as f32;
-    round_fill(out, r, radius, FileDialog::fill(p));
-    if on {
-        focus_ring(out, p, r, radius);
-    }
-    let inner = inner(r);
-    let line = line_height(M.text);
-    let top = r.y + M.row_pad as f32;
-    let lines = area::lines(&field.text, inner.w);
-    let width = |s: &str| niwoe_ui::measure_text(s, M.text).0 as f32;
-    let (a, b) = field.selection();
-    for (i, l) in lines.iter().enumerate() {
-        let y = top + i as f32 * line;
-        if y + line < 0.0 || y > height {
-            continue;
-        }
-        let (from, to) = (a.clamp(l.start, l.end), b.clamp(l.start, l.end));
-        if on && from != to {
-            let x = inner.x + width(&field.text[l.start..from]);
-            let w = width(&field.text[from..to]);
-            let mark = with_alpha(p.accent, Hub::DEFAULT.accent_alpha);
-            round_fill(out, Rect::new(x, y, w, line), 0.0, mark);
-        }
-        let s = &field.text[l.clone()];
-        // A space at the break may hang over the edge.
-        text(out, s.trim_end(), M.text, inner.x, y, p.text);
-    }
-    if on {
-        let (i, x) = area::caret(&field.text, &lines, field.caret);
-        let x = (inner.x + x.min(inner.w)).round();
-        let y = top + i as f32 * line;
-        round_fill(out, Rect::new(x, y, 1.0, line), 0.0, p.text);
     }
 }
 

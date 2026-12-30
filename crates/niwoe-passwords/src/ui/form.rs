@@ -2,7 +2,7 @@
 //! comes of them.
 
 use niwoe_i18n::t;
-use niwoe_scene::draw::line_height;
+use niwoe_scene::area;
 use niwoe_scene::field::Field;
 use niwoe_scene::input::inner;
 use niwoe_scene::kit::Rect;
@@ -11,7 +11,6 @@ use niwoe_vault::{fields, otp, Database, EntryId, EntryRef, GroupId};
 use zeroize::{Zeroize, Zeroizing};
 
 use super::app::M;
-use super::area;
 use super::expiry::Expiry;
 use super::page::button;
 use super::pick;
@@ -494,7 +493,7 @@ impl Form {
         y += f(M.caption);
         let mut note = Rect::new(x, y, w, 0.0);
         let lines = area::lines(&self.slots[last].value.text, inner(note).w).len();
-        note.h = lines.max(M.note_lines) as f32 * line_height(M.text) + 2.0 * f(M.row_pad);
+        note.h = area::height(lines.max(M.note_lines));
         self.places.push((Spot::Value(last), note));
         let list = self.list().map_or(0.0, |l| l.bottom());
         self.height = note.bottom().max(list) + pad - body.y;
