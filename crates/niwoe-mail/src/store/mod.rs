@@ -12,7 +12,7 @@ mod letters;
 mod messages;
 mod tasks;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 #[cfg(test)]
 mod tests_letters;
 #[cfg(test)]

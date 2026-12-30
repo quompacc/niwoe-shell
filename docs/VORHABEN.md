@@ -22,6 +22,10 @@ das Rechnen (`2+4`, Prozent, Klammern, Einheiten). Später Mails, Termine und Ko
 ## Mail
 
 - **Gestaltete Mails** zeichnet WebKit in einer Sandbox (fertig, [mail.md](mail.md)).
+- **Sperre für die Auslieferung (Nutzer, 30.12.2026):** Mail geht mit Voids WebKit 2.50.4 (Januar 2026) nicht hinaus, auch
+  nicht als einzelnes Paket. Aktuell ist die Reihe 2.54; seitdem wurden sehr viele Lücken geschlossen, die Sandbox mildert
+  das nur. Offen bei Void: void-packages #63948 (2.54.5). Danach gehört WebKit in `tools/cve/packages.txt`.
+- **Später zu klären (Nutzer):** ob Void als Unterbau bei Sicherheitsupdates genügt oder ein Wechsel zu Arch sinnvoll ist.
 - **Anbieter:** erst die mitgelieferte Liste (Auszug der Thunderbird-Datenbank, MPL-2.0), dann die Auskunft des
   Anbieters, sonst von Hand. Ein Passwort geht nur an Server, die der Nutzer gesehen hat, und nie unverschlüsselt.
 - **Microsoft** nimmt nur die Anmeldung im Browser (OAuth2): eigener Schritt, NIWOE muss dort angemeldet werden.
