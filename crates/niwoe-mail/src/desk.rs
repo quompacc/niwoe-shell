@@ -199,8 +199,12 @@ pub struct Reading {
     pub attachments: Vec<Attachment>,
 }
 
-pub fn reading(row: &MessageRow, raw: &[u8]) -> Reading {
-    let body = mime::parse_body(raw);
+/// The text of a mail, and whether it is longer than that.
+pub fn text(raw: &[u8]) -> (String, bool) {
+    text_of(&mime::parse_body(raw))
+}
+
+fn text_of(body: &mime::ParsedBody) -> (String, bool) {
     let mut text = String::new();
     let mut cut = false;
     // One by one: what one block opens must not swallow the next.
@@ -218,6 +222,12 @@ pub fn reading(row: &MessageRow, raw: &[u8]) -> Reading {
         text.truncate(end);
         cut = true;
     }
+    (thin(&text), cut)
+}
+
+pub fn reading(row: &MessageRow, raw: &[u8]) -> Reading {
+    let body = mime::parse_body(raw);
+    let (text, cut) = text_of(&body);
     let (web, shown) = design(raw, &body);
     let left = body
         .attachments
@@ -238,7 +248,7 @@ pub fn reading(row: &MessageRow, raw: &[u8]) -> Reading {
         forged: m.dmarc == Dmarc::Fail,
         web,
         undrawn: false,
-        text: thin(&text),
+        text,
         cut,
         attachments: attachments.collect(),
     }

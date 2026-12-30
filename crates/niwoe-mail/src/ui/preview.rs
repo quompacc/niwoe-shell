@@ -17,7 +17,9 @@ use super::render::{render, Frame};
 use super::setup::{Part, Stage};
 use super::tests::{click, german, searched, with_accounts, write};
 use super::tests_mails::{self, reading};
+use super::tests_writing;
 use super::tools::{Do, Tool};
+use super::writing::Spot;
 
 fn doing(connection: Connection, first: bool, kept: u32, why: Option<Trouble>) -> App {
     let mut app = with_accounts(&["erika@gmx.de", "erika@ik.me"]);
@@ -35,7 +37,7 @@ fn doing(connection: Connection, first: bool, kept: u32, why: Option<Trouble>) -
 fn preview() {
     let dir = std::env::var_os("NIWOE_MAIL_PREVIEW").map(PathBuf::from);
     type Page = fn() -> App;
-    let pages: [(&str, Page); 22] = [
+    let pages: [(&str, Page); 26] = [
         ("adresse", || App::new(Ok(Accounts::default()))),
         ("adresse-falsch", || {
             let mut a = App::new(Ok(Accounts::default()));
@@ -138,6 +140,24 @@ fn preview() {
         ("entfernen", || {
             let mut a = with_accounts(&["erika@gmx.de", "erika@ik.me"]);
             click(&mut a, Target::Remove);
+            a
+        }),
+        ("schreiben", || {
+            let mut a = reading(&["erika@gmx.de", "erika@ik.me"]);
+            click(&mut a, Target::New);
+            a
+        }),
+        ("antwort", || {
+            let mut a = tests_writing::answering();
+            a.touch.to(Target::Write(Spot::Attach));
+            a
+        }),
+        ("brief-fehlt", || tests_writing::failed()),
+        ("nicht-an", || {
+            let mut a = with_accounts(&["erika@gmx.de"]);
+            click(&mut a, Target::New);
+            write(&mut a, "max@");
+            click(&mut a, Target::Write(Spot::Send));
             a
         }),
         ("unlesbar", || {

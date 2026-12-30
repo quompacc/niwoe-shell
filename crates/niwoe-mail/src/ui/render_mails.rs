@@ -3,6 +3,7 @@
 use niwoe_i18n::t;
 use niwoe_mail::clean::LinkVerdict;
 use niwoe_mail::desk::Line;
+use niwoe_mail::letter::Answer;
 use niwoe_mail::sync::FetchError;
 use niwoe_scene::draw::{line_height, symbol, text};
 use niwoe_scene::input::{strong, top_in};
@@ -26,7 +27,7 @@ use super::tools::{Do, Tool};
 pub struct Scratch {
     pub side: Option<Pixmap>,
     list: Option<Pixmap>,
-    read: Option<Pixmap>,
+    pub read: Option<Pixmap>,
 }
 
 pub fn mails(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Scratch) {
@@ -39,7 +40,7 @@ pub fn mails(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Scratch) 
             hairline(out, p, edge);
         }
     }
-    if let Some(pane) = panes.read {
+    if let Some(pane) = panes.read.filter(|_| app.desk.writing.is_none()) {
         if panes.list.is_none() {
             let r = app.back();
             let (hover, pressed) = app.touch.on(Target::Back);
@@ -59,9 +60,12 @@ fn tools(out: &mut PixmapMut, app: &App, p: Palette) {
         let on = match tool {
             Tool::Unread => open.is_some_and(|l| l.unread),
             Tool::Flag => open.is_some_and(|l| l.flagged),
-            Tool::Move | Tool::Delete => false,
+            Tool::Answer(_) | Tool::Move | Tool::Delete => false,
         };
         let sign = match tool {
+            Tool::Answer(Answer::Reply) => Symbol::Reply,
+            Tool::Answer(Answer::ReplyAll) => Symbol::ReplyAll,
+            Tool::Answer(Answer::Forward) => Symbol::Forward,
             Tool::Unread => Symbol::Mail,
             Tool::Flag => Symbol::Bookmark,
             Tool::Move => Symbol::Folder,

@@ -3,14 +3,18 @@
 //! library it stays shut, so nothing can end up readable on the disk.
 //!
 //! Everything in it can be fetched again, except `task`: what the user
-//! changed and the server has not heard of yet.
+//! changed and the server has not heard of yet, and `letter`: what is being
+//! written.
 
 mod folders;
 mod key;
+mod letters;
 mod messages;
 mod tasks;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_letters;
 #[cfg(test)]
 mod tests_tasks;
 
@@ -19,6 +23,7 @@ use std::path::Path;
 
 pub use folders::Folder;
 pub use key::{key, KeyTrouble, NAME as KEY_NAME};
+pub use letters::{LetterLine, Outgoing, Stage};
 pub use messages::{FolderSync, ListScope, MessageFlags, MessageRow, NewMessage, ToFetch};
 pub use tasks::{Change, Task};
 
@@ -106,6 +111,33 @@ const STEPS: &[&str] = &[
         tries      INTEGER NOT NULL DEFAULT 0,
         UNIQUE (message_id, what)
     ) STRICT;",
+    // Mail that is written here. `raw` is the message as it goes out, with
+    // its envelope: `sender`, `receivers` line by line.
+    "CREATE TABLE letter (
+        id         INTEGER PRIMARY KEY,
+        account_id INTEGER NOT NULL,
+        to_        TEXT NOT NULL,
+        cc         TEXT NOT NULL,
+        bcc        TEXT NOT NULL,
+        subject    TEXT NOT NULL,
+        text       TEXT NOT NULL,
+        answers    TEXT NOT NULL,
+        stage      TEXT NOT NULL DEFAULT 'written',
+        why        TEXT NOT NULL DEFAULT '',
+        raw        BLOB,
+        message_id TEXT,
+        sender     TEXT,
+        receivers  TEXT,
+        tries      INTEGER NOT NULL DEFAULT 0
+    ) STRICT;
+    CREATE TABLE letter_file (
+        id        INTEGER PRIMARY KEY,
+        letter_id INTEGER NOT NULL REFERENCES letter (id) ON DELETE CASCADE,
+        name      TEXT NOT NULL,
+        kind      TEXT NOT NULL,
+        data      BLOB NOT NULL
+    ) STRICT;
+    CREATE INDEX letter_file_letter ON letter_file (letter_id);",
 ];
 
 /// Why the database did not do it.
@@ -152,7 +184,9 @@ impl Store {
              PRAGMA temp_store = MEMORY;",
         )?;
         step_up(&mut conn, STEPS)?;
-        Ok(Store { conn })
+        let mut store = Store { conn };
+        store.letters_after_break()?;
+        Ok(store)
     }
 }
 

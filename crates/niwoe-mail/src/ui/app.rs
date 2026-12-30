@@ -9,6 +9,7 @@ use niwoe_mail::post::{News, Shut, State};
 use niwoe_mail::server::Setup;
 use niwoe_mail::store::ListScope;
 use niwoe_mail::sync::Connection;
+use niwoe_scene::field::Field;
 use niwoe_scene::input::button_width;
 use niwoe_scene::kit::Rect;
 use niwoe_scene::scroll::Scroll;
@@ -16,10 +17,12 @@ use niwoe_scene::touch::Touch;
 use niwoe_scene::window::{self, Button, Buttons};
 use niwoe_tokens::{Input, Mail};
 
+use super::desk::Desk;
 use super::mails::{Mails, Want};
 use super::place::{places, Places};
 use super::setup::{Draft, Part};
 use super::tools::{Do, Doing, Tool};
+use super::writing::Spot;
 
 pub const M: Mail = Mail::DEFAULT;
 
@@ -35,6 +38,14 @@ pub enum Target {
     All,
     Account(usize),
     Shelf(i64),
+    /// Write a new mail.
+    New,
+    /// One that is written or did not go out.
+    Letter(i64),
+    /// A part of the page to write on.
+    Write(Spot),
+    /// The name others see.
+    Name,
     /// A mail in the list.
     Mail(i64),
     /// A link in the open mail.
@@ -64,6 +75,7 @@ pub enum Action {
     Move,
     Frame(Button),
     Paste,
+    Copy(String),
     Find(Address),
     Try(Box<Setup>, Address),
     Again,
@@ -87,6 +99,11 @@ pub struct App {
     /// The account whose page shows, when no list does.
     pub chosen: usize,
     pub mails: Mails,
+    pub desk: Desk,
+    /// The field for the name of an account, while it is written in.
+    pub naming: Option<(u32, Field)>,
+    /// The part the pointer selects text in.
+    pub draws: Option<Target>,
     /// The menu of a mail.
     pub doing: Option<Doing>,
     /// What the provider refused, until the next click.
@@ -116,6 +133,9 @@ impl App {
             shut: None,
             chosen: 0,
             mails: Mails::default(),
+            desk: Desk::default(),
+            naming: None,
+            draws: None,
             doing: None,
             note: None,
             side_scroll: Scroll::default(),
@@ -168,6 +188,11 @@ impl App {
                 self.settle();
             }
             News::Undone(change) => self.undone(change),
+            News::Letters(letters) => self.letters_are(letters),
+            News::Letter(letter) => self.letter_came(*letter),
+            News::NoAnswer => self.no_answer(),
+            News::Files(id, files, why) => self.files_are(id, files, why),
+            News::NotSent(id, flaw) => self.not_sent(id, flaw),
             News::Changed(changes) => self.mails.changed(&changes),
             News::Lines(lines) => self.mails.listed(lines),
             News::Older(scope, came) => {
@@ -216,6 +241,7 @@ impl App {
     /// For the size and the scale the window has now.
     pub fn arrange(&mut self) {
         self.mails.arrange(self.width, self.height);
+        self.arrange_letter();
         let area = self.side_rows();
         let height = (self.side().len() as i32 * M.row) as f32;
         self.side_scroll.by(0.0, area.h, height);
@@ -270,6 +296,10 @@ impl App {
     pub fn side(&self) -> Vec<Target> {
         let accounts = &self.accounts.all;
         let mut rows = Vec::new();
+        if !accounts.is_empty() && self.shut.is_none() {
+            rows.push(Target::New);
+        }
+        rows.extend(self.desk.letters.iter().map(|l| Target::Letter(l.id)));
         if accounts.len() > 1 {
             rows.push(Target::All);
         }
@@ -333,7 +363,7 @@ impl App {
 
     /// Where it says what removing means.
     pub fn removing_note(&self) -> Rect {
-        let r = self.servers();
+        let r = self.name_place();
         let h = niwoe_scene::draw::line_height(M.text);
         Rect::new(r.x, r.bottom() + M.gap as f32, r.w, h)
     }
@@ -395,6 +425,15 @@ impl App {
             let hit = rows.find(|(i, _)| self.row(*i).contains(x, y));
             return hit.map_or(Target::Ground, |(_, target)| target);
         }
+        match self.spot_at(x, y) {
+            Some(Some(spot)) => return Target::Write(spot),
+            Some(None) => return Target::Ground,
+            // Only what stands beside the page.
+            None if self.desk.writing.is_some() && x >= f64::from(self.writing_pane().x) => {
+                return Target::Ground;
+            }
+            None => {}
+        }
         if self.shows_mails() {
             let panes = self.mails.panes(self.width, self.height);
             if panes.list.is_none() && self.back().contains(x, y) {
@@ -411,6 +450,9 @@ impl App {
             let mail = panes.list.and_then(|r| self.mails.line_at(x, y, r));
             return mail.map_or(Target::Ground, Target::Mail);
         }
+        if self.account().is_some() && self.name_place().contains(x, y) {
+            return Target::Name;
+        }
         let buttons = self.account().map(|_| self.buttons()).unwrap_or_default();
         let hit = buttons.iter().find(|(_, _, r)| r.contains(x, y));
         hit.map_or(Target::Ground, |(target, _, _)| *target)
@@ -424,6 +466,12 @@ impl App {
                 Part::Address | Part::Host(_) | Part::Port(_) | Part::User(_) | Part::Password
             )
         };
-        matches!(self.touch.over, Target::Setup(part) if writes(part))
+        let fields = [Spot::To, Spot::Cc, Spot::Bcc, Spot::Subject, Spot::Text];
+        match self.touch.over {
+            Target::Setup(part) => writes(part),
+            Target::Write(spot) => fields.contains(&spot),
+            Target::Name => true,
+            _ => false,
+        }
     }
 }

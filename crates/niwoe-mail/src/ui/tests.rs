@@ -7,6 +7,7 @@ use niwoe_mail::providers::known;
 use niwoe_mail::server::{Kind, Security};
 use niwoe_mail::sync::Connection;
 use niwoe_scene::keys::{Key, Mods};
+use niwoe_scene::kit::Rect;
 
 use super::app::{Action, App, Target, M};
 use super::setup::{account, Part, Stage};
@@ -32,7 +33,16 @@ pub fn click(app: &mut App, target: Target) -> Action {
             places.into_iter().find(|(p, _)| *p == part).unwrap().1
         }
         Target::Add => app.add_row(),
-        Target::Account(_) | Target::Shelf(_) | Target::All => {
+        Target::Name => app.name_place(),
+        Target::Write(spot) => {
+            let head = app.letter_tools().into_iter().find(|t| t.0 == spot);
+            let pane = app.writing_pane();
+            let writing = app.desk.writing.as_ref().unwrap();
+            let r = writing.place(spot).unwrap_or_default();
+            let y = r.y + pane.y - writing.scroll.0;
+            head.map_or(Rect::new(r.x + pane.x, y, r.w, r.h), |t| t.1)
+        }
+        Target::Account(_) | Target::Shelf(_) | Target::All | Target::New | Target::Letter(_) => {
             let at = app.side().iter().position(|t| *t == target).unwrap();
             app.row(at)
         }
@@ -59,7 +69,9 @@ pub fn with_accounts(addresses: &[&str]) -> App {
     for address in addresses {
         let address = Address::parse(address).unwrap();
         let setup = known(&address).unwrap();
-        accounts.add(account(accounts.next_id(), &address, setup));
+        let mut account = account(accounts.next_id(), &address, setup);
+        account.name = "Erika Muster".into();
+        accounts.add(account);
     }
     App::new(Ok(accounts))
 }

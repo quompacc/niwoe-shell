@@ -5,6 +5,7 @@ use std::collections::HashMap;
 
 use niwoe_i18n::t;
 use niwoe_mail::desk::{Line, Lines, Reading, Shelf};
+use niwoe_mail::letter::{Answer, Letter, Person};
 use niwoe_mail::net::Role;
 use niwoe_mail::store::{Change, ListScope};
 use niwoe_mail::sync::{Changes, FetchError};
@@ -27,6 +28,18 @@ pub enum Want {
     Older(ListScope),
     Read(i64),
     Change(i64, Change),
+    /// Keep, go on with, throw away a letter.
+    Save(Letter),
+    OpenLetter(i64),
+    DropLetter(i64),
+    /// Begin an answer to a mail, as the letter with this number.
+    Answer(i64, Answer, i64, Vec<String>),
+    Send(Letter, Person),
+    /// The user chooses a file to go along with this letter.
+    Attach(i64),
+    Detach(i64, i64),
+    /// The accounts are to be written down.
+    Accounts,
     /// A page or an address, with the program for it.
     Open(String),
 }

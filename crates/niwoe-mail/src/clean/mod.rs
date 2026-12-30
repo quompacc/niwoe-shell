@@ -16,6 +16,7 @@ mod text;
 
 pub use dmarc::{dmarc, Dmarc};
 pub use html::{Html, MAX_LINKS};
+pub(crate) use link::percent_decode;
 pub use link::{
     check_url, display_host, link_from_html, links_in_text, CheckedUrl, Link, LinkVerdict,
     LinkWarning, UrlRefused,

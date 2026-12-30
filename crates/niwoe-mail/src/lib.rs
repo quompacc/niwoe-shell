@@ -9,6 +9,7 @@ pub mod clean;
 pub mod desk;
 pub mod dns;
 pub mod find;
+pub mod letter;
 pub mod mime;
 pub mod net;
 pub mod post;

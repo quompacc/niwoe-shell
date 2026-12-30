@@ -2,6 +2,8 @@
 //! every account. The window tells it which accounts there are and hears
 //! how they are doing.
 
+mod letters;
+
 use std::collections::HashMap;
 use std::fs::{DirBuilder, File, OpenOptions};
 use std::io;
@@ -14,10 +16,17 @@ use tokio::task::JoinHandle;
 
 use crate::accounts::Account;
 use crate::desk::{self, Lines, Reading, Shelf};
-use crate::net::{Role, Trouble};
+use crate::letter::{Attached, Flaw, Letter};
+use crate::net::{smtp, Role, Trouble};
 use crate::secret;
-use crate::store::{self, Broken, Change, Key, KeyTrouble, ListScope, Store};
+use crate::store::{
+    self, Broken, Change, Key, KeyTrouble, LetterLine, ListScope, MessageRow, Store,
+};
 use crate::sync::{self, Changes, Command, Connection, Event, FetchError, Login, Problem};
+
+pub use letters::{sender, NoFile};
+
+use letters::About;
 
 /// Why the stored mail stays shut.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -60,9 +69,22 @@ pub enum News {
     Read(i64, Result<Box<Reading>, FetchError>),
     /// The provider refused a change; it is as before.
     Undone(Change),
+    /// These are being written, or did not go out yet.
+    Letters(Vec<LetterLine>),
+    /// One to go on with.
+    Letter(Box<Letter>),
+    /// The mail to answer could not be fetched.
+    NoAnswer,
+    /// The files of a letter now, and why one is not among them.
+    Files(i64, Vec<Attached>, Option<NoFile>),
+    /// It cannot go out like this.
+    NotSent(i64, Flaw),
 }
 
 enum Order {
+    /// Say so when it is this one's turn.
+    Settle(std::sync::mpsc::Sender<()>),
+    Letter(Box<About>),
     /// These accounts there are now.
     Accounts(Vec<Account>),
     /// Try again, whatever is stuck.
@@ -181,6 +203,14 @@ impl Office {
                     self.change(id, change);
                     continue;
                 }
+                Order::Settle(done) => {
+                    let _ = done.send(());
+                    continue;
+                }
+                Order::Letter(about) => {
+                    self.letter(*about);
+                    continue;
+                }
                 Order::Accounts(all) => self.accounts = all,
                 Order::Again => {
                     for line in self.lines.values() {
@@ -230,6 +260,7 @@ impl Office {
         if let Err(e) = kept {
             tracing::warn!("stored mail: {e}");
         }
+        self.letters();
         for account in &self.accounts {
             if !self.lines.contains_key(&account.id) {
                 // What is here shows before anything is connected.
@@ -278,18 +309,17 @@ impl Office {
     fn read(&self, id: i64) {
         let Some(open) = &self.open else { return };
         let (store, tell) = (open.store.clone(), self.tell.clone());
-        let row = lock(&store).message(id);
-        let account = row
-            .as_ref()
-            .ok()
-            .and_then(|r| r.as_ref())
-            .map(|r| r.account);
-        let line = account.and_then(|id| self.lines.get(&id));
-        let commands = line.map(|l| l.commands.clone());
+        let commands = self.commands(&store, id);
         tokio::spawn(async move {
             let read = read(&store, id, commands).await;
             tell(News::Read(id, read.map(Box::new)));
         });
+    }
+
+    /// The way to the connection of the account a mail is in.
+    fn commands(&self, store: &Mutex<Store>, id: i64) -> Option<mpsc::Sender<Command>> {
+        let row = lock(store).message(id).ok().flatten()?;
+        Some(self.lines.get(&row.account)?.commands.clone())
     }
 
     fn change(&self, id: i64, change: Change) {
@@ -345,12 +375,23 @@ impl Office {
     }
 }
 
-/// The mail `id`, fetched if it is not here yet.
 async fn read(
     store: &Arc<Mutex<Store>>,
     id: i64,
     commands: Option<mpsc::Sender<Command>>,
 ) -> Result<Reading, FetchError> {
+    let (row, body) = whole(store, id, commands).await?;
+    // A large one takes a while; the connections go on meanwhile.
+    let made = tokio::task::spawn_blocking(move || desk::reading(&row, &body)).await;
+    made.map_err(|_| FetchError::Failed)
+}
+
+/// The mail `id`, fetched if it is not here yet.
+async fn whole(
+    store: &Arc<Mutex<Store>>,
+    id: i64,
+    commands: Option<mpsc::Sender<Command>>,
+) -> Result<(MessageRow, Vec<u8>), FetchError> {
     let here = || {
         let mut store = lock(store);
         let row = store.message(id).ok()?;
@@ -370,10 +411,7 @@ async fn read(
         answer.await.map_err(|_| FetchError::Failed)??;
         body = here().and_then(|(_, body)| body);
     }
-    let body = body.ok_or(FetchError::NotFound)?;
-    // A large one takes a while; the connections go on meanwhile.
-    let made = tokio::task::spawn_blocking(move || desk::reading(&row, &body)).await;
-    made.map_err(|_| FetchError::Failed)
+    Ok((row, body.ok_or(FetchError::NotFound)?))
 }
 
 const FILE: &str = "mail.db";
@@ -423,8 +461,14 @@ fn lock(store: &Mutex<Store>) -> std::sync::MutexGuard<'_, Store> {
 
 fn line(account: &Account, store: &Arc<Mutex<Store>>, tell: &Tell) -> Line {
     let id = account.id;
+    let over = account.smtp.clone();
     let login = Login {
         server: account.imap.clone(),
+        outgoing: over.host.clone(),
+        send: Arc::new(move |password, mail| {
+            let over = over.clone();
+            Box::pin(async move { smtp::send(&over, &password, &mail).await })
+        }),
         password: Arc::new(move || match secret::of(&id.to_string()) {
             Ok(password) => password,
             Err(e) => {
@@ -449,6 +493,9 @@ fn line(account: &Account, store: &Arc<Mutex<Store>>, tell: &Tell) -> Line {
         }
         if let Event::Changed(changes) = &event {
             tell(News::Changed(changes.clone()));
+        }
+        if event == Event::Letters {
+            letters::tell_letters(&counted, tell.as_ref());
         }
         if let Event::Undone(change) = &event {
             tell(News::Undone(*change));
@@ -488,7 +535,7 @@ fn heard(state: &mut State, event: &Event) {
                 Problem::Malformed | Problem::Refused | Problem::Store => Some(Trouble::Answer),
             };
         }
-        Event::Changed(_) | Event::Folders | Event::Undone(_) => {}
+        Event::Changed(_) | Event::Folders | Event::Letters | Event::Undone(_) => {}
     }
 }
 

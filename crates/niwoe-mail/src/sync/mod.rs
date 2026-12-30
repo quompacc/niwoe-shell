@@ -9,7 +9,8 @@
 //! A mailbox is only changed in [`outbox`], for what the user did: everywhere
 //! else folders are opened with EXAMINE and messages read with `BODY.PEEK`.
 //! Apart from logging in, EXAMINE, SELECT, IDLE and ENABLE every line passes the
-//! list in [`wire`].
+//! list in [`wire`]. APPEND puts a copy of a sent letter into the sent mail
+//! ([`letters`]).
 //!
 //! Errors only carry a kind. What the server said about them is dropped,
 //! never logged: it may hold parts of a mail.
@@ -17,6 +18,7 @@
 mod entry;
 mod folder;
 mod idle;
+mod letters;
 mod outbox;
 mod serve;
 mod session;
@@ -36,9 +38,10 @@ use zeroize::Zeroizing;
 
 pub use entry::{address_lines, parse_address_lines, warnings_from_bits};
 
+use crate::letter::Built;
 use crate::net::imap::{self, Io};
 use crate::net::tls::{self, Capped};
-use crate::net::Trouble;
+use crate::net::{Trouble, Went};
 use crate::server::Server;
 use crate::store::{Change, Folder, Store};
 use time::backoff;
@@ -84,7 +87,14 @@ pub type Password = Arc<dyn Fn() -> Option<Zeroizing<String>> + Send + Sync>;
 pub struct Login {
     pub server: Server,
     pub password: Password,
+    /// The name of the server mail goes out over, and the way to it.
+    pub outgoing: String,
+    pub send: Way,
 }
+
+/// Sends one message, once.
+pub type Way = Arc<dyn Fn(Zeroizing<String>, Built) -> Sending + Send + Sync>;
+pub type Sending = std::pin::Pin<Box<dyn Future<Output = Went> + Send>>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Connection {
@@ -107,6 +117,8 @@ pub enum Event {
     /// These are its folders now.
     Folders,
     Changed(Changes),
+    /// Letters are another way now.
+    Letters,
     /// The server refused what the user changed; it is as before.
     Undone(Change),
     /// A connection ended or a step was refused.

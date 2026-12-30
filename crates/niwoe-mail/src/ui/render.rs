@@ -4,9 +4,10 @@ use niwoe_i18n::t;
 use niwoe_mail::net::Trouble;
 use niwoe_mail::post::Shut;
 use niwoe_mail::server::{Kind, Security, Server};
-use niwoe_mail::store::ListScope;
+use niwoe_mail::store::{ListScope, Stage as Way};
 use niwoe_mail::sync::Connection;
 use niwoe_scene::draw::{line_height, symbol, text, text_centered};
+use niwoe_scene::field::Field;
 use niwoe_scene::input::{button, ground, inner, password, strong, top_in, typed};
 use niwoe_scene::kit::{button_ground, clipped, round_fill, side_ground, text_fit, text_in, Rect};
 use niwoe_scene::side::Row;
@@ -19,6 +20,7 @@ use super::app::{App, Target, M};
 use super::mails::shelf_word;
 use super::place::{back_word, go_word, hand_word};
 use super::render_mails::{mails, over, Scratch};
+use super::render_writing::writing;
 use super::setup::{Draft, Part, Stage, KINDS};
 
 /// What a picture is drawn with.
@@ -39,9 +41,15 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &App, frame: &mut 
         (None, Some(why)) => broken(out, app, why, p),
         (None, None) => {
             side(out, app, p, &mut scratch.side);
-            match app.shows_mails() {
-                true => mails(out, app, p, scratch),
-                false => account(out, app, p),
+            // In a narrow window the page takes the place of the list.
+            let beside = app.writing_pane().x > M.side as f32;
+            match (&app.desk.writing, app.shows_mails()) {
+                (None, false) => account(out, app, p),
+                (Some(_), _) if !beside => {}
+                _ => mails(out, app, p, scratch),
+            }
+            if let Some(page) = &app.desk.writing {
+                writing(out, app, page, p, &mut scratch.read);
             }
         }
     }
@@ -80,26 +88,47 @@ fn side(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Option<Pixmap>
 
 fn row(out: &mut PixmapMut, app: &App, target: Target, r: Rect, p: Palette) {
     let mails = &app.mails;
+    let writes = app.desk.writing.is_some();
     let (mut sign, mut name, mut count, mut depth) = (Symbol::Plus, t!("Add account"), 0, 0);
     let mut ink = p.text_dim;
     let here = match target {
+        Target::New => {
+            (sign, name) = (Symbol::Pencil, t!("Write a mail"));
+            app.desk.writing.as_ref().is_some_and(|w| !w.kept)
+        }
+        Target::Letter(id) => {
+            if let Some(letter) = app.desk.letters.iter().find(|l| l.id == id) {
+                let said = [&letter.subject, &letter.to].into_iter();
+                let said = said.map(|s| s.trim()).find(|s| !s.is_empty());
+                (name, depth) = (said.unwrap_or(t!("(no subject)")), 1);
+                sign = match letter.stage {
+                    Way::Written => Symbol::Document,
+                    Way::Waits | Way::Leaves | Way::Sent => Symbol::Send,
+                    Way::Failed | Way::Unsure => Symbol::Warning,
+                };
+                if sign == Symbol::Warning {
+                    ink = p.warning;
+                }
+            }
+            app.desk.writing.as_ref().is_some_and(|w| w.id == id)
+        }
         Target::All => {
             (sign, name, count) = (Symbol::Mail, t!("All inboxes"), mails.unread());
-            mails.scope == Some(ListScope::Unified)
+            !writes && mails.scope == Some(ListScope::Unified)
         }
         Target::Account(i) => {
             (sign, name) = (Symbol::User, &app.accounts.all[i].address);
             if app.needs_help(i) {
                 (sign, ink) = (Symbol::Warning, p.warning);
             }
-            mails.scope.is_none() && i == app.chosen
+            !writes && mails.scope.is_none() && i == app.chosen
         }
         Target::Shelf(id) => {
             if let Some(shelf) = mails.shelf(id) {
                 (name, sign) = shelf_word(shelf);
                 (count, depth) = (shelf.unread, shelf.depth + 1);
             }
-            mails.scope == Some(ListScope::Folder(id))
+            !writes && mails.scope == Some(ListScope::Folder(id))
         }
         _ => false,
     };
@@ -136,6 +165,19 @@ fn account(out: &mut PixmapMut, app: &App, p: Palette) {
     let ink = if wrong { p.warning } else { p.text_dim };
     text_fit(out, &below, M.text, body.x, y, body.w, ink);
     servers(out, app.servers(), [&account.imap, &account.smtp], p);
+    let r = app.name_place();
+    let naming = app.naming.as_ref().filter(|n| n.0 == account.id);
+    ground(out, t!("Your name in mails"), r, naming.is_some(), p);
+    let stands = Field::new(&account.name);
+    let field = naming.map_or(&stands, |n| &n.1);
+    typed(
+        out,
+        field,
+        inner(r),
+        naming.is_some(),
+        t!("Only the address"),
+        p,
+    );
     if app.removing {
         let r = app.removing_note();
         let said = t!("Your mail stays at the provider.");

@@ -1,5 +1,6 @@
 //! What the pointer and the keys do in the window.
 
+use niwoe_mail::letter::{Answer, Letter};
 use niwoe_mail::store::ListScope;
 use niwoe_scene::input::inner;
 use niwoe_scene::keys::{Key, Mods};
@@ -12,6 +13,13 @@ impl App {
     pub fn moved(&mut self, x: f64, y: f64) -> bool {
         let part = self.at(x, y);
         let other = self.touch.to(part);
+        if let Some(draws) = self.draws {
+            match draws {
+                Target::Write(spot) => self.point(spot, x, y, true),
+                _ => self.press_name(x, true),
+            }
+            return true;
+        }
         if other {
             self.follow();
         }
@@ -29,9 +37,20 @@ impl App {
             }
         }
         self.touch.hold();
+        if self.touch.over != Target::Name {
+            self.named();
+        }
         match self.touch.over {
             Target::None if self.doing.is_some() => return Action::None,
             Target::Ground | Target::None => return Action::Move,
+            Target::Write(spot) if self.over_text() => {
+                self.point(spot, x, y, mods.shift);
+                self.draws = Some(self.touch.over);
+            }
+            Target::Name => {
+                self.press_name(x, mods.shift);
+                self.draws = Some(Target::Name);
+            }
             Target::Setup(part) if self.over_text() => {
                 let places = self.places();
                 let known = |a: &str| self.accounts.has(a);
@@ -50,6 +69,7 @@ impl App {
     }
 
     pub fn release(&mut self, x: f64, y: f64) -> Action {
+        self.draws = None;
         let Some(pressed) = self.touch.let_go(self.at(x, y)) else {
             return Action::Redraw;
         };
@@ -61,8 +81,15 @@ impl App {
                 let wish = self.setup.as_mut().map(|d| d.press(part, known));
                 return self.wished(wish);
             }
-            Target::Add => self.setup = Some(Draft::new()),
+            Target::Write(spot) => self.use_spot(spot),
+            Target::New => self.write_new(Letter::default()),
+            Target::Letter(id) => self.open_letter(id),
+            Target::Add => {
+                self.leave_letter();
+                self.setup = Some(Draft::new());
+            }
             Target::Account(i) => {
+                self.leave_letter();
                 self.chosen = i;
                 self.removing = false;
                 self.by_itself = false;
@@ -72,6 +99,7 @@ impl App {
             Target::All => self.show(ListScope::Unified),
             Target::Shelf(id) => self.show(ListScope::Folder(id)),
             Target::Mail(id) => {
+                self.leave_letter();
                 self.mails.choose(id);
                 self.arrange();
             }
@@ -90,6 +118,7 @@ impl App {
     }
 
     fn show(&mut self, scope: ListScope) {
+        self.leave_letter();
         self.removing = false;
         self.setup = None;
         self.by_itself = false;
@@ -109,6 +138,10 @@ impl App {
         let moved = if x < f64::from(M.side) {
             let height = (self.side().len() as i32 * M.row) as f32;
             self.side_scroll.by(way, area.h, height)
+        } else if self.desk.writing.is_some() && x >= f64::from(self.writing_pane().x) {
+            let pane = self.writing_pane();
+            let writing = self.desk.writing.as_mut();
+            writing.is_some_and(|w| w.scroll.by(way, pane.h, w.height))
         } else {
             let panes = self.mails.panes(self.width, self.height);
             let mails = &mut self.mails;
@@ -174,6 +207,26 @@ impl App {
         }
         if self.doing.is_some() {
             return self.menu_key(key);
+        }
+        if self.naming.is_some() {
+            return self.name_key(key, mods, text);
+        }
+        if mods.ctrl && key == Key::Char('n') {
+            self.write_new(Letter::default());
+            return Action::Redraw;
+        }
+        if self.desk.writing.is_some() {
+            return self.letter_key(key, mods, text);
+        }
+        let open = self.mails.chosen.filter(|_| self.shows_mails());
+        if let (Some(mail), true, Key::Char(c @ ('r' | 'l'))) = (open, mods.ctrl, key) {
+            let how = match (c, mods.shift) {
+                ('l', _) => Answer::Forward,
+                (_, true) => Answer::ReplyAll,
+                (_, false) => Answer::Reply,
+            };
+            self.answer(mail, how);
+            return Action::Redraw;
         }
         if self.shows_mails() && key == Key::Delete {
             return self.delete_key();

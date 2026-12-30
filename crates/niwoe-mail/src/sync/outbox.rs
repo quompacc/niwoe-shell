@@ -65,7 +65,7 @@ impl Engine {
         for folder in filled {
             self.sync_folder(conn, &folder).await?;
         }
-        Ok(())
+        self.send_letters(conn).await
     }
 
     /// Open the task's folder for changes. `false`: refused, or its mails

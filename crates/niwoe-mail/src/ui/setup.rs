@@ -405,6 +405,7 @@ pub fn account(id: u32, address: &Address, setup: Setup) -> Account {
     Account {
         id,
         address: address.whole(),
+        name: niwoe_mail::accounts::own_name(),
         provider: setup.name,
         imap: setup.imap,
         smtp: setup.smtp,

@@ -7,6 +7,8 @@
 
 use std::time::Duration;
 
+use tokio::io::AsyncWriteExt;
+
 use async_imap::imap_proto::{MailboxDatum, Response, Status};
 
 use super::idle::is_change;
@@ -95,6 +97,42 @@ pub(super) fn refused_or_stop(error: &async_imap::error::Error) -> Result<(), St
         async_imap::error::Error::No(_) | async_imap::error::Error::Bad(_) => Ok(()),
         other => Err(failed(other)),
     }
+}
+
+/// Put one message, as read, into a folder. `false`: the server said no.
+/// The one line that is not on the lists below; only the sent mail gets it.
+pub(super) async fn append<S: Io>(
+    conn: &mut Conn<S>,
+    folder: &str,
+    message: &[u8],
+    limit: Duration,
+) -> Result<bool, Stop> {
+    let Some(folder) = quoted(folder) else {
+        return Ok(false);
+    };
+    conn.allow(super::CAP_SMALL);
+    let answer = async {
+        let command = format!("APPEND {folder} (\\Seen) {{{}}}", message.len());
+        let sent = conn.session.run_command(command).await;
+        let tag = sent.map_err(|e| failed(&e))?;
+        loop {
+            let response = conn.session.read_response().await;
+            let response = response.map_err(|e| io_stop(&e))?.ok_or(LOST)?;
+            let goes_on = match response.parsed() {
+                Response::Done {
+                    tag: done, status, ..
+                } if *done == tag => return Ok(*status == Status::Ok),
+                other => matches!(other, Response::Continue { .. }),
+            };
+            if goes_on {
+                let stream = conn.session.get_mut();
+                stream.write_all(message).await.map_err(|e| io_stop(&e))?;
+                stream.write_all(b"\r\n").await.map_err(|e| io_stop(&e))?;
+                stream.flush().await.map_err(|e| io_stop(&e))?;
+            }
+        }
+    };
+    within(limit, answer).await.map_err(net_stop)?
 }
 
 /// What a search found, if that is what came.
@@ -194,6 +232,11 @@ fn search(query: &str) -> bool {
             None => number(set),
         };
     }
+    if let Some(id) = query.strip_prefix("HEADER Message-ID <") {
+        let id = id.strip_suffix('>').unwrap_or_default();
+        let plain = |b: u8| b.is_ascii_alphanumeric() || b"-.@".contains(&b);
+        return !id.is_empty() && id.bytes().all(plain);
+    }
     let date = |d: &str| d.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
     query == "ALL" || query.strip_prefix("SINCE ").is_some_and(date)
 }
@@ -213,6 +256,7 @@ mod tests {
             "UID SEARCH ALL",
             "UID SEARCH SINCE 7-Sep-2026",
             "UID SEARCH UID 5:*",
+            "UID SEARCH HEADER Message-ID <0a1b@probe-1.example>",
             "UID SEARCH UID 1:4",
             "UID SEARCH UID 1:4 UNSEEN",
             "UID FETCH 4:* (UID FLAGS) (CHANGEDSINCE 12)",
@@ -233,6 +277,9 @@ mod tests {
             "UID FETCH a (UID FLAGS)",
             "UID SEARCH TEXT \"x\"",
             "UID SEARCH UID 0:*",
+            "UID SEARCH HEADER Message-ID <a@b> DELETED <c>",
+            "UID SEARCH HEADER Subject <a@b>",
+            "APPEND \"INBOX\" (\\Seen) {3}",
             "UID SEARCH ALL\r\nx EXPUNGE",
         ] {
             assert!(!reads(bad), "{bad}");

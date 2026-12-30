@@ -3,7 +3,7 @@
 use std::sync::{Arc, Mutex};
 
 use async_imap::Client;
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, DuplexStream};
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader, DuplexStream};
 use tokio::sync::Notify;
 
 use super::super::Connector;
@@ -25,6 +25,8 @@ pub(super) struct Msg {
     pub flags: String,
     pub modseq: u64,
     pub structure: &'static str,
+    /// As it was put there; else it is made up.
+    pub raw: Option<String>,
 }
 
 impl Msg {
@@ -35,10 +37,14 @@ impl Msg {
             flags: String::new(),
             modseq: 1,
             structure: PLAIN,
+            raw: None,
         }
     }
 
-    fn raw(&self) -> String {
+    pub(super) fn raw(&self) -> String {
+        if let Some(raw) = &self.raw {
+            return raw.clone();
+        }
         format!(
             "From: Anna <anna@example.org>\r\nTo: lea@example.org\r\n\
              Subject: Nachricht {id}\r\nDate: Sat, 12 Dec 2026 12:00:00 +0100\r\n\
@@ -101,6 +107,9 @@ pub(super) struct State {
     pub reject_login: bool,
     /// Say no to every change.
     pub refuse_changes: bool,
+    /// What was sent, and how that goes.
+    pub sent: Vec<crate::letter::Built>,
+    pub went: Option<crate::net::Went>,
     /// Hang up after this change instead of answering.
     pub drop_after: Option<&'static str>,
 }
@@ -176,6 +185,40 @@ impl Fake {
                         }
                     }
                 }
+                continue;
+            }
+
+            if upper.starts_with("APPEND ") {
+                let name = rest.split('"').nth(1).unwrap_or_default();
+                let size = rest.rsplit('{').next().unwrap_or_default();
+                let size: usize = size.trim_end_matches('}').parse().unwrap();
+                if self.get(|s| s.refuse_changes) {
+                    let _ = write.write_all(format!("{tag} NO no\r\n").as_bytes()).await;
+                    continue;
+                }
+                let _ = write.write_all(b"* 1 RECENT\r\n+ go on\r\n").await;
+                let mut raw = vec![0; size + 2];
+                if lines.read_exact(&mut raw).await.is_err() {
+                    return;
+                }
+                raw.truncate(size);
+                let raw = String::from_utf8(raw).unwrap();
+                let mut breaks = false;
+                self.with(|s| {
+                    let f = s.folders.iter_mut().find(|f| f.name == name).unwrap();
+                    let mut m = Msg::new(f.uidnext, true);
+                    (m.raw, m.flags) = (Some(raw), "\\Seen".into());
+                    (f.uidnext, f.modseq) = (f.uidnext + 1, f.modseq + 1);
+                    m.modseq = f.modseq;
+                    f.messages.push(m);
+                    breaks = s.drop_after.take_if(|c| *c == "APPEND").is_some();
+                });
+                if breaks {
+                    return;
+                }
+                let _ = write
+                    .write_all(format!("{tag} OK done\r\n").as_bytes())
+                    .await;
                 continue;
             }
 
@@ -293,6 +336,8 @@ impl Fake {
                 .filter(|m| {
                     if query.starts_with("SINCE ") {
                         m.recent
+                    } else if let Some(id) = query.strip_prefix("HEADER MESSAGE-ID ") {
+                        m.raw().to_ascii_uppercase().contains(id)
                     } else if query == "DELETED" {
                         m.flags.contains("Deleted")
                     } else if let Some(set) = query.strip_suffix(" UNSEEN") {

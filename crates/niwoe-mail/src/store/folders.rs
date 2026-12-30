@@ -98,13 +98,15 @@ impl Store {
     pub fn keep_only(&mut self, accounts: &[u32]) -> Result<(), Broken> {
         let mut stmt = self
             .conn
-            .prepare("SELECT DISTINCT account_id FROM folder")?;
+            .prepare("SELECT account_id FROM folder UNION SELECT account_id FROM letter")?;
         let known = stmt.query_map([], |row| row.get::<_, u32>(0))?;
         let known = known.collect::<rusqlite::Result<Vec<_>>>()?;
         drop(stmt);
         for gone in known.iter().filter(|id| !accounts.contains(id)) {
-            self.conn
-                .execute("DELETE FROM folder WHERE account_id = ?1", [gone])?;
+            for table in ["folder", "letter"] {
+                let gone_too = format!("DELETE FROM {table} WHERE account_id = ?1");
+                self.conn.execute(&gone_too, [gone])?;
+            }
         }
         Ok(())
     }

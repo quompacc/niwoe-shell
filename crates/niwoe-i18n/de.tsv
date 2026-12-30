@@ -37,6 +37,7 @@ A cover is open	Eine Klappe ist offen
 A drive is mounted in it.	Darin ist ein Laufwerk eingebunden.
 A field has no name yet	Eine Angabe hat noch keinen Namen
 A folder cannot be put into itself.	Ein Ordner passt nicht in sich selbst.
+A mail is still being sent. Then the window closes.	Eine Mail wird noch gesendet. Danach schließt sich das Fenster.
 A name must not contain “/”. Suggestion: “{name}”.	Ein Name darf kein „/“ enthalten. Vorschlag: „{name}“.
 A package has no valid signature. It was not installed.	Ein Paket hat keine gültige Signatur. Es wurde nicht installiert.
 A package was not found in the repositories.	Ein Paket wurde in den Paketquellen nicht gefunden.
@@ -131,10 +132,13 @@ Asking Flathub …	Flathub wird gefragt …
 Asking the package service …	Paketdienst wird gefragt …
 Asking the repositories …	Paketquellen werden abgefragt …
 Asking the repositories.	Die Paketquellen werden abgefragt.
+At most 100 people and 20 files go with one mail.	Eine Mail geht an höchstens 100 Adressen und hat höchstens 20 Anhänge.
 At the bottom with your apps as symbols.	Unten, mit deinen Programmen als Symbole.
 At the top in three parts, room between the windows.	Oben in drei Teilen, Abstand zwischen den Fenstern.
 Athens	Athen
 Atlantic	Atlantik
+Attach a file	Datei anhängen
+Attachment	Anhang
 Audio player	Audioplayer
 Audio status unavailable	Audio-Status nicht verfügbar
 Aug	Aug.
@@ -164,6 +168,7 @@ Before removing an app	Vor dem Entfernen eines Programms
 Belgrade	Belgrad
 Below	Unten
 Black and white with clear outlines	Schwarz und Weiß mit klaren Kanten
+Blind copy	Blindkopie
 Bluetooth	Bluetooth
 Bluetooth is off	Bluetooth ist aus
 Bluetooth unavailable	Bluetooth nicht verfügbar
@@ -275,6 +280,7 @@ Copy to	Kopieren nach
 Copy to the other side	Auf die andere Seite kopieren
 Copy to …	Kopieren nach …
 Copy what you need from there.	Kopiere von dort heraus, was du brauchst.
+Copy##mail	Kopie
 Copy, also with a right click	Kopieren, auch mit Rechtsklick
 Copying	Wird kopiert
 Count	Anzahl
@@ -438,7 +444,9 @@ For all that follow	Für alle weiteren
 For opening and for every saving	Beim Öffnen und bei jedem Speichern
 For programs. NIWOE stays at {percent} %, for lack of room.	Für Programme. NIWOE bleibt aus Platzgründen bei {percent} %.
 Forgets everything listed above	Vergisst alles, was oben steht
+Forward	Weiterleiten
 Forward mouse button	Maustaste vor
+Forwarded mail	Weitergeleitete Mail
 Found in the network	Im Netzwerk gefunden
 Free	Frei
 Free space	Freier Platz
@@ -447,6 +455,7 @@ Fri	Fr
 Friday	Freitag
 From Flathub	Aus Flathub
 From an earlier computer or made with restic	Von einem früheren Rechner oder mit restic angelegt
+From##mail	Von
 Full name	Voller Name
 Full performance	Volle Leistung
 Fullscreen	Vollbild
@@ -530,7 +539,9 @@ Is opened when you choose it	Wird beim Auswählen geöffnet
 Is there space left on this computer?	Ist auf diesem Rechner noch Platz?
 It gets the same secret.	Er bekommt dasselbe Geheimnis.
 It is in use.	Es wird gerade benutzt.
+It is not clear whether this mail arrived: the connection broke at the last moment. Look into “Sent” before you send it again.	Es ist unklar, ob diese Mail ankam: Die Verbindung brach im letzten Moment ab. Sieh in „Gesendet“ nach, bevor du sie noch einmal sendest.
 It is not clear who sent this mail.	Es ist nicht eindeutig, wer diese Mail geschickt hat.
+It is not said yet who gets this mail.	Es fehlt noch, an wen die Mail geht.
 It is set up and answers. A spare one is recommended.	Er ist eingerichtet und antwortet. Ein Ersatz ist ratsam.
 It is set up, but was not touched for the check.	Er ist eingerichtet, wurde zum Prüfen aber nicht berührt.
 It is the same file.	Es ist dieselbe Datei.
@@ -821,6 +832,13 @@ Not saved: the new file did not pass the check	Nicht gespeichert: Die neue Datei
 Not saved: this file has an old format	Nicht gespeichert: Diese Datei hat ein altes Format
 Not saved: you may not write there	Nicht gespeichert: Dort darfst du nicht schreiben
 Not saved: {error}	Nicht gespeichert: {error}
+Not sent: no safe connection to the server for sending.	Nicht gesendet: keine sichere Verbindung zum Server für das Senden.
+Not sent: the provider does not accept your address as the sender.	Nicht gesendet: Der Anbieter nimmt deine Adresse nicht als Absender an.
+Not sent: the provider does not know one of the addresses. Nobody got the mail.	Nicht gesendet: Der Anbieter nimmt eine der Adressen nicht an. Niemand hat die Mail bekommen.
+Not sent: the provider refused this mail.	Nicht gesendet: Der Anbieter hat diese Mail abgelehnt.
+Not sent: the provider takes no mail at the moment. Please try again later.	Nicht gesendet: Der Anbieter nimmt gerade keine Mail an. Bitte später noch einmal versuchen.
+Not sent: the server for sending cannot be reached.	Nicht gesendet: Der Server für das Senden ist nicht erreichbar.
+Not sent: the server for sending does not accept the password.	Nicht gesendet: Der Server für das Senden nimmt das Passwort nicht an.
 Not set	Nicht festgelegt
 Nothing found	Nichts gefunden
 Nothing found for “{text}”	Nichts gefunden für „{text}“
@@ -849,6 +867,7 @@ Older backups stay as they are	Ältere Stände bleiben, wie sie sind
 On	An
 On a second drive, for example	Zum Beispiel auf einer zweiten Festplatte
 On top of each other; drag them by the title bar.	Übereinander, an der Titelleiste verschiebbar.
+On {when} {who} wrote:	Am {when} schrieb {who}:
 On##tile	Ein
 Once more	Noch einmal
 One backup per day	Ein Stand je Tag
@@ -864,6 +883,7 @@ Only if the database needs one	Nur wenn die Datenbank eine braucht
 Only in “{name}”	Nur in „{name}“
 Only installed apps are updated.	Aktualisiert werden nur Programme, die installiert sind.
 Only its own data and the files you open with it.	Nur die eigenen Daten und Dateien, die du damit öffnest.
+Only the address	Nur die Adresse
 Only the beginning is shown.	Nur der Anfang wird gezeigt.
 Only this folder	Nur dieser Ordner
 Only while the place of the backup can be reached	Geht nur, solange das Ziel der Sicherung erreichbar ist
@@ -1046,6 +1066,8 @@ Renew encryption?	Verschlüsselung erneuern?
 Replace	Ersetzen
 Replace file?	Datei ersetzen?
 Replace {count} files?	{count} Dateien ersetzen?
+Reply	Antworten
+Reply to all	Allen antworten
 Reset	Zurücksetzen
 Reset to defaults	Auf Vorgaben zurücksetzen
 Reset window height	Fensterhöhe zurücksetzen
@@ -1136,6 +1158,7 @@ Searching …	Sucht …
 Secured	Gesichert
 Select again to confirm	Erneut wählen zum Bestätigen
 Selected	Ausgewählt
+Send	Senden
 Sending	Senden
 Sending (SMTP): server, port, encryption, user name	Senden (SMTP): Server, Port, Verschlüsselung, Benutzername
 Sending the test page …	Testseite wird gesendet …
@@ -1242,6 +1265,7 @@ Stopping …	Hält an …
 Store	Store
 Store: find new apps	Store: neue Programme finden
 Stored by a newer NIWOE	Von einem neueren NIWOE gespeichert
+Subject	Betreff
 Sun	So
 Sunday	Sonntag
 Super + Alt + Plus	Super + Alt + Plus
@@ -1333,6 +1357,7 @@ The drive no longer answers.	Das Laufwerk antwortet nicht mehr.
 The drive or the folder it is in	Die Platte oder der Ordner, in dem sie liegt
 The entry and its earlier versions go.	Der Eintrag und seine früheren Stände verschwinden.
 The file cannot be read: {error}	Die Datei lässt sich nicht lesen: {error}
+The file could not be read.	Die Datei konnte nicht gelesen werden.
 The file gets the strongest encryption phones can open.	Die Datei bekommt die stärkste, die auch Handys öffnen.
 The file is no longer in its place.	Die Datei ist nicht mehr an ihrem Platz.
 The file is not there	Die Datei ist nicht da
@@ -1341,6 +1366,7 @@ The file opens by itself after the installation.	Nach der Installation öffnet d
 The file with your details cannot be written.	Die Datei mit deinen Angaben lässt sich nicht schreiben.
 The files are back	Die Dateien sind wieder da
 The files are coming back	Die Dateien werden zurückgeholt
+The files are too large: providers take 25 MB at most, on the way that is about 18 MB of files.	Die Anhänge sind zu groß: Mehr als 25 MB nimmt kaum ein Anbieter an, das sind etwa 18 MB an Dateien.
 The first app can take more than 1 GB.	Das erste Programm kann mehr als 1 GB belegen.
 The first backup is running	Die erste Sicherung läuft
 The first one is taken with the next update or the next app.	Der erste entsteht mit dem nächsten Update oder dem nächsten Programm.
@@ -1489,8 +1515,10 @@ This is spam	Das ist Spam
 This kind of archive cannot be opened.	Diese Art von Archiv lässt sich nicht öffnen.
 This list is still empty	Diese Liste ist noch leer
 This mail could not be drawn. Here is its text.	Diese Mail lässt sich nicht zeichnen. Hier ist ihr Text.
+This mail could not be put together.	Diese Mail konnte nicht erstellt werden.
 This mail goes on, but is too long to show.	Diese Mail geht weiter, ist aber zu lang zum Anzeigen.
 This mail has no text.	Diese Mail enthält keinen Text.
+This mail is being sent right now.	Diese Mail wird gerade gesendet.
 This mail is larger than 25 MB.	Diese Mail ist größer als 25 MB.
 This mail is not on this computer yet, and there is no connection.	Diese Mail ist noch nicht auf diesem Rechner, und es besteht keine Verbindung.
 This mail is not there any more.	Diese Mail gibt es nicht mehr.
@@ -1501,6 +1529,7 @@ This snapshot no longer exists.	Diesen Snapshot gibt es nicht mehr.
 This user name cannot be	Dieser Benutzername geht nicht
 This would remove part of the base system.	Das würde einen Teil des Grundsystems entfernen.
 Threads	Parallel
+Throw this mail away	Diese Mail verwerfen
 Thu	Do
 Thursday	Donnerstag
 Tile	Kacheln
@@ -1510,6 +1539,7 @@ Time to open	Zeit zum Öffnen
 Time zone	Zeitzone
 Time zone: {typed}|	Zeitzone: {typed}|
 Title##entry	Titel
+To##mail	An
 To: {names}	An: {names}
 Today	Heute
 Today at {time}	Heute um {time}
@@ -1643,6 +1673,7 @@ Workspace {number}##name	Fläche {number}
 Workspace {number}##short	Fläche {number}
 Workspaces	Arbeitsflächen
 Writable	Schreibrecht
+Write a mail	Mail schreiben
 Write the secret down first: it is shown only now.	Schreibe zuerst das Geheimnis auf: Es wird nur jetzt gezeigt.
 Write this down on paper: it is shown only now.	Schreibe es auf Papier: Es wird nur jetzt gezeigt.
 Wrong name or password	Falscher Name oder falsches Passwort
@@ -1663,6 +1694,7 @@ Your files and personal settings stay as they are now.	Deine Dateien und deine p
 Your files are backed up; old backups are let go.	Deine Dateien sind gesichert; alte Stände werden aufgeräumt.
 Your files are not backed up	Deine Dateien sind nicht gesichert
 Your mail stays at the provider.	Deine Mails bleiben beim Anbieter.
+Your name in mails	Dein Name in Mails
 Your other devices ask for the new password then.	Deine anderen Geräte fragen danach nach dem neuen Passwort.
 Your own associations were removed. NIWOE's defaults apply.	Eigene Zuordnungen entfernt. Es gelten die Vorgaben von NIWOE.
 Your own picture	Eigenes Bild
@@ -1774,6 +1806,7 @@ yes	ja
 {zone} · set in /etc/rc.conf at every start	{zone} · wird bei jedem Start in /etc/rc.conf gesetzt
 “Everything” makes a copy of all files	„Alles“ legt eine Kopie aller Dateien an
 “Look inside” opens the backup in the file manager	„Durchsuchen“ öffnet den Stand im Dateimanager
+“{address}” is no mail address.	„{address}“ ist keine Mailadresse.
 “{name}”	„{name}“
 “{name}” already exists	„{name}“ gibt es schon
 “{name}” already exists in “{place}”.	„{name}“ gibt es in „{place}“ schon.

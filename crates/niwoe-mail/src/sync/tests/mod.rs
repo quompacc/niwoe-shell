@@ -2,6 +2,7 @@
 
 mod changes;
 mod fake;
+mod letters;
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -80,6 +81,8 @@ impl Harness {
                     user: USER.into(),
                 },
                 password: Arc::new(|| Some(Zeroizing::new(PASSWORD.into()))),
+                outgoing: "smtp.example.org".into(),
+                send: letters::way(fake),
             },
             store.clone(),
             sink,

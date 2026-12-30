@@ -5,7 +5,7 @@
 
 pub(crate) mod folders;
 pub(crate) mod imap;
-mod smtp;
+pub(crate) mod smtp;
 #[cfg(test)]
 pub(crate) mod test_server;
 pub(crate) mod tls;
@@ -13,6 +13,7 @@ pub(crate) mod tls;
 use zeroize::Zeroizing;
 
 pub use folders::{Folder, Role};
+pub use smtp::{Refusal, Went};
 
 use crate::server::{Kind, Setup};
 

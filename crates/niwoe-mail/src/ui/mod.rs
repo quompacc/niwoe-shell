@@ -3,14 +3,17 @@
 mod app;
 mod art;
 mod clip;
+mod desk;
 mod input;
 mod mails;
+mod naming;
 mod page;
 mod place;
 #[cfg(test)]
 mod preview;
 mod render;
 mod render_mails;
+mod render_writing;
 mod setup;
 #[cfg(test)]
 mod tests;
@@ -18,8 +21,12 @@ mod tests;
 mod tests_art;
 #[cfg(test)]
 mod tests_mails;
+#[cfg(test)]
+mod tests_writing;
 mod tools;
+mod writing;
 
+use niwoe_client::clip::copy_text;
 use niwoe_client::keyboard::Keyboard;
 use niwoe_client::look::Look;
 use niwoe_client::pane::{Kind, Pane};
@@ -35,14 +42,20 @@ use niwoe_mail::server::{self, Setup};
 use niwoe_mail::{find, secret, web};
 use niwoe_scene::keys::Key;
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
+use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
 use smithay_client_toolkit::reexports::calloop::{EventLoop, LoopHandle};
+use std::path::PathBuf;
 use std::process::Command;
+use std::time::Duration;
 use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::Shape;
 use zeroize::Zeroizing;
 
 use app::{Action, App, Target, M};
 use mails::Want;
 use render_mails::Scratch;
+
+/// So long after a change it is kept.
+const KEEP: Duration = Duration::from_secs(2);
 
 const APP_ID: &str = "org.niwoe.Mail";
 const WINDOW: Kind = Kind {
@@ -62,6 +75,8 @@ enum Got {
     At(u32, server::Kind),
     Tried(u32, Result<Account, NotAdded>),
     News(News),
+    /// This file is to go along with a letter.
+    File(i64, PathBuf),
     Drawn(u32, Option<web::Drawn>),
 }
 
@@ -89,6 +104,10 @@ struct Ui {
     asked: u32,
     /// So many pictures of mails were asked for.
     drawings: u32,
+    /// What is written is kept in a moment.
+    keeps: bool,
+    /// The window goes as soon as the last mail is out.
+    ends: bool,
 }
 
 pub fn run() -> Result<(), String> {
@@ -114,6 +133,8 @@ pub fn run() -> Result<(), String> {
         serial: 0,
         asked: 0,
         drawings: 0,
+        keeps: false,
+        ends: false,
         handle,
     };
     ui.window.set_title(t!("Mail"));
@@ -160,6 +181,12 @@ impl Ui {
             Got::Pasted(text) => {
                 if let Some(draft) = &mut self.app.setup {
                     draft.pasted(&text);
+                } else if let Some((_, field)) = &mut self.app.naming {
+                    let line = text.trim().chars().filter(|c| !c.is_control());
+                    field.insert(&line.collect::<String>());
+                } else if let Some(writing) = &mut self.app.desk.writing {
+                    writing.pasted(&text);
+                    self.app.after_typing();
                 }
             }
             Got::Found(asked, found) if asked == self.asked => {
@@ -173,7 +200,21 @@ impl Ui {
                 }
             }
             Got::Tried(asked, tried) => self.tried(asked, tried),
-            Got::News(news) => self.app.heard(news),
+            Got::News(news) => {
+                self.app.heard(news);
+                if self.ends && !self.app.sends() {
+                    self.running = false;
+                }
+            }
+            Got::File(letter, file) => {
+                if let Some(post) = &self.post {
+                    post.attach(letter, vec![file]);
+                }
+                let writing = self.app.desk.writing.as_mut();
+                if let Some(writing) = writing.filter(|w| w.id == letter) {
+                    writing.reads = true;
+                }
+            }
             Got::Drawn(turn, drawn) => self.app.mails.drew(turn, drawn),
             _ => return,
         }
@@ -207,10 +248,11 @@ impl Ui {
         match action {
             Action::None => return,
             Action::Redraw => {}
-            Action::Close => self.running = false,
+            Action::Close => return self.close(),
             Action::Move => self.window.grab(&self.wl, self.app.frame, serial),
             Action::Frame(button) => self.window.ask(self.app.frame, button),
             Action::Paste => self.ask_clipboard(),
+            Action::Copy(text) => copy_text(&self.wl, self.serial, &text),
             Action::Find(address) => {
                 self.asked += 1;
                 let (asked, got) = (self.asked, self.got.clone());
@@ -263,10 +305,37 @@ impl Ui {
                 Want::Older(scope) => post.older(scope),
                 Want::Read(id) => post.read(id),
                 Want::Change(id, change) => post.change(id, change),
+                Want::Save(letter) => post.save(letter),
+                Want::OpenLetter(id) => post.open_letter(id),
+                Want::DropLetter(id) => post.drop_letter(id),
+                Want::Answer(mail, how, id, own) => post.answer(mail, how, id, own),
+                Want::Send(letter, from) => post.send(letter, from),
+                Want::Detach(letter, file) => post.detach(letter, file),
+                Want::Attach(letter) => choose_file(letter, self.got.clone()),
+                Want::Accounts => {
+                    if let Err(e) = self.app.accounts.save() {
+                        tracing::warn!("mail.toml: {e}");
+                    }
+                }
                 Want::Open(_) => {}
             }
         }
-        self.picture();
+    }
+
+    /// Keep what is written a moment after it was: not every letter.
+    fn keep_soon(&mut self) {
+        let dirty = self.app.desk.writing.as_ref().is_some_and(|w| w.dirty);
+        if self.keeps || !dirty {
+            return;
+        }
+        let timer = Timer::from_duration(KEEP);
+        let set = self.handle.insert_source(timer, |_, _, ui| {
+            ui.keeps = false;
+            ui.app.keep_letter();
+            ui.redraw();
+            TimeoutAction::Drop
+        });
+        self.keeps = set.is_ok();
     }
 
     /// Have the open mail drawn, if it has a design.
@@ -294,6 +363,17 @@ impl Ui {
             post.accounts(&self.app.accounts.all);
         }
     }
+}
+
+/// The user chooses a file to go along; the dialog blocks its thread.
+fn choose_file(letter: i64, got: Sender<Got>) {
+    in_thread("choose", move || {
+        match niwoe_client::dialog::file(t!("Attach a file"), None) {
+            Ok(Some(file)) => drop(got.send(Got::File(letter, file))),
+            Ok(None) => {}
+            Err(e) => tracing::warn!("file dialog: {e}"),
+        }
+    });
 }
 
 fn forget(id: u32) {
@@ -325,12 +405,27 @@ impl Program for Ui {
     }
 
     fn close(&mut self) {
+        self.app.named();
+        self.app.leave_letter();
+        self.ask();
+        // Sending is not broken off; whoever closes once more means it.
+        if self.app.sends() && !self.ends {
+            self.ends = true;
+            self.app.note = Some(t!("A mail is still being sent. Then the window closes."));
+            self.redraw();
+            return;
+        }
+        if let Some(post) = &self.post {
+            post.settle();
+        }
         self.running = false;
     }
 
     fn draw(&mut self) {
         self.app.arrange();
         self.ask();
+        self.picture();
+        self.keep_soon();
         let (app, scratch) = (&self.app, &mut self.scratch);
         self.window
             .picture(&self.wl, scratch, |bytes, w, h, frame| {
@@ -354,6 +449,7 @@ impl Program for Ui {
     fn cursor(&self) -> Shape {
         match self.app.touch.over {
             Target::Link(_) => Shape::Pointer,
+            Target::Write(_) | Target::Name if self.app.over_text() => Shape::Text,
             _ => Shape::Default,
         }
     }
@@ -374,7 +470,9 @@ impl Program for Ui {
             return self.apply(action, None);
         }
         // Back leaves the card or the open mail.
-        let leaves = self.app.setup.is_some() || self.app.mails.chosen.is_some();
+        let leaves = self.app.setup.is_some()
+            || self.app.desk.writing.is_some()
+            || self.app.mails.chosen.is_some();
         if pressed && which == Other::Back && leaves {
             self.typed(Key::Escape, String::new());
         }

@@ -4,6 +4,7 @@
 use niwoe_i18n::t;
 use niwoe_mail::clean::{check_url, LinkVerdict};
 use niwoe_mail::desk::{Line, Shelf};
+use niwoe_mail::letter::{self, Answer};
 use niwoe_mail::net::Role;
 use niwoe_mail::store::Change;
 use niwoe_scene::kit::Rect;
@@ -18,6 +19,11 @@ use super::mails::{shelf_word, Mails, Want};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Do {
     Change(Change),
+    Answer(Answer),
+    /// Throw the open letter away.
+    Discard,
+    /// Send it from this account.
+    From(u32),
     /// Opens the folders beside it.
     Folders,
     /// Into one of those.
@@ -31,13 +37,22 @@ pub enum Do {
 /// A button over the open mail.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tool {
+    Answer(Answer),
     Unread,
     Flag,
     Move,
     Delete,
 }
 
-pub const TOOLS: [Tool; 4] = [Tool::Unread, Tool::Flag, Tool::Move, Tool::Delete];
+const TOOLS: [Tool; 7] = [
+    Tool::Answer(Answer::Reply),
+    Tool::Answer(Answer::ReplyAll),
+    Tool::Answer(Answer::Forward),
+    Tool::Unread,
+    Tool::Flag,
+    Tool::Move,
+    Tool::Delete,
+];
 
 /// The menu of a mail.
 pub struct Doing {
@@ -104,7 +119,12 @@ impl Mails {
             true => t!("Remove the mark"),
             false => t!("Mark##mail"),
         };
+        let answer = |how, sign, word: &str| item(Do::Answer(how), sign, word);
         let mut out = vec![
+            answer(Answer::Reply, Symbol::Reply, t!("Reply")),
+            answer(Answer::ReplyAll, Symbol::ReplyAll, t!("Reply to all")),
+            answer(Answer::Forward, Symbol::Forward, t!("Forward")),
+            None,
             change(Change::Seen(line.unread), Symbol::Mail, read),
             change(Change::Flagged(!line.flagged), Symbol::Bookmark, flag),
             None,
@@ -173,21 +193,27 @@ impl App {
     /// The buttons over the open mail, left of the window's own.
     pub fn tools(&self) -> Vec<(Tool, Rect)> {
         let open = self.mails.chosen.and_then(|id| self.mails.known(id));
-        if !self.shows_mails() || open.is_none() {
+        if !self.shows_mails() || open.is_none() || self.desk.writing.is_some() {
             return Vec::new();
         }
         let first = window::places(self.frame, self.width as f32);
         let own = first.map(|(_, r)| r.x).fold(self.width as f32, f32::min);
         let side = M.row as f32;
         let gap = (M.line_gap) as f32;
-        let mut x = own - M.gap as f32 - TOOLS.len() as f32 * (side + gap) + gap;
+        let width = |n: usize| M.gap as f32 + n as f32 * (side + gap) - gap;
+        // In a narrow window the menu has it.
+        let start = self.back().right() + M.gap as f32;
+        let all = own - width(TOOLS.len()) >= start;
+        let seldom = Tool::Answer(Answer::ReplyAll);
+        let tools: Vec<_> = TOOLS.into_iter().filter(|t| all || *t != seldom).collect();
+        let mut x = own - width(tools.len());
         let y = self.back().y;
         let place = |tool| {
             let r = Rect::new(x, y, side, side);
             x += side + gap;
             (tool, r)
         };
-        TOOLS.into_iter().map(place).collect()
+        tools.into_iter().map(place).collect()
     }
 
     pub fn use_tool(&mut self, tool: Tool) {
@@ -196,6 +222,7 @@ impl App {
         let r = self.tools().into_iter().find(|(t, _)| *t == tool);
         let below = r.map_or((0.0, 0.0), |(_, r)| (r.x, r.bottom() + M.line_gap as f32));
         match tool {
+            Tool::Answer(how) => self.answer(line.id, how),
             Tool::Unread => self.change(line.id, Change::Seen(line.unread)),
             Tool::Flag => self.change(line.id, Change::Flagged(!line.flagged)),
             Tool::Move => self.offer(line.id, self.mails.folders(&line), below),
@@ -203,7 +230,7 @@ impl App {
         }
     }
 
-    fn offer(&mut self, mail: i64, items: Vec<Item<Do>>, at: (f32, f32)) {
+    pub fn offer(&mut self, mail: i64, items: Vec<Item<Do>>, at: (f32, f32)) {
         let menu = Menu::new(items, at, self.size());
         self.doing = Some(Doing {
             mail,
@@ -243,8 +270,13 @@ impl App {
     }
 
     fn go(&mut self, link: usize) {
-        let target = self.mails.link(link).map(|l| l.href.clone());
-        self.mails.wants.extend(target.map(Want::Open));
+        let Some(target) = self.mails.link(link).map(|l| l.href.clone()) else {
+            return;
+        };
+        match letter::from_link(&target) {
+            Some(letter) => self.write_new(letter),
+            None => self.mails.wants.push(Want::Open(target)),
+        }
     }
 
     /// The key for deleting.
@@ -296,6 +328,9 @@ impl App {
         let (mail, at) = (doing.mail, doing.at);
         match what {
             Do::Change(change) => self.change(mail, change),
+            Do::Answer(how) => self.answer(mail, how),
+            Do::Discard => self.discard(),
+            Do::From(account) => self.send_from(account),
             Do::To(folder) => self.change(mail, Change::Move(folder)),
             Do::Folders => self.show_folders(),
             Do::Erase => self.ask_erase(mail, at),

@@ -14,6 +14,9 @@ pub struct Account {
     /// Its name in the keyring; never given to another one.
     pub id: u32,
     pub address: String,
+    /// What others see beside the address.
+    #[serde(default = "own_name")]
+    pub name: String,
     /// What the provider calls itself.
     pub provider: String,
     pub imap: Server,
@@ -27,6 +30,13 @@ pub struct Accounts {
     next: u32,
     #[serde(rename = "account")]
     pub all: Vec<Account>,
+}
+
+/// The user's full name; empty if the system does not know it.
+pub fn own_name() -> String {
+    let account = niwoe_sys::account::Account::own();
+    let name = account.and_then(|a| niwoe_sys::account::full_name(&a.gecos));
+    name.unwrap_or_default()
 }
 
 fn file() -> PathBuf {
@@ -76,6 +86,7 @@ mod tests {
         let account = |id| Account {
             id,
             address: "erika@gmx.de".into(),
+            name: "Erika".into(),
             provider: setup.name.clone(),
             imap: setup.imap.clone(),
             smtp: setup.smtp.clone(),

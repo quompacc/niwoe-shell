@@ -51,6 +51,27 @@ Gelesen, ungelesen, markiert, verschoben, gelöscht (`store/tasks.rs`, `sync/out
 
 Es geht jeweils eine Mail; mehrere auf einmal auswählen kann das Fenster noch nicht.
 
+## Schreiben und senden
+
+`letter.rs` baut die Mail, `store/letters.rs` bewahrt sie, `net/smtp.rs` sendet, `sync/letters.rs` legt die Kopie in
+„Gesendet“. Im Fenster: `ui/writing.rs` (die Seite), `ui/desk.rs` (was mit ihr geschieht).
+
+- Neu (Strg+N), antworten (Strg+R, mit Umschalt allen), weiterleiten (Strg+L, mit den Anhängen), senden (Strg+Eingabe).
+  Ein `mailto:`-Verweis in einer Mail öffnet die Seite und füllt nur An, Kopie, Betreff und Text.
+- Was geschrieben ist, steht nach zwei Sekunden in der verschlüsselten Datenbank (`letter`, `letter_file`) und links
+  unter „Mail schreiben“. Es liegt nur auf diesem Rechner, nicht im Ordner „Entwürfe“ des Anbieters.
+- **Nie doppelt:** Vor dem Senden steht in der Datenbank, dass es losgeht. Endet alles mitten darin, oder kommt auf die
+  ganze Mail keine Antwort, heißt sie „unklar“ und geht erst wieder hinaus, wenn der Nutzer es will. Lehnt der Server
+  einen Empfänger ab, bekommt sie niemand. Ohne Netz wartet sie auf die nächste Verbindung.
+- **Kopie in „Gesendet“:** Erst wird dort nach der `Message-ID` gesucht (manche Anbieter legen sie selbst ab), dann
+  `APPEND`, höchstens fünf Versuche. Gmail und Microsoft legen immer selbst ab.
+- Die Mail verrät weder Programm noch Rechner noch Zeitzone. Blindkopien stehen nur im Umschlag. Kein getipptes Zeichen
+  kann eine neue Kopfzeile beginnen. Höchstens 25 MB, 100 Empfänger, 20 Anhänge.
+- Der Name neben der Adresse kommt vom Benutzerkonto des Systems und lässt sich auf der Seite des Mailkontos ändern.
+- Wird das Fenster geschlossen, während noch gesendet wird, wartet es damit; ein zweites Schließen gilt sofort.
+
+Es fehlen: gestaltete Mails schreiben, Unterschrift, Vorschläge für Adressen, Dateien hineinziehen.
+
 ## Ansicht
 
 Links Konten und Ordner, daneben die Liste, rechts die Mail; unter 1024 Pixeln Breite Liste oder Mail. Bei mehreren
