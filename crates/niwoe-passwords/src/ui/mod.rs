@@ -357,7 +357,7 @@ impl Ui {
                 let name = format!("{}.kdbx", t!("Passwords"));
                 self.ask(Got::Place, move || {
                     let dir = dir.unwrap_or_else(|| "/".into());
-                    crate::choose::place(t!("New database"), &dir, &name)
+                    niwoe_client::choose::place(t!("New database"), &dir, &name)
                 });
             }
             Action::FindStick => self.find_stick(),

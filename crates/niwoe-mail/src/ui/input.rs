@@ -5,6 +5,7 @@ use niwoe_mail::store::ListScope;
 use niwoe_scene::input::inner;
 use niwoe_scene::keys::{Key, Mods};
 use niwoe_scene::scroll;
+use niwoe_scene::window::Button;
 
 use super::app::{Action, App, Target, M};
 use super::setup::{Draft, Wish};
@@ -74,6 +75,7 @@ impl App {
             return Action::Redraw;
         };
         match pressed {
+            Target::Frame(Button::Close) => return Action::Close,
             Target::Frame(button) => return Action::Frame(button),
             Target::Setup(_) if self.over_text() => {}
             Target::Setup(part) => {

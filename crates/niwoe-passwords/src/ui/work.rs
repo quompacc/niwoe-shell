@@ -146,7 +146,7 @@ impl Ui {
     ) {
         self.ask(then, move || {
             let dir = near.as_deref().and_then(Path::parent);
-            crate::choose::file(title, dir.filter(|d| d.is_dir()))
+            niwoe_client::choose::file(title, dir.filter(|d| d.is_dir()))
         });
     }
 
@@ -187,7 +187,7 @@ impl Ui {
             }
         };
         self.ask(make, move || {
-            crate::choose::place(t!("New key file"), &dir, &name)
+            niwoe_client::choose::place(t!("New key file"), &dir, &name)
         });
     }
 

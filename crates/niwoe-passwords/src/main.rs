@@ -2,7 +2,6 @@
 //! Reads KeePass databases; one process, as the user, without any
 //! privilege. Docs: `docs/passwoerter.md`.
 
-mod choose;
 mod settings;
 mod tree;
 mod ui;
@@ -10,7 +9,7 @@ mod ui;
 use std::path::{Path, PathBuf};
 
 fn main() {
-    choose::if_asked();
+    niwoe_client::choose::if_asked();
     if let Err(e) = niwoe_sys::limits::keep_to_itself() {
         eprintln!("niwoe-passwords: memory is not protected: {e}");
         std::process::exit(1);

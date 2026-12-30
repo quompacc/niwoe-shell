@@ -4,6 +4,7 @@
 mod ui;
 
 fn main() {
+    niwoe_client::choose::if_asked();
     // Nothing of a mail or a server's answer is ever logged.
     niwoe_client::start::log("mail.log");
     niwoe_sys::panic_log::install_silent("niwoe-mail", "mail-panic.log");

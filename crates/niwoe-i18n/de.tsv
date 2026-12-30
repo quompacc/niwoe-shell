@@ -37,6 +37,7 @@ A cover is open	Eine Klappe ist offen
 A drive is mounted in it.	Darin ist ein Laufwerk eingebunden.
 A field has no name yet	Eine Angabe hat noch keinen Namen
 A folder cannot be put into itself.	Ein Ordner passt nicht in sich selbst.
+A mail did not go out. It is on the left, with the reason.	Eine Mail ging nicht hinaus. Sie steht links, mit dem Grund.
 A mail is still being sent. Then the window closes.	Eine Mail wird noch gesendet. Danach schließt sich das Fenster.
 A name must not contain “/”. Suggestion: “{name}”.	Ein Name darf kein „/“ enthalten. Vorschlag: „{name}“.
 A package has no valid signature. It was not installed.	Ein Paket hat keine gültige Signatur. Es wurde nicht installiert.
@@ -1358,6 +1359,7 @@ The drive or the folder it is in	Die Platte oder der Ordner, in dem sie liegt
 The entry and its earlier versions go.	Der Eintrag und seine früheren Stände verschwinden.
 The file cannot be read: {error}	Die Datei lässt sich nicht lesen: {error}
 The file could not be read.	Die Datei konnte nicht gelesen werden.
+The file dialog does not open.	Der Dateidialog öffnet sich nicht.
 The file gets the strongest encryption phones can open.	Die Datei bekommt die stärkste, die auch Handys öffnen.
 The file is no longer in its place.	Die Datei ist nicht mehr an ihrem Platz.
 The file is not there	Die Datei ist nicht da

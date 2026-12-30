@@ -147,6 +147,14 @@ impl App {
             line.is_some_and(|l| l.stage == Stage::Written)
         };
         self.desk.sending = self.desk.sending.filter(still);
+        let stays = |l: &LetterLine| matches!(l.stage, Stage::Failed | Stage::Unsure);
+        let left = |l: &&LetterLine| matches!(l.stage, Stage::Waits | Stage::Leaves);
+        let mut were = self.desk.letters.iter().filter(left);
+        if were.any(|w| letters.iter().any(|l| l.id == w.id && stays(l))) {
+            self.note = Some(t!(
+                "A mail did not go out. It is on the left, with the reason."
+            ));
+        }
         self.desk.letters = letters;
     }
 

@@ -77,6 +77,8 @@ enum Got {
     News(News),
     /// This file is to go along with a letter.
     File(i64, PathBuf),
+    /// The user could not be asked for one.
+    NoDialog,
     Drawn(u32, Option<web::Drawn>),
 }
 
@@ -206,6 +208,7 @@ impl Ui {
                     self.running = false;
                 }
             }
+            Got::NoDialog => self.app.note = Some(t!("The file dialog does not open.")),
             Got::File(letter, file) => {
                 if let Some(post) = &self.post {
                     post.attach(letter, vec![file]);
@@ -368,10 +371,13 @@ impl Ui {
 /// The user chooses a file to go along; the dialog blocks its thread.
 fn choose_file(letter: i64, got: Sender<Got>) {
     in_thread("choose", move || {
-        match niwoe_client::dialog::file(t!("Attach a file"), None) {
+        match niwoe_client::choose::file(t!("Attach a file"), None) {
             Ok(Some(file)) => drop(got.send(Got::File(letter, file))),
             Ok(None) => {}
-            Err(e) => tracing::warn!("file dialog: {e}"),
+            Err(e) => {
+                tracing::warn!("file dialog: {e}");
+                let _ = got.send(Got::NoDialog);
+            }
         }
     });
 }

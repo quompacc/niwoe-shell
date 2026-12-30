@@ -1,6 +1,8 @@
-//! Asking for a file. The portal looks at whoever asks through /proc, and
-//! this program closes that to everybody. So another process of the same
-//! program asks: it holds no secrets, and gives back a path alone.
+//! Asking for a file, for programs that keep their memory to themselves
+//! (`niwoe_sys::limits`). The portal looks at whoever asks through /proc,
+//! which such a program closes to everybody. So another process of the same
+//! program asks: it holds no secrets, and gives back a path alone. Its
+//! `main` begins with [`if_asked`].
 
 use std::ffi::{OsStr, OsString};
 use std::io::{Error, Result, Write};
@@ -60,9 +62,9 @@ pub fn if_asked() {
     let picked = if what == PLACE {
         let name = args.next().unwrap_or_default();
         let dir = start.unwrap_or_else(|| "/".into());
-        niwoe_client::dialog::save(&title, &dir, &name.to_string_lossy())
+        crate::dialog::save(&title, &dir, &name.to_string_lossy())
     } else {
-        niwoe_client::dialog::file(&title, start.as_deref())
+        crate::dialog::file(&title, start.as_deref())
     };
     let written = match picked {
         Ok(Some(path)) => std::io::stdout()

@@ -3,6 +3,7 @@
 //! A program with one window answers [`program::Program`]; the connection
 //! ([`wl::Wl`]), the window ([`pane::Pane`]) and the loop come from here.
 
+pub mod choose;
 pub mod clip;
 pub mod dialog;
 pub mod keyboard;

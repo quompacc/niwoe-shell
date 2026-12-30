@@ -4,6 +4,7 @@ use niwoe_mail::letter::{Answer, Attached, Flaw, Letter};
 use niwoe_mail::post::News;
 use niwoe_mail::store::{LetterLine, Stage};
 use niwoe_scene::keys::{Key, Mods};
+use niwoe_scene::window::{self, Button};
 
 use super::app::{Action, App, Target, M};
 use super::mails::Want;
@@ -211,6 +212,27 @@ fn nothing_is_written_that_cannot_be_kept() {
     app.heard(News::NotKept(id));
     let writing = app.desk.writing.as_ref().unwrap();
     assert!(writing.dirty && writing.said.is_some());
+}
+
+#[test]
+fn one_that_did_not_go_out_is_noticed_once() {
+    let mut app = with_accounts(&["erika@gmx.de"]);
+    app.heard(News::Letters(vec![line(7, Stage::Leaves, "")]));
+    assert!(app.note.is_none());
+    app.heard(News::Letters(vec![line(7, Stage::Failed, "later")]));
+    assert!(app.note.take().is_some());
+    app.heard(News::Letters(vec![line(7, Stage::Failed, "later")]));
+    assert!(app.note.is_none());
+}
+
+#[test]
+fn the_button_of_the_window_closes_it() {
+    let mut app = with_accounts(&["erika@gmx.de"]);
+    let place = window::places(app.frame, app.width as f32).find(|b| b.0 == Button::Close);
+    let r = place.unwrap().1;
+    let (x, y) = (f64::from(r.x + r.w / 2.0), f64::from(r.middle()));
+    app.press(x, y, Mods::default());
+    assert_eq!(app.release(x, y), Action::Close);
 }
 
 #[test]
