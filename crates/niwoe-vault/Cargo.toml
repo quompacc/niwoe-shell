@@ -15,3 +15,7 @@ getrandom = "0.4"
 keepass = { version = "=0.18.14", features = ["save_kdbx4", "totp", "_merge"] }
 niwoe-sys = { path = "../niwoe-sys" }
 zeroize = "1"
+
+# Tests only: made-up histories of two devices (src/merge_tests.rs).
+[dev-dependencies]
+proptest = { version = "1.12", default-features = false, features = ["std"] }

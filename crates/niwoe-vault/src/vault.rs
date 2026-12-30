@@ -148,6 +148,19 @@ impl Vault {
         })
     }
 
+    /// Without a file, for tests of what happens before one is written.
+    #[cfg(test)]
+    pub(crate) fn loose(db: Database) -> Vault {
+        Vault {
+            db,
+            key: DatabaseKey::new(),
+            bare: true,
+            path: PathBuf::new(),
+            kept: PathBuf::new(),
+            seen: Vec::new(),
+        }
+    }
+
     pub fn db(&self) -> &Database {
         &self.db
     }

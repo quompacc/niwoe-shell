@@ -18,6 +18,9 @@ https://claude.ai/artifact/5HmCjc3Mp35EQLc9xNrA8j
    neuere Stand, der andere steht im Verlauf.
 2. Danach muss jeder Stand beider Seiten noch da sein, sonst wird nicht gespeichert
    (`merge.rs`). Das Zusammenführen selbst macht `keepass` (`_merge`, dort unfertig).
+   Was dort fehlt, ergänzt `merge.rs`: Verläufe kommen auch dann zusammen, wenn der
+   heutige Stand gleich ist. Wer etwas nach dem endgültigen Löschen verschiebt oder
+   zurückholt, behält es. Von zwei Papierkörben bleibt der neuere, der andere kommt hinein.
 3. Die neue Datei wird im Speicher zur Probe geöffnet und verglichen.
 4. Der alte Stand kommt verschlüsselt in einen Ordner auf diesem Rechner (20 Stück).
 5. Noch einmal nachsehen, ob jemand geschrieben hat, dann ersetzen.
@@ -25,7 +28,8 @@ https://claude.ai/artifact/5HmCjc3Mp35EQLc9xNrA8j
 **Grenze:** Schreibt ein anderes Gerät genau zwischen dem letzten Nachsehen und dem
 Ersetzen, gewinnt dieser Rechner; der andere Stand ist dann nur auf jenem Gerät. Haben
 beide Seiten denselben Eintrag geändert und er hat Anhänge, kann das Speichern mit
-`Conflict` enden, statt etwas zu verlieren.
+`Conflict` enden, statt etwas zu verlieren. Ebenso, wenn zwei Geräte Ordner gegenseitig
+ineinander verschieben (NIWOE kann Ordner noch nicht verschieben, andere Programme schon).
 
 ## Verschlüsselung
 

@@ -4,18 +4,120 @@
 //! So its result is checked: whatever either side holds must be in it, as
 //! the present state or in the history. If not, it is not used.
 
+use std::time::Duration;
+
 use keepass::db::{EntryId, EntryRef, History};
 use keepass::Database;
+
+use crate::change::bin;
 
 /// `ours` with everything `theirs` has. None when that does not work out;
 /// the caller then leaves the file alone.
 pub fn merged(ours: &Database, theirs: &Database) -> Option<Database> {
     let mut both = ours.clone();
-    both.merge(theirs).ok()?;
+    let (mut other, nudged) = nudged(ours, theirs);
+    keep_brought_back(&mut both, theirs);
+    keep_brought_back(&mut other, ours);
+    both.merge(&other).ok()?;
+    forget_nudged(&mut both, &nudged);
+    one_bin(&mut both, ours, theirs);
     keep_what_was_replaced(&mut both, ours);
     keep_what_was_replaced(&mut both, theirs);
     order_histories(&mut both);
     (holds(&both, ours) && holds(&both, theirs)).then_some(both)
+}
+
+/// Who moves an entry after somebody else deleted it for ever wants to keep
+/// it. keepass only looks at when its fields were changed: so `db`, which
+/// deleted it, forgets that.
+fn keep_brought_back(db: &mut Database, side: &Database) {
+    for entry in side.iter_all_entries() {
+        let id = entry.id().uuid();
+        let deleted = db.deleted_objects.get(&id).copied().flatten();
+        if deleted.is_some_and(|at| entry.times.location_changed > Some(at)) {
+            db.deleted_objects.remove(&id);
+        }
+    }
+}
+
+/// Two devices may each make the first bin. The newer one stays, of the same
+/// second the one with the smaller number: so all agree. The other goes into
+/// it, or what was deleted would be back among the rest.
+fn one_bin(both: &mut Database, ours: &Database, theirs: &Database) {
+    let (Some(a), Some(b)) = (bin(ours), bin(theirs)) else {
+        return;
+    };
+    let (at_a, at_b) = (ours.meta.recyclebin_changed, theirs.meta.recyclebin_changed);
+    let first = at_a > at_b || (at_a == at_b && a.uuid() < b.uuid());
+    let (stays, other) = if first { (a, b) } else { (b, a) };
+    if a == b || both.group(stays).is_none() {
+        return;
+    }
+    both.meta.recyclebin_uuid = Some(stays.uuid());
+    both.meta.recyclebin_changed = at_a.max(at_b);
+    let strangers = ours.group(b).is_none() && theirs.group(a).is_none();
+    if let Some(mut group) = both.group_mut(other).filter(|_| strangers) {
+        if group.move_to(stays).is_ok() {
+            // Later than it was made, for the other device to follow.
+            let when = at_a.max(at_b).map(|t| t + Duration::from_secs(1));
+            group.times.location_changed = when;
+        }
+    }
+}
+
+/// keepass leaves an entry alone when both sides hold the same state from the
+/// same second, even if one knows more of its past: another device had put a
+/// state there. A second taken off theirs makes it join the histories.
+fn nudged(ours: &Database, theirs: &Database) -> (Database, Vec<EntryId>) {
+    let ids: Vec<EntryId> = theirs
+        .iter_all_entries()
+        .filter(|there| {
+            ours.entry(there.id()).is_some_and(|here| {
+                here.times.last_modification.is_some()
+                    && here.times.last_modification == there.times.last_modification
+                    && same_state(&here, there)
+                    && !past(there).all(|p| knows(&here, &p))
+            })
+        })
+        .map(|there| there.id())
+        .collect();
+    let mut theirs = theirs.clone();
+    for id in &ids {
+        if let Some(mut entry) = theirs.entry_mut(*id) {
+            let time = &mut entry.times.last_modification;
+            *time = time.map(|t| t - Duration::from_secs(1));
+        }
+    }
+    (theirs, ids)
+}
+
+/// The present state, which `nudged` put into the history as well, leaves it.
+fn forget_nudged(db: &mut Database, ids: &[EntryId]) {
+    for id in ids {
+        let Some(extra) = db.entry(*id).and_then(|now| {
+            let time = now
+                .times
+                .last_modification
+                .map(|t| t - Duration::from_secs(1));
+            let extra =
+                past(&now).position(|p| p.times.last_modification == time && same_state(&p, &now));
+            extra
+        }) else {
+            continue;
+        };
+        let Some(mut entry) = db.entry_mut(*id) else {
+            continue;
+        };
+        if let Some(history) = entry.history.take() {
+            let mut rest = History::default();
+            for (i, state) in history.get_entries().iter().enumerate().rev() {
+                if i != extra {
+                    rest.add_entry(state.clone());
+                }
+            }
+            entry.history = Some(rest);
+        }
+    }
 }
 
 /// Every history oldest first, as KeePass writes it, each state once.

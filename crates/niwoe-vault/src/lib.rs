@@ -10,6 +10,8 @@ pub mod generate;
 mod header;
 pub mod key_file;
 mod merge;
+#[cfg(test)]
+mod merge_tests;
 pub mod otp;
 pub mod vault;
 

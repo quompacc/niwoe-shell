@@ -79,7 +79,24 @@ impl Vault {
             .and_then(|g| g.previous_parent().map(|p| p.id()));
         let was = was.filter(|was| db.group(*was).is_some() && !in_bin(db, *was));
         let to = was.unwrap_or_else(|| db.root().id());
-        move_to(db, id, to)
+        let back = move_to(db, id, to);
+        if back {
+            // Told of each entry too: another device may have deleted one of
+            // them for ever, and would not see that it is wanted again.
+            let now = Some(Times::now());
+            let ids: Vec<_> = db
+                .iter_all_entries()
+                .map(|e| (e.id(), e.parent().id()))
+                .collect();
+            for (entry, folder) in ids {
+                if lies_in(db, folder, id) {
+                    if let Some(mut entry) = db.entry_mut(entry) {
+                        entry.times.location_changed = now;
+                    }
+                }
+            }
+        }
+        back
     }
 }
 
