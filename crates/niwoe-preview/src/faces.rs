@@ -8,7 +8,7 @@ use niwoe_freetype::{fontconfig, Font};
 use niwoe_tokens::Color;
 use tiny_skia::PixmapMut;
 
-/// The system's face for source code (package `dejavu-fonts-ttf`).
+/// The system's face for source code (package `ttf-dejavu`).
 const FIXED: &str = "DejaVu Sans Mono";
 /// Further faces kept, and characters looked up in all.
 const MORE: usize = 6;

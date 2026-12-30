@@ -232,7 +232,7 @@ impl Effect {
     }
 }
 
-/// Arch's kernels; each keeps one name and one file in `/boot`.
+/// Arch's kernels, by the names of their packages.
 pub fn is_kernel(name: &str) -> bool {
     matches!(
         name,

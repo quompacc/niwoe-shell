@@ -6,8 +6,8 @@ use libc::{calloc, free, size_t, strdup};
 use zeroize::Zeroizing;
 
 /// Minimal Linux-PAM declarations (`security/_pam_types.h`, `pam_appl.h`).
-/// Replaces the `pam-sys` crate, whose bindgen build needs an unversioned
-/// `libclang.so` that Void does not ship.
+/// Replaces the `pam-sys` crate, whose bindgen build needs
+/// libclang.
 mod ffi {
     use std::os::raw::{c_char, c_int, c_void};
 
@@ -258,7 +258,7 @@ mod tests {
     }
 
     /// Compares our constants with the installed Linux-PAM header when it is
-    /// present (pam-devel is a build dependency on Void, Fedora and in CI).
+    /// present (package `pam`, a build dependency).
     #[test]
     fn constants_match_installed_header() {
         let Ok(header) = std::fs::read_to_string("/usr/include/security/_pam_types.h") else {

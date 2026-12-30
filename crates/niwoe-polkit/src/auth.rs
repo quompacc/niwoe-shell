@@ -211,7 +211,7 @@ mod tests {
 
     #[test]
     fn helper_candidates_start_with_void_path() {
-        // Void (and Fedora) install the helper here.
+        // Arch (and Fedora) install the helper here.
         assert_eq!(
             HELPER_PATHS.first().copied(),
             Some("/usr/lib/polkit-1/polkit-agent-helper-1")

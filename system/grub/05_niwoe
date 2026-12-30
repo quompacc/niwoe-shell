@@ -7,11 +7,11 @@
 #   press Esc or F4 (GRUB's own keys for the hidden menu) or to hold Shift;
 # - after a start that never reached the login (boot_success still 0, e.g.
 #   a hang or a reset), and on the very first start: the menu, 10 seconds;
-# - clears boot_success for this start. The greetd service of NIWOE sets it
-#   again once the login screen is up.
+# - clears boot_success for this start. niwoe-boot-success.service sets it
+#   again once the login's service runs.
 # save_env needs a file system GRUB can write (ext4, vfat; not btrfs, LVM,
-# RAID or an encrypted /boot). With /boot on Btrfs the greetd service keeps
-# the mark in EFI/NIWOE/grubenv on the EFI partition instead, and it counts
+# RAID or an encrypted /boot). With /boot on Btrfs that service keeps the
+# mark in EFI/NIWOE/grubenv on the EFI partition instead, and it counts
 # here when it is there. Without one (BIOS) the menu stays hidden.
 set -e
 

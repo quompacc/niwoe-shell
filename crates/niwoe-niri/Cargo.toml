@@ -5,7 +5,7 @@ license.workspace = true
 edition = "2021"
 
 [dependencies]
-# niri's own IPC types, pinned to the niri version in the Void repos.
+# niri's own IPC types, pinned: they may change with each niri release.
 niri-ipc = "=26.4.0"
 niwoe-sys = { path = "../niwoe-sys" }
 serde_json = "1"

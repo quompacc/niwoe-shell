@@ -1,4 +1,4 @@
-//! Privileged system power requests through logind (elogind on Void).
+//! Privileged system power requests through logind.
 //!
 //! A request creates one short-lived worker thread because zbus is async while
 //! the shell event loop is calloop-based. There is no timer or idle polling.
