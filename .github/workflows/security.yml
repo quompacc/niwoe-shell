@@ -1,8 +1,8 @@
 name: Security
 
 # Every day, also when nobody pushes: known holes in the Rust crates of all our
-# programs and in the Void packages NIWOE installs. A red run means something new
-# to look at (tools/cve/reviewed.tsv), and GitHub mails it.
+# programs and in the Arch packages NIWOE installs. A red run means something to look
+# at, or a hole open for more than three days (tools/cve/reviewed.tsv); GitHub mails it.
 # GitHub stops schedules of a public repository after 60 quiet days; niwoe-os
 # (private, not concerned) looks every day whether this one still runs.
 on:
@@ -20,7 +20,7 @@ jobs:
   # Shell, compositor and slicer in one place, so that one mail tells of all.
   crates:
     runs-on: ubuntu-latest
-    container: ghcr.io/void-linux/void-glibc-full@sha256:da376065e7659b4c4a132ed0d256b531976e46827cb329ec575c199133b01272
+    container: docker.io/library/archlinux@sha256:5156130a76cb30d6ac51cf4eddc9973337d5f8cf07eb40cea830850fac016f69
     strategy:
       fail-fast: false
       matrix:
@@ -34,7 +34,7 @@ jobs:
           - repo: stralar
             check: --locked check advisories sources
     steps:
-      - run: xbps-install -Syu xbps && xbps-install -y git cargo cargo-deny
+      - run: pacman -Syu --noconfirm --needed git rust cargo-deny
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: niwoe-shell-leiste
@@ -48,11 +48,11 @@ jobs:
           cd ${{ matrix.repo == 'niwoe-shell' && 'niwoe-shell-leiste' || matrix.repo }}
           cargo deny ${{ matrix.check }}
 
-  void:
+  arch:
     runs-on: ubuntu-latest
-    container: ghcr.io/void-linux/void-glibc-full@sha256:da376065e7659b4c4a132ed0d256b531976e46827cb329ec575c199133b01272
+    container: docker.io/library/archlinux@sha256:5156130a76cb30d6ac51cf4eddc9973337d5f8cf07eb40cea830850fac016f69
     steps:
-      - run: xbps-install -Syu xbps && xbps-install -y git curl python3
+      - run: pacman -Syu --noconfirm --needed git curl python
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - run: cd tools/cve && python3 -B test_void_cve.py
+      - run: cd tools/cve && python3 -B test_arch_cve.py
       - run: tools/cve/check.sh

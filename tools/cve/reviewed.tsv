@@ -1,308 +1,79 @@
-# Looked at once, see void_cve.py. open: we have it, Void has no fix yet.
-# BEHIND-<version>: upstream repaired our branch up to there, Void has not followed.
+# Looked at once, see arch_cve.py. open: we have it, Arch has no fix yet; after
+# three days it has to be decided. wait: decided to wait for Arch, with the reason.
 # unaffected: the affected part is not used in NIWOE, with the reason.
-# CVE	source	verdict	reason
-CVE-2026-136413	AppStream	open	waits for Void
-CVE-2026-136414	AppStream	open	waits for Void
-CVE-2025-11081	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-11082	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-11083	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-11412	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-11413	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-11414	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-1147	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-1148	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-1149	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-11494	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-11495	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-1150	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-1151	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-1152	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-1153	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-1176	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-1178	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-1180	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-1181	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-1182	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-11839	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-11840	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-3198	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-5244	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-5245	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-69644	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-69645	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-69646	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-69647	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-69648	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-69649	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-69650	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-69651	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-69652	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-7545	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-7546	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2025-8225	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2026-15003	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2026-4647	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2026-6846	binutils	open	build tool, only for the graphics driver module; reads no foreign files
-CVE-2024-0684	coreutils	open	waits for Void
-CVE-2026-145798	djvulibre	open	waits for Void
-CVE-2026-145799	djvulibre	open	waits for Void
-CVE-2026-146832	djvulibre	open	waits for Void
-CVE-2026-149829	djvulibre	open	waits for Void
-BEHIND-257.16	elogind	open	waits for Void; Void stays on 252.39
-BEHIND-3.3.2	eudev	open	waits for Void (void-packages pull request 64254); needs a manipulated USB device
-BEHIND-6.1.7	ffmpeg6	open	IMPORTANT: reads media of strangers; waits for Void
-CVE-2026-78322	file-roller	open	waits for Void
-CVE-2026-111123	fluidsynth	open	waits for Void
-CVE-2026-58264	fluidsynth	open	waits for Void
-CVE-2026-61714	fluidsynth	open	waits for Void
-CVE-2026-61720	fluidsynth	open	waits for Void
-CVE-2026-61721	fluidsynth	open	waits for Void
-CVE-2026-61722	fluidsynth	open	waits for Void
-CVE-2026-61723	fluidsynth	open	waits for Void
-CVE-2026-102010	gcc	open	waits for Void; the C++ library, only when a program calls it in the described way
-CVE-2026-114690	gcc	open	waits for Void; the C++ library, only when a program calls it in the described way
-CVE-2026-114691	gcc	open	waits for Void; the C++ library, only when a program calls it in the described way
-CVE-2026-115455	gcc	open	waits for Void; the C++ library, only when a program calls it in the described way
-CVE-2026-115456	gcc	open	waits for Void; the C++ library, only when a program calls it in the described way
-CVE-2026-125709	gcc	open	waits for Void; the C++ library, only when a program calls it in the described way
-CVE-2026-95619	gcc	open	waits for Void; the C++ library, only when a program calls it in the described way
-CVE-2026-5201	gdk-pixbuf	open	IMPORTANT: crafted JPEG, also through thumbnails; no fix in Void yet
-CVE-2026-81893	gdk-pixbuf	open	IMPORTANT: crafted JPEG, also through thumbnails; no fix in Void yet
-CVE-2026-139844	glib	open	waits for Void
-CVE-2026-140063	glib	open	waits for Void; memory use by a peer already signed in on D-Bus, NIWOE offers no bus to the network
-CVE-2026-140124	glib	open	waits for Void
-CVE-2026-86469	glib	open	waits for Void
-CVE-2025-60018	glib-networking	open	waits for Void
-CVE-2025-60019	glib-networking	open	waits for Void
-CVE-2026-10028	glib-networking	open	waits for Void
-CVE-2026-2574	glib-networking	open	waits for Void
-CVE-2025-15281	glibc	open	waits for Void
-CVE-2026-0861	glibc	open	waits for Void
-CVE-2026-0915	glibc	open	waits for Void
-CVE-2026-100290	glibc	open	waits for Void
-CVE-2026-115819	glibc	open	waits for Void
-CVE-2026-121757	glibc	open	waits for Void
-CVE-2026-121758	glibc	open	waits for Void
-CVE-2026-124024	glibc	open	waits for Void
-CVE-2026-126765	glibc	open	waits for Void
-CVE-2026-136270	glibc	unaffected	fixed in Void by a patch since glibc-2.41_2 (30.12.2026)
-CVE-2026-145112	glibc	open	waits for Void
-CVE-2026-146837	glibc	open	waits for Void; needs control over the program's environment, setuid programs are exempt
-CVE-2026-146838	glibc	open	waits for Void
-CVE-2026-148716	glibc	open	waits for Void
-CVE-2026-18374	glibc	open	waits for Void
-CVE-2026-19499	glibc	open	waits for Void
-CVE-2026-19542	glibc	open	waits for Void
-CVE-2026-4046	glibc	open	waits for Void
-CVE-2026-4437	glibc	open	waits for Void
-CVE-2026-4438	glibc	open	waits for Void
-CVE-2026-5435	glibc	open	waits for Void
-CVE-2026-5450	glibc	open	waits for Void
-CVE-2026-5928	glibc	open	waits for Void
-CVE-2026-6238	glibc	open	waits for Void
-CVE-2026-6368	glibc	open	waits for Void
-CVE-2026-6791	glibc	open	waits for Void
-CVE-2026-77117	glibc	open	waits for Void
-CVE-2026-80489	glibc	open	waits for Void
-CVE-2026-84243	glibc	open	waits for Void
-CVE-2026-8674	glibc	open	waits for Void
-CVE-2026-86805	glibc	unaffected	needs fs.protected_hardlinks off; Void has it on
-CVE-2026-89092	glibc	open	waits for Void
-CVE-2026-95818	glibc	open	waits for Void
-CVE-2026-97399	glibc	unaffected	Power8 only
-CVE-2026-50593	graphite	open	IMPORTANT: crafted font with Graphite tables, also inside a document; no fix in Void yet
-CVE-2025-4382	grub	open	waits for Void
-CVE-2025-54770	grub	open	waits for Void
-CVE-2025-54771	grub	open	waits for Void
-CVE-2025-61661	grub	open	waits for Void
-CVE-2025-61662	grub	open	waits for Void
-CVE-2025-61663	grub	open	waits for Void
-CVE-2025-61664	grub	open	waits for Void
-CVE-2026-97876	grub	open	waits for Void
-CVE-2026-72693	kbd	unaffected	openvt -u from init is not set up
-CVE-2026-116258	libimobiledevice	open	waits for Void
-CVE-2026-116259	libimobiledevice	open	waits for Void
-CVE-2026-116260	libimobiledevice	open	waits for Void
-CVE-2026-116261	libimobiledevice	open	waits for Void
-CVE-2026-96889	librsvg	open	waits for Void
-BEHIND-2.54.6	libwebkit2gtk41	open	IMPORTANT: Void has not updated WebKitGTK since January 2026; niwoe-mail is not delivered with it (docs/mail.md)
-BEHIND-2.13.9	libxml2	open	waits for Void
-CVE-2026-94287	libXpm	open	waits for Void
-CVE-2024-26458	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2024-26461	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2026-107364	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2026-107708	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2026-107778	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2026-107884	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2026-111423	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2026-112314	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2026-112315	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2026-112316	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2026-112317	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2026-112318	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2026-112319	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2026-112320	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2026-112321	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2026-112322	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2026-112323	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2026-118380	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2026-11850	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2026-119079	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2026-40355	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2026-40356	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2026-71199	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2026-71200	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
-CVE-2022-44789	mujs	open	waits for Void
-CVE-2026-110715	mujs	open	waits for Void
-CVE-2026-150743	mujs	open	waits for Void; only mpv uses it, for scripts the user installs, not for media
-CVE-2026-88362	mujs	open	waits for Void
-CVE-2025-69720	ncurses	open	waits for Void
-CVE-2026-161179	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161184	openssh	open	waits for Void (10.7); sshd is off in NIWOE
-CVE-2026-161191	openssh	open	waits for Void (10.7); sshd is off in NIWOE
-CVE-2026-161192	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161193	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161195	openssh	open	waits for Void (10.7); sshd is off in NIWOE
-CVE-2026-161197	openssh	open	waits for Void (10.7); sshd is off in NIWOE
-CVE-2026-161199	openssh	open	waits for Void (10.7); sshd is off in NIWOE
-CVE-2026-161200	openssh	open	waits for Void (10.7); sshd is off in NIWOE
-CVE-2026-161202	openssh	open	waits for Void (10.7); sshd is off in NIWOE
-CVE-2026-161204	openssh	open	waits for Void (10.7); sshd is off in NIWOE
-CVE-2026-161206	openssh	open	waits for Void (10.7); sshd is off in NIWOE
-CVE-2026-161208	openssh	open	waits for Void (10.7); sshd is off in NIWOE
-CVE-2026-161210	openssh	open	waits for Void (10.7); sshd is off in NIWOE
-CVE-2026-161212	openssh	open	waits for Void (10.7); sshd is off in NIWOE
-CVE-2026-161213	openssh	open	waits for Void (10.7); sshd is off in NIWOE
-CVE-2026-161214	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161215	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161217	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161218	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161229	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161230	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161231	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161234	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161235	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161236	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161238	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161239	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161240	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161242	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161243	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161244	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161245	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161246	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161247	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161248	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161249	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161250	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161251	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161252	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161253	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161255	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161256	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161257	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161258	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161260	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161261	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
-CVE-2026-161263	openssh	open	waits for Void (10.7); sshd is off in NIWOE
-CVE-2026-161266	openssh	open	waits for Void (10.7); sshd is off in NIWOE
-CVE-2026-161271	openssh	open	waits for Void (10.7); sshd is off in NIWOE
-CVE-2024-10041	pam	open	waits for Void
-CVE-2024-10963	pam	unaffected	access.conf has no rules, so no host names either
-CVE-2025-6020	pam	unaffected	pam_namespace is not used
-CVE-2026-147322	pango	open	IMPORTANT: text with crafted markup in GTK programs; the shell does not use Pango; no fix in Void yet
-CVE-2026-147323	pango	open	IMPORTANT: text with crafted markup in GTK programs; the shell does not use Pango; no fix in Void yet
-CVE-2026-139841	perl	open	waits for Void; File::Path, NIWOE runs no Perl as root on folders others can write to
-CVE-2026-139842	perl	open	waits for Void; File::Path, NIWOE runs no Perl as root on folders others can write to
-CVE-2026-139843	perl	open	waits for Void; File::Path, NIWOE runs no Perl as root on folders others can write to
-CVE-2026-139845	perl	open	waits for Void; File::Path, NIWOE runs no Perl as root on folders others can write to
-CVE-2026-147836	perl	open	waits for Void; no description published yet (29.12.2026), look again
-CVE-2026-147837	perl	open	waits for Void; no description published yet (29.12.2026), look again
-CVE-2026-148636	perl	open	waits for Void; slow on crafted CPAN metadata, NIWOE installs nothing from CPAN
-CVE-2026-151128	perl	open	waits for Void; Module::Load with foreign names, nothing in NIWOE does that
-CVE-2026-151129	perl	open	waits for Void; Module::Load with foreign names, nothing in NIWOE does that
-CVE-2026-40558	perl	open	waits for Void; Net::FTP, NIWOE opens FTP through gvfs, not Perl
-CVE-2026-82560	perl	open	waits for Void; pod2text on a crafted document, NIWOE never calls it
-CVE-2026-85498	polkit	open	crash of the helper of one's own login
-CVE-2026-103995	python3	open	waits for Void
-CVE-2026-115559	python3	open	waits for Void
-CVE-2026-115791	python3	open	waits for Void
-CVE-2026-116566	python3	open	waits for Void
-CVE-2026-124249	python3	open	waits for Void
-CVE-2026-16052	python3	open	waits for Void
-CVE-2024-39936	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
-CVE-2025-5455	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
-CVE-2026-101201	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
-CVE-2026-103645	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
-CVE-2026-105923	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
-CVE-2026-105924	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
-CVE-2026-105925	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
-CVE-2026-107157	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
-CVE-2026-107472	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
-CVE-2026-107479	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
-CVE-2026-116337	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
-CVE-2026-131915	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
-CVE-2026-15037	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
-CVE-2026-16762	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
-CVE-2026-19248	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
-CVE-2026-78253	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
-CVE-2026-82292	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
-CVE-2026-9499	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
-CVE-2026-97845	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
-CVE-2025-0620	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2025-10230	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2025-9640	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-109411	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-110538	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-120375	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-120378	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-120972	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-125627	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-125628	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-125632	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-125635	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-125636	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-126983	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-135111	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-135112	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-135113	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-135115	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-142144	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-142145	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-142146	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-142147	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-142149	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-151236	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-154252	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-154253	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-154254	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-15779	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-1933	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-2340	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-3012	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-3238	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-4408	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-4480	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-58216	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-58218	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-58221	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-58222	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-58224	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-6949	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-13595	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
-CVE-2026-27456	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
-CVE-2026-3184	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
-CVE-2026-53612	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
-CVE-2026-53613	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
-CVE-2026-53614	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
-CVE-2026-53615	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
-CVE-2026-76642	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
-CVE-2026-78408	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
-CVE-2026-78409	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
-CVE-2026-78410	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
-CVE-2023-40889	zbar	open	waits for Void
-CVE-2023-40890	zbar	open	waits for Void
-CVE-2026-121942	zbar	open	waits for Void
-CVE-2026-88371	zbar	open	waits for Void
-CVE-2026-95516	zbar	open	waits for Void
+# BEHIND-<version>: upstream repaired our branch up to there, Arch has not followed.
+# CVE	source	verdict	since	reason
+CVE-2018-20184	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
+CVE-2018-20185	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
+CVE-2018-20189	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
+CVE-2019-11005	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
+CVE-2019-11006	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
+CVE-2019-11007	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
+CVE-2019-11008	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
+CVE-2019-11009	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
+CVE-2019-11010	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
+CVE-2019-11473	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
+CVE-2019-11474	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
+CVE-2019-11505	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
+CVE-2019-11506	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
+CVE-2019-12921	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
+CVE-2019-19950	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
+CVE-2019-19951	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
+CVE-2019-7397	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
+CVE-2025-69720	ncurses	unaffected	2026-12-30	6.6 is newer than the repair of 13 December 2025; Debian adds a date to its version
+CVE-2026-161179	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161184	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161191	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161192	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161193	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161195	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161197	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161199	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161200	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161202	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161204	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161206	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161208	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161210	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161212	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161213	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161214	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161215	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161217	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161218	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161229	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161230	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161231	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161234	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161235	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161236	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161238	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161239	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161240	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161242	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161243	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161244	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161245	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161246	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161247	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161248	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161249	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161250	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161251	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161252	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161253	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161255	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161256	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161257	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161258	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161260	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161261	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161263	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161266	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161271	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-103995	python	wait	2026-12-08	Arch still has 3.14.10; wrong reading of HTTP and cookies, no foreign code, nothing in NIWOE listens with Python
+CVE-2026-115559	python	wait	2026-12-08	Arch still has 3.14.10; wrong reading of HTTP and cookies, no foreign code, nothing in NIWOE listens with Python
+CVE-2026-115791	python	wait	2026-12-08	Arch still has 3.14.10; wrong reading of HTTP and cookies, no foreign code, nothing in NIWOE listens with Python
+CVE-2026-116566	python	wait	2026-12-08	Arch still has 3.14.10; wrong reading of HTTP and cookies, no foreign code, nothing in NIWOE listens with Python
+CVE-2026-124249	python	wait	2026-12-08	Arch still has 3.14.10; wrong reading of HTTP and cookies, no foreign code, nothing in NIWOE listens with Python
+CVE-2026-16052	python	wait	2026-12-08	Arch still has 3.14.10; wrong reading of HTTP and cookies, no foreign code, nothing in NIWOE listens with Python
