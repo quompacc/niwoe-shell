@@ -23,7 +23,10 @@ Bildschirm (`docs/passwoerter.md`), in der VM geprüft. Hauptpasswort
 setzen, ebenfalls in der VM geprüft. Danach nach Wunsch des Nutzers: YubiKey.
 Eigene Sicherheitsprüfung erledigt, Funde behoben. Die ISO dazu liegt nur lokal (`niwoe-os/out`).
 
-0.30.2, noch nicht veröffentlicht (30.12.2026): Im Store führen Zurück und Vor (auch die
+Nach 0.30.2, noch nicht veröffentlicht: Im Medienspieler sind Untertitel anfangs aus und haben einen eigenen
+Knopf ([medienspieler.md](medienspieler.md)).
+
+0.30.2 (veröffentlicht am 30.12.2026): Im Store führen Zurück und Vor (auch die
 Seitentasten der Maus) durch das Gezeigte, und die Schritte oben sind anklickbar; „Zurück“ gab es bisher
 nur als Aktion ohne Knopf. Der Kompositor trennt ein Programm nicht mehr, das kurz
 nicht liest: Nur 4096 Bytes durften warten, eine schnelle Maus füllte das in einer Sekunde, und die Shell startete neu

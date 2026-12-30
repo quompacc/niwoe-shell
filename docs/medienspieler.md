@@ -24,8 +24,13 @@ mit **mpv**; VLC-Oberflächen hängen an X11.
   Doppelklick und `F` schalten den ganzen Bildschirm, `Q` und Super + Q
   schließen, das Mausrad regelt die Lautstärke. Sonst gelten mpvs Tasten.
 - Leiste: Zurück/Weiter (bei mehreren Dateien), Wiedergabe, Zeit mit Kapiteln,
-  Lautstärke, Tonspur/Untertitel/Tempo, ganzer Bildschirm. Untertitel rücken
-  über die Leiste.
+  Lautstärke, Untertitel, Tonspur/Untertitel/Tempo, ganzer Bildschirm. Untertitel
+  rücken über die Leiste.
+- Untertitel sind anfangs immer aus (Wunsch des Nutzers, 30.12.2026), auch wenn welche
+  daneben liegen oder im Film stecken. Der Knopf (und `V`) schaltet sie ein und aus und
+  ist nur da, wenn es welche gibt; er nimmt zuerst die Sprache des Systems, das Menü
+  wählt genau. Eingeschaltet bleiben sie es für die nächste Datei, und ein
+  angefangener Film merkt es sich.
 - Dateien daneben bilden die Liste. Ein Film bleibt am Ende stehen, Musik
   spielt weiter. Filme gehen beim nächsten Öffnen dort weiter, wo sie aufhörten.
 - Medientasten und Shell sehen den Spieler über `mpv-mpris`.

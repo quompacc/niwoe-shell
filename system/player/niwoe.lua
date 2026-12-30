@@ -19,6 +19,7 @@ local o = {
     t_subtitles = "SUBTITLES",
     t_speed = "SPEED",
     t_off = "Off",
+    language = "en",
     t_track = "Track",
     t_empty = "",
     t_error = "",
@@ -196,6 +197,10 @@ local signs = {
     quiet = { SPEAKER, arc(12, 12, 4.5, -0.8, 0.8) },
     loud = { SPEAKER, arc(12, 12, 4.5, -0.8, 0.8), arc(12, 12, 8.5, -0.8, 0.8) },
     tracks = {
+        stroke(4, 6, 20, 6), stroke(4, 12, 20, 12), stroke(4, 18, 20, 18),
+        box(13.5, 3.5, 17, 8.5), box(6.5, 9.5, 10, 14.5), box(11.5, 15.5, 15, 20.5),
+    },
+    subtitles = {
         stroke(3, 5, 21, 5), stroke(21, 5, 21, 19), stroke(21, 19, 3, 19), stroke(3, 19, 3, 5),
         stroke(6.5, 12, 11, 12), stroke(13, 12, 17.5, 12), stroke(6.5, 15.5, 14, 15.5),
     },
@@ -256,6 +261,58 @@ local function track_label(t)
     return table.concat(parts, " · ")
 end
 
+-- Subtitles are off until somebody wants them, and then stay for the files
+-- that follow. The menu tells which there are, the button only on or off.
+local CODES = { de = { de = true, deu = true, ger = true }, en = { en = true, eng = true } }
+
+local function subtitles()
+    local all, on = {}, nil
+    for _, t in ipairs(p["track-list"] or {}) do
+        if t.type == "sub" then
+            all[#all + 1] = t
+            if t.selected then on = t end
+        end
+    end
+    return all, on
+end
+
+-- The user's language first, whole ones before those for foreign passages
+-- only, then the file that lies beside the film.
+local function best_subtitles(all)
+    local own, best, most = CODES[o.language] or {}, nil, -1
+    for _, t in ipairs(all) do
+        local lang = (t.lang or ""):lower():match("^%a+")
+        local worth = (own[lang] and 8 or 0) + (t.forced and 0 or 4) + (t.external and 2 or 0)
+            + (t.default and 1 or 0)
+        if worth > most then best, most = t, worth end
+    end
+    return best
+end
+
+local function show_subtitles(id)
+    state.subtitles = id ~= nil
+    if id then
+        state.chosen = id
+        mp.set_property_bool("sub-visibility", true)
+        mp.set_property_number("sid", id)
+    else
+        mp.set_property("sid", "no")
+    end
+end
+
+local function toggle_subtitles()
+    local all, on = subtitles()
+    if #all == 0 then return end
+    if on and mp.get_property_bool("sub-visibility", true) then
+        state.chosen = on.id
+        return show_subtitles(nil)
+    end
+    for _, t in ipairs(all) do
+        if t.id == state.chosen then return show_subtitles(t.id) end
+    end
+    show_subtitles(best_subtitles(all).id)
+end
+
 local function menu_rows()
     local rows = {}
     for _, kind in ipairs({ { "audio", "aid", o.t_audio }, { "sub", "sid", o.t_subtitles } }) do
@@ -269,11 +326,14 @@ local function menu_rows()
             for _, t in ipairs(tracks) do any = any or t.selected end
             if kind[1] == "sub" then
                 rows[#rows + 1] = { label = o.t_off, on = not any,
-                    act = function() mp.set_property("sid", "no") end }
+                    act = function() show_subtitles(nil) end }
             end
             for _, t in ipairs(tracks) do
                 rows[#rows + 1] = { label = track_label(t), on = t.selected == true,
-                    act = function() mp.set_property_number(kind[2], t.id) end }
+                    act = function()
+                        if t.type == "sub" then return show_subtitles(t.id) end
+                        mp.set_property_number(kind[2], t.id)
+                    end }
             end
         end
     end
@@ -309,10 +369,12 @@ local function lit(c, z, radius)
     end
 end
 
-local function button(c, id, sign, x, y, act, size)
+local function button(c, id, sign, x, y, act, size, on)
     local z = zone(id, x, y, o.button, o.button, act)
     lit(c, z)
-    c:shape(signs[sign], x + o.button / 2, y + o.button / 2, size or o.icon, o.text)
+    c:shape(signs[sign], x + o.button / 2, y + o.button / 2, size or o.icon, on and o.accent or o.text)
+    -- Not by the colour alone.
+    if on then c:rect(x + o.button / 2 - 6, y + o.button - 5, 12, 2, 1, o.accent) end
 end
 
 local function share(z, x)
@@ -411,6 +473,11 @@ local function draw_bar(c)
         state.menu = not state.menu
         state.scroll = 0
     end)
+    local all, on = subtitles()
+    if #all > 0 then
+        right = right - o.button
+        button(c, "subtitles", "subtitles", right, y, toggle_subtitles, nil, on ~= nil)
+    end
     local volume = p.volume or 0
     if w >= 520 then
         right = right - 72
@@ -725,7 +792,11 @@ mp.register_event("seek", function()
     if not state.drag then wake() end
 end)
 
+-- mpv's key for it does what the button does.
+mp.add_key_binding("v", "niwoe-subtitles", toggle_subtitles)
+
 mp.register_event("start-file", function()
+    state.chosen = nil
     state.failed, state.menu = false, false
 end)
 
@@ -739,6 +810,13 @@ end)
 mp.register_event("file-loaded", function()
     -- Ask now: the observer may still tell of the file before.
     p["track-list"] = mp.get_property_native("track-list")
+    -- On for the film before: on for this one, whatever its number is there.
+    local all, on = subtitles()
+    if on then
+        state.subtitles, state.chosen = true, on.id
+    elseif state.subtitles and #all > 0 then
+        show_subtitles(best_subtitles(all).id)
+    end
     local moving = film()
     -- An album plays on; a film does not start the next one by itself, and
     -- goes on later where it was left.

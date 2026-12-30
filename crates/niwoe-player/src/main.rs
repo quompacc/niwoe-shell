@@ -96,7 +96,9 @@ fn arguments(style: &Style, font: &str, controls: &str, window: Buttons) -> Vec<
         // The files beside it: the next episode, the rest of the album.
         "--autocreate-playlist=same",
         "--keep-open=always",
+        // Those beside the film are there, but shown only when wanted.
         "--sub-auto=fuzzy",
+        "--sid=no",
         "--save-position-on-quit=yes",
         "--watch-later-options=start,aid,sid",
     ]
@@ -169,7 +171,10 @@ fn arguments(style: &Style, font: &str, controls: &str, window: Buttons) -> Vec<
         .chain(texts.map(|(name, text)| (name, text.to_string())))
         .chain(numbers.map(|(name, n)| (name, n.to_string())))
         .chain(can)
-        .chain([("font", font.to_string())]);
+        .chain([
+            ("font", font.to_string()),
+            ("language", niwoe_i18n::current().code().into()),
+        ]);
     // One option each: "append" does not split at commas.
     all.extend(options.map(|(name, value)| format!("--script-opts-append=niwoe-{name}={value}")));
     all
