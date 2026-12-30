@@ -27,6 +27,12 @@ pub fn merged(ours: &Database, theirs: &Database) -> Option<Database> {
     (holds(&both, ours) && holds(&both, theirs)).then_some(both)
 }
 
+/// The same, and what keepass has not finished (it may panic) is None too.
+pub fn brought_together(ours: &Database, theirs: &Database) -> Option<Database> {
+    let merge = std::panic::AssertUnwindSafe(|| merged(ours, theirs));
+    std::panic::catch_unwind(merge).ok().flatten()
+}
+
 /// Who moves an entry after somebody else deleted it for ever wants to keep
 /// it. keepass only looks at when its fields were changed: so `db`, which
 /// deleted it, forgets that.

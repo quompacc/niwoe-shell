@@ -111,12 +111,14 @@ impl Unlock<'_> {
 #[derive(Clone)]
 pub struct Vault {
     db: Database,
-    key: DatabaseKey,
+    pub(crate) key: DatabaseKey,
     /// `key` has no password.
     bare: bool,
+    /// `key` asks a YubiKey every time.
+    stick: bool,
     path: PathBuf,
     /// Where old versions go.
-    kept: PathBuf,
+    pub(crate) kept: PathBuf,
     /// The file as last read or written (encrypted).
     seen: Vec<u8>,
 }
@@ -132,6 +134,7 @@ impl Vault {
             db,
             key,
             bare: unlock.is_bare(),
+            stick: unlock.stick.is_some(),
             path: path.to_owned(),
             kept: kept.to_owned(),
             seen,
@@ -154,6 +157,7 @@ impl Vault {
             db,
             key,
             bare: unlock.is_bare(),
+            stick: unlock.stick.is_some(),
             path: path.to_owned(),
             kept: kept.to_owned(),
             seen,
@@ -167,6 +171,7 @@ impl Vault {
             db,
             key: DatabaseKey::new(),
             bare: true,
+            stick: false,
             path: PathBuf::new(),
             kept: PathBuf::new(),
             seen: Vec::new(),
@@ -205,6 +210,11 @@ impl Vault {
         self.db.config.public_custom_data = public;
     }
 
+    /// Whether a YubiKey must answer, and perhaps be touched, at every saving.
+    pub fn asks_stick(&self) -> bool {
+        self.stick
+    }
+
     pub fn path(&self) -> &Path {
         &self.path
     }
@@ -235,7 +245,10 @@ impl Vault {
         self.db.meta.master_key_changed = Some(Times::now());
         let written = self.write(key.clone());
         match written {
-            Ok(_) => (self.key, self.bare) = (key, new.is_bare()),
+            Ok(_) => {
+                (self.key, self.bare) = (key, new.is_bare());
+                self.stick = new.stick.is_some();
+            }
             Err(_) => self.db.meta.master_key_changed = before,
         }
         written
@@ -259,11 +272,7 @@ impl Vault {
                     Error::WrongKey => Error::KeyChanged,
                     _ => Error::Conflict,
                 })?;
-                // Unfinished in keepass: a panic there is a conflict too.
-                db = catch_unwind(AssertUnwindSafe(|| merge::merged(&db, &theirs)))
-                    .ok()
-                    .flatten()
-                    .ok_or(Error::Conflict)?;
+                db = merge::brought_together(&db, &theirs).ok_or(Error::Conflict)?;
                 seen = there;
                 taken = true;
             }
@@ -336,7 +345,7 @@ pub(crate) fn writable(config: &DatabaseConfig) -> bool {
     matches!(config.version, DatabaseVersion::KDB4(_))
 }
 
-fn read(path: &Path) -> Result<Vec<u8>, Error> {
+pub(crate) fn read(path: &Path) -> Result<Vec<u8>, Error> {
     let mut bytes = Vec::new();
     File::open(path)?
         .take(LARGEST + 1)
@@ -349,7 +358,7 @@ fn read(path: &Path) -> Result<Vec<u8>, Error> {
 
 /// A broken file may make the parser panic (keepass, issue 395): that is
 /// a damaged file too, not the end of the program.
-fn parse(bytes: &[u8], key: &DatabaseKey) -> Result<Database, Error> {
+pub(crate) fn parse(bytes: &[u8], key: &DatabaseKey) -> Result<Database, Error> {
     header::check(bytes)?;
     let opened = catch_unwind(AssertUnwindSafe(|| Database::parse(bytes, key.clone())));
     match opened {
@@ -361,7 +370,7 @@ fn parse(bytes: &[u8], key: &DatabaseKey) -> Result<Database, Error> {
 
 /// The bytes of the file, and what they hold: opened once to see that
 /// everything is in them.
-fn sealed(db: &Database, key: &DatabaseKey) -> Result<(Vec<u8>, Database), Error> {
+pub(crate) fn sealed(db: &Database, key: &DatabaseKey) -> Result<(Vec<u8>, Database), Error> {
     let mut bytes = Vec::new();
     let not = |e| match e {
         Error::Stick(e) => Error::Stick(e),

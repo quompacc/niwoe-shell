@@ -79,8 +79,10 @@ const IDLE: Duration = Duration::from_secs(5 * 60);
 
 /// Answers of the threads.
 pub enum Got {
-    Opened(Result<Box<Vault>, niwoe_vault::Error>),
-    Saved(Result<Saved, niwoe_vault::Error>),
+    /// And what came of changes that waited at home.
+    Opened(Result<(Box<Vault>, Result<bool, niwoe_vault::Error>), niwoe_vault::Error>),
+    /// If not, whether what was typed waits at home.
+    Saved(Result<Saved, (niwoe_vault::Error, bool)>),
     Pasted(Zeroizing<String>),
     /// The user chose a file, or none.
     Database(Option<PathBuf>),
@@ -219,10 +221,14 @@ impl Ui {
                     return;
                 }
                 match opened {
-                    Ok(vault) => {
+                    Ok((vault, waited)) => {
                         self.app.settings.save();
+                        let said = work::waited(&waited, &vault);
                         self.app.open(*vault);
                         self.alive();
+                        if let Some(said) = said {
+                            self.tell(said);
+                        }
                     }
                     Err(e) => self.app.failed(&e),
                 }
@@ -279,7 +285,7 @@ impl Ui {
         // Nobody may be there to ask: what was typed is kept, and what was
         // before is in the history.
         if let Some(job) = self.app.unsaved() {
-            self.save(job);
+            self.save(job, true);
         }
         if self.app.lock() {
             self.scratch.forget();
@@ -319,12 +325,12 @@ impl Ui {
             Action::Close if self.closing => self.running = false,
             Action::Close => {
                 if let Some(job) = self.app.unsaved() {
-                    self.save(job);
+                    self.save(job, true);
                 }
                 self.closing = self.saving;
                 self.running = self.saving;
             }
-            Action::Save(job) => self.save(job),
+            Action::Save(job) => self.save(job, false),
             Action::Tell(what) => self.tell(what),
             Action::Move => self.window.grab(&self.wl, self.app.frame, serial),
             Action::Frame(button) => self.window.ask(self.app.frame, button),
