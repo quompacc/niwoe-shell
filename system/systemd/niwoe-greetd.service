@@ -1,5 +1,5 @@
-# The login (greetd) on VT 1, under systemd.
-# on Void. An own unit, so greetd's stays as its package brings it.
+# The login (greetd) on VT 1, under systemd. An own unit, so greetd's stays
+# as its package brings it.
 [Unit]
 Description=NIWOE login
 After=systemd-user-sessions.service plymouth-quit-wait.service systemd-logind.service
