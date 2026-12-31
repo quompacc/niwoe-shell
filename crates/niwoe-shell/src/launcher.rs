@@ -1,3 +1,4 @@
+use niwoe_client::launch;
 use niwoe_i18n::t;
 use std::{env, path::Path, process::Command};
 
@@ -52,12 +53,16 @@ pub(crate) fn app_command(program: &str, args: &[String], terminal: bool) -> Opt
             warn!("cannot launch {program:?} in a terminal: no terminal emulator found");
             return None;
         };
-        let mark = niwoe_client::launch::terminal_mark(&terminal_program);
+        let before = launch::terminal_args(&terminal_program);
         let mut cmd = Command::new(terminal_program);
-        cmd.arg(mark).arg(program);
+        cmd.args(before).arg(program);
         cmd
     } else {
-        Command::new(program)
+        let mut cmd = Command::new(program);
+        if args.is_empty() && launch::is_ours(program) {
+            cmd.arg(launch::NEW_WINDOW);
+        }
+        cmd
     };
     cmd.args(args)
         .env("XDG_SESSION_TYPE", "wayland")
@@ -80,7 +85,7 @@ pub(crate) fn terminal_program() -> Option<String> {
     )
 }
 
-pub(crate) use niwoe_client::launch::TERMINAL;
+pub(crate) use launch::TERMINAL;
 
 /// What a pinned program starts. NIWOE's own pin for the terminal named
 /// kitty until 0.34; one the user set has kitty's icon.
@@ -108,7 +113,20 @@ fn pick_terminal(chosen: Option<String>, installed: impl Fn(&str) -> bool) -> Op
 
 #[cfg(test)]
 mod terminal_tests {
-    use super::pick_terminal;
+    use super::{app_command, pick_terminal};
+
+    #[test]
+    fn our_terminal_always_opens_a_window() {
+        let args = |program: &str, args: &[&str]| {
+            let args: Vec<String> = args.iter().map(|a| a.to_string()).collect();
+            let command = app_command(program, &args, false).unwrap();
+            let args = command.get_args().map(|a| a.to_string_lossy().into_owned());
+            args.collect::<Vec<_>>()
+        };
+        assert_eq!(args("ptyxis", &[]), ["--new-window"]);
+        assert_eq!(args("ptyxis", &["--preferences"]), ["--preferences"]);
+        assert!(args("firefox", &[]).is_empty());
+    }
 
     #[test]
     fn terminal_is_the_users_choice_or_ours_and_nothing_else() {

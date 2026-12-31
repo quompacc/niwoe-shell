@@ -236,6 +236,9 @@ Wahl des Benutzers.
 - Schrift DejaVu Sans Mono 11 (GNOMEs `monospace-font-name`, gilt auch im Texteditor), Symbole aus
   `Symbols Nerd Font Mono`. Inter ist proportional und taugt nicht fürs Terminal.
 
+GNOMEs Texteditor bekommt dieselbe Fläche, Schrift und Auswahl als Schema für jede Farbwelt (`theme_export/editor.rs`); die
+Farben der Wörter bleiben die von GNOME. Wer dort ein anderes Schema wählt, behält es.
+
 ## Leiste
 
 - Keine durchgehende Leiste, sondern drei schwebende Inseln mit Abstand zum

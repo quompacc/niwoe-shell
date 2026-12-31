@@ -1661,3 +1661,4 @@ Weather in the panel	Wetter in der Leiste
 Asks Open-Meteo.com, which sees the place and your internet address.	Fragt Open-Meteo.com. Der Dienst sieht den Ort und deine Internetadresse.
 City or village	Stadt oder Dorf
 Place: {typed}|	Ort: {typed}|
+Place##weather	Ort

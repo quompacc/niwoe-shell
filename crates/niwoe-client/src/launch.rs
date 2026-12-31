@@ -60,7 +60,7 @@ pub fn commands(
             true => {
                 let terminal = terminal();
                 let mut command = Command::new(&terminal);
-                command.arg(terminal_mark(&terminal)).arg(program);
+                command.args(terminal_args(&terminal)).arg(program);
                 command
             }
             false => Command::new(program),
@@ -118,15 +118,20 @@ pub fn terminal() -> String {
         .unwrap_or_else(|| TERMINAL.into())
 }
 
-/// What a terminal wants before the command to run in it.
-pub fn terminal_mark(terminal: &str) -> &'static str {
-    match Path::new(terminal)
-        .file_name()
-        .and_then(|name| name.to_str())
-    {
-        Some(TERMINAL) => "--",
-        _ => "-e",
+/// What `terminal` wants before the command to run in it.
+pub fn terminal_args(terminal: &str) -> &'static [&'static str] {
+    match is_ours(terminal) {
+        true => &[NEW_WINDOW, "--"],
+        false => &["-e"],
     }
+}
+
+/// Without it a running Ptyxis only comes to the front.
+pub const NEW_WINDOW: &str = "--new-window";
+
+/// Whether `program` is NIWOE's terminal.
+pub fn is_ours(program: &str) -> bool {
+    Path::new(program).file_name() == Some(TERMINAL.as_ref())
 }
 
 #[cfg(test)]
@@ -135,8 +140,8 @@ mod tests {
 
     #[test]
     fn a_command_reaches_the_terminal_in_its_own_way() {
-        assert_eq!(terminal_mark("/usr/bin/ptyxis"), "--");
-        assert_eq!(terminal_mark("alacritty"), "-e");
+        assert_eq!(terminal_args("/usr/bin/ptyxis"), [NEW_WINDOW, "--"]);
+        assert_eq!(terminal_args("alacritty"), ["-e"]);
     }
 
     #[test]

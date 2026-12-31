@@ -20,11 +20,13 @@
 //! - KDE programs: `kdeglobals` in `~/.config/niwoe/toolkit`, which the
 //!   session puts first in `XDG_CONFIG_DIRS`.
 //! - Ptyxis: a palette with both sides, named in its profile (`terminal.rs`).
+//! - GNOME's text editor: a scheme for each look (`editor.rs`).
 //!
 //! Written at start, on a mode switch and when the cursor changes. GTK and
 //! libadwaita programs follow at once (GIO watches the keyfile, see
 //! `gtk.rs`); Qt programs on their next start.
 
+mod editor;
 mod gsettings;
 mod gtk;
 mod kde;
@@ -58,24 +60,30 @@ impl Modes {
     /// `active`, which is `look`, and its counterpart; that falls back to
     /// `active` when it cannot be loaded.
     fn around(active: &ThemeConfig, look: Look) -> Self {
-        // The other side gets the same contrast and text size.
-        let mut themes = ThemeManager::new().for_access(Access {
-            high_contrast: niwoe_tokens::Palette::from(&active.colors).is_high_contrast(),
-            text_percent: active.fonts.text_percent,
-        });
-        let name = look.other_side().name();
-        let other = match themes.set_theme(&name) {
-            Ok(()) => themes.current().config.clone(),
-            Err(e) => {
-                tracing::warn!("theme_export: theme {name} not loaded: {e}");
-                active.clone()
-            }
-        };
+        let other = like(active)(look.other_side()).unwrap_or_else(|| active.clone());
         let (dark, light) = match look.light {
             true => (other, active.clone()),
             false => (active.clone(), other),
         };
         Self { dark, light }
+    }
+}
+
+/// Any look with the contrast and text size of `active`.
+fn like(active: &ThemeConfig) -> impl FnMut(Look) -> Option<ThemeConfig> {
+    let mut themes = ThemeManager::new().for_access(Access {
+        high_contrast: niwoe_tokens::Palette::from(&active.colors).is_high_contrast(),
+        text_percent: active.fonts.text_percent,
+    });
+    move |look| {
+        let name = look.name();
+        match themes.set_theme(&name) {
+            Ok(()) => Some(themes.current().config.clone()),
+            Err(e) => {
+                tracing::warn!("theme_export: theme {name} not loaded: {e}");
+                None
+            }
+        }
     }
 }
 
@@ -92,6 +100,7 @@ pub(crate) fn export_theme(theme: &ThemeConfig, look: Look, cursor: Cursor) {
     let gtk = if look.light { names.light } else { names.dark };
     gsettings::write(&config, theme, gtk, cursor);
     terminal::write(&config, &data, &modes);
+    editor::write(&config, &data, look, like(theme));
     qt::write(&config, theme);
     kde::write(&toolkit_dir(&config), theme);
     tracing::info!(

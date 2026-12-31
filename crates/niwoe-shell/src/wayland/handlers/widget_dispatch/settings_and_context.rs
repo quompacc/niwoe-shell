@@ -67,15 +67,7 @@ impl NiwoeShell {
     ) {
         match action {
             DesktopContextMenuAction::Terminal => {
-                match crate::launcher::terminal_program() {
-                    Some(terminal) => {
-                        crate::spawn::detached_logged(
-                            std::process::Command::new(&terminal),
-                            &terminal,
-                        );
-                    }
-                    None => self.shell_notice(qh, crate::launcher::terminal_missing()),
-                }
+                self.launch_default_app(qh, None);
             }
             DesktopContextMenuAction::Launcher => {
                 if !self.launcher.state.open {

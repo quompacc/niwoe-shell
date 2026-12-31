@@ -137,7 +137,7 @@ fn weather_rows(ctx: &SettingsContentContext<'_>) -> Vec<FormRow> {
             None => t!("None chosen"),
         };
         let button = clock_button("clock-edit-place", t!("Change"));
-        rows.push(FormRow::new(t!("Place"), name.to_owned(), button));
+        rows.push(FormRow::new(t!("Place##weather"), name.to_owned(), button));
     }
     rows
 }
