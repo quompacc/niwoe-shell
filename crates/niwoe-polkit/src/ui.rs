@@ -37,6 +37,8 @@ pub struct View<'a> {
     pub message: &'a [String],
     pub password_len: usize,
     pub status: Status,
+    /// A YubiKey waits to be touched.
+    pub touch: bool,
     /// The compositor blurs what lies behind the glass.
     pub blurred: bool,
 }
@@ -178,6 +180,7 @@ pub fn render(pixels: &mut [u8], width: u32, height: u32, theme: &ThemeConfig, v
     let name_top = ay + (avatar - lines) / 2.0;
     text(out, view.title, d.title_size, name_x, name_top, p.text);
     let (line, tone) = match view.status {
+        Status::Idle | Status::Checking if view.touch => (t!("Touch the YubiKey now"), Tone::Dim),
         Status::Idle => (view.subline, Tone::Dim),
         Status::Checking => (t!("Checking …"), Tone::Dim),
         Status::Failed => (t!("Wrong password"), Tone::Error),

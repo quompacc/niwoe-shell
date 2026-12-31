@@ -10,6 +10,7 @@
 
 use std::collections::VecDeque;
 use std::os::unix::io::AsRawFd;
+use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use niwoe_config::{NiwoeConfig, ThemeConfig, ThemeManager};
@@ -43,7 +44,16 @@ use niwoe_sys::{
 
 pub struct PamResult {
     pub cookie: String,
-    pub ok: bool,
+    pub said: Said,
+}
+
+/// What an attempt says, in the order it happens.
+pub enum Said {
+    /// A YubiKey waits to be touched.
+    Touch,
+    /// It was not: the password is asked for.
+    Password,
+    Done(bool),
 }
 
 pub struct ActiveAuth {
@@ -59,6 +69,10 @@ pub struct ActiveAuth {
     pub identity: Identity,
     pub password: Zeroizing<String>,
     pub status: ui::Status,
+    /// A YubiKey waits to be touched.
+    pub touch: bool,
+    /// An attempt runs already and takes the password here.
+    pub answer: Option<mpsc::Sender<Zeroizing<String>>>,
     pub retries: u32,
     /// When the first frame was committed; keys before then plus
     /// [`KEY_GRACE`] are dropped.

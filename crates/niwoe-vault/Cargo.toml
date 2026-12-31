@@ -11,6 +11,9 @@ description = "KeePass databases for NIWOE: open, change, save without losing wh
 # not finished in keepass; src/merge.rs checks every result of it.
 [dependencies]
 challenge_response = { path = "../challenge_response" }
+# Opening again with a touch (src/touch.rs); both are here already.
+base64 = "0.22"
+ring = "0.17"
 argon2 = { package = "rust-argon2", version = "3" }
 getrandom = "0.4"
 # As keepass: what a YubiKey just set up must answer (src/stick_setup.rs).

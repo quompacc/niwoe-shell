@@ -23,6 +23,7 @@ mod render_new;
 mod render_page;
 mod render_rekey;
 mod render_setup;
+mod reopen;
 mod setup;
 mod sheet;
 mod stick;
@@ -56,6 +57,7 @@ use niwoe_scene::keys::Key;
 use niwoe_scene::window::Button;
 use niwoe_sys::inotify::Followed;
 use niwoe_sys::local_time;
+use niwoe_vault::touch::{Sealed, Trouble};
 use niwoe_vault::Vault;
 use render::Scratch;
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
@@ -77,13 +79,18 @@ const WINDOW: Kind = Kind {
     min: (M.min_width, M.min_height),
     glass: true,
 };
-/// Without a key or a click for so long it locks.
-const IDLE: Duration = Duration::from_secs(5 * 60);
 
 /// Answers of the threads.
 pub enum Got {
     /// And what came of changes that waited at home.
-    Opened(Result<(Box<Vault>, Result<bool, niwoe_vault::Error>), niwoe_vault::Error>),
+    Opened(
+        Result<(Box<Vault>, Result<bool, niwoe_vault::Error>), niwoe_vault::Error>,
+        Zeroizing<String>,
+    ),
+    /// The password is sealed for the next time, and the names of all keys.
+    Sealed(u32, PathBuf, Result<Sealed, Trouble>, Vec<String>),
+    /// What the key gave back for a touch.
+    Touched(u32, Result<Zeroizing<String>, Trouble>),
     /// If not, whether what was typed waits at home.
     Saved(Result<Saved, (niwoe_vault::Error, bool)>),
     Pasted(Zeroizing<String>),
@@ -167,7 +174,7 @@ pub fn run(database: Option<PathBuf>) -> Result<(), String> {
         .filter_map(|d| d.to_str().map(str::to_owned));
     let asks = got.clone();
     let asked = move |asked| drop(asks.send(Got::Asked(asked)));
-    let entries = behind::entries();
+    let entries = behind::entries(&Settings::load());
     let behind = match background::start(behind::about(), words.collect(), entries, asked) {
         Start::Here(behind) => behind,
         Start::Elsewhere => return Ok(()),
@@ -232,7 +239,7 @@ impl Ui {
 
     fn got(&mut self, got: Got) {
         match got {
-            Got::Opened(opened) => {
+            Got::Opened(opened, password) => {
                 // Locked again, or another file chosen, while it was read.
                 let waits = matches!(&self.app.state, State::Locked(l) if l.busy);
                 if !waits {
@@ -247,8 +254,15 @@ impl Ui {
                         if let Some(said) = said {
                             self.tell(said);
                         }
+                        self.seal(password);
                     }
-                    Err(e) => self.app.failed(&e),
+                    Err(e) => {
+                        // It has another password now.
+                        if matches!(e, niwoe_vault::Error::WrongKey) && self.app.reopens() {
+                            self.app.reopen.forget();
+                        }
+                        self.app.failed(&e);
+                    }
                 }
             }
             Got::Saved(saved) => self.saved(saved),
@@ -256,6 +270,7 @@ impl Ui {
             Got::Database(path) => {
                 self.asking = false;
                 if let Some(path) = path {
+                    self.app.reopen.stop();
                     self.app.lock();
                     if self.app.settings.database.as_ref() != Some(&path) {
                         self.app.settings.key_file = None;
@@ -293,6 +308,19 @@ impl Ui {
                 let said = t!("Files cannot be chosen at the moment");
                 self.app.file_trouble(said.into());
             }
+            Got::Sealed(round, path, sealed, known) => {
+                if known != self.app.settings.keys {
+                    self.app.settings.keys = known;
+                    self.app.settings.save();
+                }
+                if let Some(said) = self.app.sealed(round, path, sealed) {
+                    self.tell(said);
+                }
+            }
+            Got::Touched(round, answer) => {
+                let action = self.app.touched_again(round, answer);
+                self.apply(action, None);
+            }
             Got::Asked(asked) => self.asked(asked),
             Got::Sleep => self.lock(),
         }
@@ -318,6 +346,10 @@ impl Ui {
         }
     }
 
+    fn idle_time(&self) -> Duration {
+        Duration::from_secs(60 * self.app.settings.lock_after.minutes())
+    }
+
     /// Somebody is here: the time until it locks begins anew.
     fn alive(&mut self) {
         if let Some(idle) = self.idle.take() {
@@ -326,7 +358,7 @@ impl Ui {
         if matches!(self.app.state, State::Locked(_)) {
             return;
         }
-        let timer = Timer::from_duration(IDLE);
+        let timer = Timer::from_duration(self.idle_time());
         let idle = self.handle.insert_source(timer, |_, _, ui| {
             ui.idle = None;
             ui.lock();
@@ -363,6 +395,8 @@ impl Ui {
                 self.launch(command);
             }
             Action::Unlock => self.unlock(),
+            Action::AskTouch => self.ask_touch(),
+            Action::Keep => self.app.settings.save(),
             Action::Lock => self.lock(),
             Action::PickDatabase => {
                 let near = self.app.settings.database.clone();

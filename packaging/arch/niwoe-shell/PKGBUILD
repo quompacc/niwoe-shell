@@ -20,6 +20,7 @@ package_niwoe-shell() {
 	depends=(glibc libgcc wayland libxkbcommon freetype2 fontconfig pam
 		bash coreutils grep util-linux niri dbus polkit systemd pipewire
 		pipewire-pulse wireplumber shadow tzdata xdg-user-dirs)
+	optdepends=("pam-u2f: a touch of a YubiKey instead of the password (niwoe-yubikey)")
 	backup=(etc/niwoe/niri/config.kdl
 		etc/niwoe/kitty/kitty.conf
 		etc/xdg-desktop-portal/niri-portals.conf
@@ -28,7 +29,7 @@ package_niwoe-shell() {
 	cd "$NIWOE_SRC"
 	_put_licenses
 	_put 755 usr/bin "$_bin"/{niwoe-shell,niwoe-ctl,niwoe-lock,niwoe-polkit-agent,niwoe-screenshot} \
-		system/session/niwoe-session
+		system/session/niwoe-session system/yubikey/niwoe-yubikey
 	# Root through pkexec, so not in PATH; polkit asks for the password.
 	_put 755 usr/libexec "$_bin"/{niwoe-set-full-name,niwoe-set-clock}
 	_put 644 usr/share/polkit-1/actions system/account/org.niwoe.account.policy \

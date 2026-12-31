@@ -78,6 +78,8 @@ impl AppState {
             identity,
             password: password::new(),
             status: ui::Status::Idle,
+            touch: false,
+            answer: None,
             retries: 0,
             shown_at: None,
             reply: Some(req.reply),
@@ -123,7 +125,19 @@ impl AppState {
         if active.cookie != result.cookie {
             return;
         }
-        if result.ok {
+        let ok = match result.said {
+            Said::Touch => {
+                active.touch = true;
+                return;
+            }
+            Said::Password => {
+                active.touch = false;
+                return;
+            }
+            Said::Done(ok) => ok,
+        };
+        (active.touch, active.answer) = (false, None);
+        if ok {
             let identity = &active.identity;
             info!(uid = identity.uid, username = %identity.username, "polkit: PAM success");
             self.finish(Outcome::Authenticated, qh);
@@ -135,6 +149,8 @@ impl AppState {
             if active.retries >= 3 {
                 info!("polkit: too many failures; declining");
                 self.finish(Outcome::Cancelled, qh);
+            } else {
+                self.ask_key();
             }
             // caller redraws via draw(&qh) after on_pam_result returns
         }
@@ -311,6 +327,7 @@ impl AppState {
             message: &active.message,
             password_len: active.password.chars().count(),
             status: active.status,
+            touch: active.touch,
             blurred: self.blur && popup.effect.is_some(),
         };
         ui::render(pixels, width, height, &self.theme, &view);
@@ -323,7 +340,10 @@ impl AppState {
             popup.surface.damage_buffer(0, 0, w as i32, h as i32);
             popup.surface.commit();
             if let Some(active) = self.active.as_mut() {
-                active.shown_at.get_or_insert_with(Instant::now);
+                // Only now: nobody shall touch the key for what is not seen.
+                if active.shown_at.replace(active.shown_at.unwrap_or_else(Instant::now)).is_none() {
+                    self.ask_key();
+                }
             }
         }
     }
@@ -342,23 +362,58 @@ impl AppState {
             return false;
         }
         active.status = ui::Status::Checking;
-        let username = active.identity.username.clone();
-        let cookie = active.cookie.clone();
         let password = std::mem::replace(&mut active.password, password::new());
         // Stash for redraw: show "Checking" but keep password
         // count at 0. We took it out so the user can keep
         // typing while PAM is running; on failure we wipe.
-        let cookie_for_helper = cookie.clone();
+        match active.answer.take() {
+            // Taken once the key gave up waiting.
+            Some(answer) => {
+                let _ = answer.send(password);
+            }
+            None => {
+                let (answer, given) = mpsc::channel();
+                let _ = answer.send(password);
+                self.attempt(given);
+            }
+        }
+        true
+    }
+
+    /// With a YubiKey enrolled PAM is asked at once: a touch may do.
+    fn ask_key(&mut self) {
+        let Some(active) = self.active.as_mut() else {
+            return;
+        };
+        if !crate::auth::has_key(&active.identity.username) {
+            return;
+        }
+        let (answer, given) = mpsc::channel();
+        active.answer = Some(answer);
+        self.attempt(given);
+    }
+
+    /// One attempt on a thread; it takes the password from `given`, and ends
+    /// when nobody can send one any more.
+    fn attempt(&self, given: mpsc::Receiver<Zeroizing<String>>) {
+        let Some(active) = &self.active else {
+            return;
+        };
+        let (username, cookie) = (active.identity.username.clone(), active.cookie.clone());
         let tx = self.pam_tx.clone();
         std::thread::spawn(move || {
-            let ok = crate::auth::authenticate_via_helper(
-                &username,
-                &cookie_for_helper,
-                &password,
-            );
-            let _ = tx.send(PamResult { cookie, ok });
+            let say = |said| {
+                let cookie = cookie.clone();
+                let _ = tx.send(PamResult { cookie, said });
+            };
+            let password = || {
+                say(Said::Password);
+                given.recv().ok()
+            };
+            let touch = || say(Said::Touch);
+            let ok = crate::auth::authenticate_via_helper(&username, &cookie, password, touch);
+            say(Said::Done(ok));
         });
-        true
     }
 
     fn handle_key(&mut self, linux_key: u32, qh: &QueueHandle<Self>) -> bool {

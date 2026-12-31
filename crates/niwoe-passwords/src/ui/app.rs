@@ -17,6 +17,7 @@ use super::edit::Job;
 use super::form::{Form, Spot};
 use super::new::{Draft, Part};
 use super::page::Page;
+use super::reopen::Reopen;
 use super::sheet::{Sheet, Taste};
 use crate::settings::{Settings, Yubikey};
 use crate::tree::{self, Item, Kind, Line, Row};
@@ -58,6 +59,7 @@ pub enum Target {
     KeyFile,
     Stick,
     Other,
+    Reopen,
     Unlock,
 }
 
@@ -74,6 +76,9 @@ pub enum Action {
     Unlock,
     Lock,
     PickDatabase,
+    AskTouch,
+    /// The settings changed.
+    Keep,
     PickKey,
     MakeKey,
     FindStick,
@@ -155,6 +160,7 @@ pub struct App {
     pub finding: bool,
     /// One waits to be touched.
     pub touch: bool,
+    pub reopen: Reopen,
     pub taste: Taste,
     /// Seconds since 1970, for the codes.
     pub now: u64,
@@ -176,6 +182,7 @@ impl App {
             sticks: Vec::new(),
             finding: false,
             touch: false,
+            reopen: Reopen::default(),
             taste: Taste::default(),
             now: 0,
         }
@@ -471,8 +478,12 @@ impl App {
                 None => Action::PickKey,
             },
             Target::Stick => self.turn_stick(),
+            Target::Reopen => self.turn_reopen(),
             Target::Other => Action::PickDatabase,
-            Target::Unlock => self.unlock(),
+            Target::Unlock => match &self.state {
+                State::Locked(l) if l.password.is_empty() && self.reopens() => Action::AskTouch,
+                _ => self.unlock(),
+            },
             _ => Action::Redraw,
         }
     }

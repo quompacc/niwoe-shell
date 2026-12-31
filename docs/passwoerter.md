@@ -201,5 +201,18 @@ Restrisiken:
 Seit 31.12.2026: Ist eine Datenbank offen, legt Schließen das Fenster nur weg; Minimieren tut das immer. Das Symbol in der
 Leiste holt es zurück und kann sperren und beenden (`niwoe_client::background`). Gesperrt wird wie bisher: nach fünf
 Minuten ohne Eingabe, mit dem Bildschirm und vor der Bereitschaft. Ein zweiter Start zeigt das laufende Fenster; eine
-andere Datei sperrt zuerst, was offen ist. Über den Bus lässt sich nichts entsperren. Das Entsperren mit einer Berührung
-des YubiKeys steht noch aus ([VORHABEN.md](VORHABEN.md)).
+andere Datei sperrt zuerst, was offen ist. Über den Bus lässt sich nichts entsperren. Die Zeit bis zum Sperren
+stellt das Menü des Symbols ein (1 bis 60 Minuten).
+
+## Mit einer Berührung wieder öffnen
+
+Schalter „Mit einer Berührung wieder öffnen“ auf der Sperrseite (`ui/reopen.rs`, `niwoe-vault/src/touch.rs`), ab Werk aus:
+
+- Zuerst öffnet nur, was sonst eingestellt ist. Danach wird das Hauptpasswort mit einem Geheimnis verschlüsselt, das nur
+  der YubiKey und nur nach einer Berührung liefert (FIDO2 `hmac-secret`, ChaCha20-Poly1305 aus `ring`). Ein neuer Stick
+  braucht dabei einmalig zwei Berührungen.
+- Das Verschlüsselte steht nur im Arbeitsspeicher. Beenden, Neustart, ein neues Hauptpasswort und drei falsche Antworten
+  löschen es; keine Berührung zählt nicht als falsch.
+- Gehört zur Datenbank selbst ein YubiKey oder eine Schlüsseldatei, wird das weiter zusätzlich gebraucht.
+- `passwords.toml` merkt sich nur die Kennungen der Sticks. Sie öffnen nichts, auf dem Stick wird nichts gespeichert.
+- FIDO2 machen die Programme aus `libfido2`. Ein Stick, der dafür seine PIN verlangt, geht nicht; das wird gesagt.

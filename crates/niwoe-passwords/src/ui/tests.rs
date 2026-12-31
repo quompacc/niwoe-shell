@@ -125,8 +125,7 @@ impl Drop for Place {
 fn settings() -> Settings {
     Settings {
         database: Some("/nas/Passwörter.kdbx".into()),
-        key_file: None,
-        yubikey: None,
+        ..Settings::default()
     }
 }
 
@@ -197,6 +196,7 @@ fn middle(app: &App, target: Target) -> (f64, f64) {
         (_, Target::New) => app.card().new,
         (_, Target::KeyFile) => app.card().key_file,
         (_, Target::Stick) => app.card().stick,
+        (_, Target::Reopen) => app.card().reopen,
         _ => panic!("{target:?}"),
     };
     let x = r.x + r.w / 2.0;

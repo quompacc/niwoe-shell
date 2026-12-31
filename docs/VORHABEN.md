@@ -37,19 +37,8 @@ Vor den Punkten 2 bis 8. Bestellt vom Nutzer, wie es gebaut wird, ist ein Vorsch
    der Leiste, dafür mit Symbol im Tray (`status_notifier.rs`). Beenden geht dort.
    Mehrere neue Mails auf einmal ergeben eine Meldung, das erste Abholen keine. Auf dem Sperrbildschirm steht kein Inhalt.
    Start mit der Anmeldung ist ein Schalter.
-3. **Passwörter im Hintergrund**, ebenso mit Symbol im Tray. Nach dem Start des Rechners öffnet nur die volle
-   Anmeldung (Hauptpasswort und was sonst eingestellt ist). Später gesperrt, genügt der YubiKey mit einer Berührung.
-   Wann gesperrt wird, soll einstellbar sein (heute fest 5 Minuten).
-   - Der Stick muss den Schlüssel wirklich freigeben, nicht nur „ja“ sagen: Beim Sperren wird der Schlüssel der
-     Datenbank mit einem Geheimnis verschlüsselt, das nur der Stick nach einer Berührung liefert (FIDO2 `hmac-secret`),
-     und der Klartext gelöscht. Es steht nur im Arbeitsspeicher; nach Neustart, Beenden oder mehreren Fehlversuchen
-     gilt wieder die volle Anmeldung.
-   - FIDO2 belegt keinen der beiden Plätze des Sticks. Zuerst mit dem alten Stick (5.2.7) prüfen; an den beiden
-     genutzten nichts ohne Freigabe des Nutzers. Braucht voraussichtlich `libfido2`: vorher fragen.
-   - Ein YubiKey, der schon zum Öffnen der Datenbank gehört, wird beim Speichern weiter gebraucht (`stick.rs`).
-4. **sudo mit dem YubiKey** (`pam_u2f`): Berühren statt Passwort, das Passwort bleibt als zweiter Weg. Beide Sticks
-   anmelden. Gilt für `sudo` und unseren polkit-Dialog, nicht für die Anmeldung am Rechner: Ohne
-   das Passwort bliebe der Schlüsselbund zu, und mit ihm Mail. Nur mit offener Root-Konsole einrichten.
+3. **Passwörter im Hintergrund** und Wiederöffnen mit einer Berührung: gebaut, siehe [passwoerter.md](passwoerter.md).
+4. **sudo und Rechte-Dialog mit dem YubiKey:** gebaut, siehe [yubikey.md](yubikey.md).
 
 ## Basis Arch statt Void (entschieden, Nutzer 30.12.2026)
 

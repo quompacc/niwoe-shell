@@ -37,7 +37,7 @@ impl Ui {
                 let waited = vault.take_waiting();
                 Ok((vault, waited))
             });
-            let _ = got.send(Got::Opened(opened));
+            let _ = got.send(Got::Opened(opened, password));
         });
     }
 
@@ -123,6 +123,9 @@ impl Ui {
                 let taken = saved.taken;
                 let rekeyed = saved.key.is_some();
                 // Also when it was locked meanwhile: it opens with that only.
+                if rekeyed {
+                    self.app.reopen.forget();
+                }
                 if self.app.rekeyed(&saved) {
                     self.app.settings.save();
                 }

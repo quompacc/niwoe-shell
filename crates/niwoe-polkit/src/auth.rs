@@ -21,6 +21,9 @@
 //                                              Response on polkitd
 //           "FAILURE\n"                       → bad password / cancelled
 //
+// With a YubiKey enrolled (docs/yubikey.md) PAM asks for a touch first, says so
+// with PAM_TEXT_INFO, and only then for the password.
+//
 // We only support a single ECHO_OFF prompt (password). ECHO_ON would
 // indicate the PAM stack wants extra input we don't have a UI for; we
 // answer with an empty line so the helper can fail cleanly instead of
@@ -39,6 +42,8 @@ const HELPER_PATHS: &[&str] = &[
     "/usr/libexec/polkit-agent-helper-1",
     "/usr/lib/policykit-1/polkit-agent-helper-1",
 ];
+/// Of what `pam_u2f` says then; it is never translated.
+const CUE: &str = "touch the FIDO";
 const HELPER_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 
 fn find_helper() -> Option<&'static str> {
@@ -97,7 +102,16 @@ fn open(username: &str, cookie: &str) -> std::io::Result<Helper> {
 /// Drive the helper for a single auth attempt. Blocking.
 /// Returns `true` if the helper reported SUCCESS (and therefore already
 /// invoked `AuthenticationAgentResponse` on polkitd).
-pub fn authenticate_via_helper(username: &str, cookie: &str, password: &Zeroizing<String>) -> bool {
+///
+/// `password` is called when it is asked for, and may wait for somebody to
+/// type it; None ends the attempt. `touch` is
+/// called when a YubiKey waits for one.
+pub fn authenticate_via_helper(
+    username: &str,
+    cookie: &str,
+    password: impl Fn() -> Option<Zeroizing<String>>,
+    touch: impl Fn(),
+) -> bool {
     // A line break would answer more than was asked.
     if username.contains('\n') || cookie.contains('\n') {
         return false;
@@ -168,6 +182,9 @@ pub fn authenticate_via_helper(username: &str, cookie: &str, password: &Zeroizin
                 tracing::debug!("helper asked for a second ECHO_OFF; sending empty");
                 let _ = writeln!(stdin);
             } else {
+                let Some(password) = password() else {
+                    break;
+                };
                 if let Err(e) = writeln!(stdin, "{}", password.as_str()) {
                     tracing::error!(error = %e, "write password to helper failed");
                     break;
@@ -179,6 +196,9 @@ pub fn authenticate_via_helper(username: &str, cookie: &str, password: &Zeroizin
             let _ = writeln!(stdin);
         } else if let Some(msg) = trimmed.strip_prefix("PAM_TEXT_INFO ") {
             tracing::debug!(msg = %msg, "PAM info");
+            if msg.contains(CUE) {
+                touch();
+            }
         } else if let Some(msg) = trimmed.strip_prefix("PAM_ERROR_MSG ") {
             tracing::debug!(msg = %msg, "PAM error message");
         } else if trimmed == "SUCCESS" {
@@ -196,6 +216,24 @@ pub fn authenticate_via_helper(username: &str, cookie: &str, password: &Zeroizin
     false
 }
 
+/// The keys enrolled by `niwoe-yubikey`.
+const KEYS: &str = "/etc/niwoe/yubikeys";
+
+/// Whether a touch may be enough for `username`: then PAM is asked at once,
+/// not only when there is a password.
+pub fn has_key(username: &str) -> bool {
+    let keys = std::fs::read_to_string(KEYS).unwrap_or_default();
+    lists(&keys, username)
+}
+
+fn lists(keys: &str, username: &str) -> bool {
+    let of = |line: &str| {
+        line.split_once(':')
+            .is_some_and(|(name, _)| name == username)
+    };
+    keys.lines().any(of)
+}
+
 fn finish(child: &mut Option<Child>, kill: bool) {
     if let Some(child) = child {
         if kill {
@@ -208,6 +246,13 @@ fn finish(child: &mut Option<Child>, kill: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_key_counts_for_its_own_user_only() {
+        let keys = "anna:KH,PK,es256,+presence\nroot:KH,PK,es256,+presence\n";
+        assert!(lists(keys, "anna") && lists(keys, "root"));
+        assert!(!lists(keys, "ann") && !lists(keys, "") && !lists("", "anna"));
+    }
 
     #[test]
     fn helper_candidates_start_with_void_path() {

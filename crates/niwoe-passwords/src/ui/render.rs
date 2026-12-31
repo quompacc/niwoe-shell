@@ -81,7 +81,8 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &mut App, f: &mut 
         let touch = touched(app, Target::Frame(button));
         window::paint(out, p, (button, r), app.frame.filled, touch);
     }
-    let touch = app.touch && matches!(app.state, State::Open(_));
+    let touch = app.touch || app.reopen.waiting.is_some();
+    let touch = touch && matches!(app.state, State::Open(_));
     let touch = touch.then(|| t!("Touch the YubiKey now"));
     if let Some(told) = touch.or(app.told.as_deref()) {
         toast(out, app, told, f.style);
@@ -345,9 +346,18 @@ fn card(out: &mut PixmapMut, app: &App, locked: &Locked, p: Palette) {
         let words = (Symbol::Shield, "YubiKey", below.as_str());
         let touch = touched(app, Target::Stick);
         extra(out, c.stick, words, settings.yubikey.is_some(), touch, p);
+        let words = (
+            Symbol::Lock,
+            t!("Open again with a touch"),
+            app.reopen_words(),
+        );
+        let touch = touched(app, Target::Reopen);
+        extra(out, c.reopen, words, settings.reopen, touch, p);
     }
     let said = match &locked.error {
-        _ if app.touch => Some((t!("Touch the YubiKey now"), p.text)),
+        _ if app.touch || app.reopen.waiting.is_some() => {
+            Some((t!("Touch the YubiKey now"), p.text))
+        }
         error => error.as_deref().map(|e| (e, p.error)),
     };
     if let Some((said, ink)) = said {

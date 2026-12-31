@@ -39,13 +39,20 @@ impl App {
     }
 
     fn key_locked(&mut self, key: Key, mods: Mods, text: &str) -> Action {
+        let reopens = self.reopens();
         let State::Locked(l) = &mut self.state else {
             return Action::None;
         };
         if l.busy {
             return Action::None;
         }
+        let empty = l.password.is_empty();
+        let types = !mods.ctrl && !mods.alt && text.chars().any(|c| !c.is_control());
+        if types || key == Key::Escape {
+            self.reopen.stop();
+        }
         match key {
+            Key::Enter if empty && reopens => return Action::AskTouch,
             Key::Enter if self.settings.database.is_none() => return Action::PickDatabase,
             Key::Enter => return self.unlock(),
             Key::Escape => password::clear(&mut l.password),

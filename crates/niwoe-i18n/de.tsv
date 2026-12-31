@@ -50,6 +50,7 @@ A secret is stored in the slot. The database then opens	Auf den Platz kommt ein 
 A server can also be reached by its address.	Ein Server ist auch über seine Adresse erreichbar.
 A##key	B
 ACTIVE	AKTIV
+After the first time, until you quit	Nach dem ersten Mal, bis du beendest
 APPS	PROGRAMME
 ATTACHMENTS	ANHÄNGE
 AUDIO	TON
@@ -402,6 +403,7 @@ FILES · {count}	DATEIEN · {count}
 Films and running updates keep it awake.	Filme und laufende Updates halten den Rechner wach.
 FOLDERS	ORDNER
 FREE	FREI
+From now on a touch opens it again	Ab jetzt öffnet eine Berührung sie wieder
 FROM THE STORE · SIGNED	AUS DEM STORE · SIGNIERT
 Familiar from Windows	Vertraut von Windows
 Familiar from the Mac	Vertraut vom Mac
@@ -583,6 +585,8 @@ Keyboard	Tastatur
 Keyboard and windows of other X11 programs	Tastatur und Fenster anderer X11-Programme
 Keyboard layout	Tastaturbelegung
 Kyiv	Kiew
+Locks after 1 minute	Sperrt nach 1 Minute
+Locks after {minutes} minutes	Sperrt nach {minutes} Minuten
 LOGIN	ANMELDUNG
 Language	Sprache
 Language of NIWOE	Sprache von NIWOE
@@ -869,6 +873,7 @@ Notifications	Benachrichtigungen
 Nov	Nov.
 November	November
 O##key	T
+Open again with a touch	Mit einer Berührung wieder öffnen
 OPEN ANYWAY WITH	TROTZDEM ÖFFNEN MIT
 OTHER APPS	WEITERE PROGRAMME
 Oct	Okt.
@@ -1036,6 +1041,7 @@ Queue disabled	Warteschlange deaktiviert
 Quick settings and notifications	Schnelleinstellungen und Benachrichtigungen
 Quiet and frugal, or as fast as it can.	Leise und sparsam oder so schnell wie möglich.
 Quit	Beenden
+Ready until you quit	Bereit, bis du das Programm beendest
 RECOMMENDED	EMPFOHLEN
 Read again	Neu einlesen
 Read and change	Lesen und ändern
@@ -1311,6 +1317,9 @@ System	System
 System bus: {error}	Systembus: {error}
 System status	Systemstatus
 System##language	System
+The package libfido2 is missing	Das Paket libfido2 fehlt
+This is another YubiKey than before	Das ist ein anderer YubiKey als vorhin
+This YubiKey asks for its PIN, that does not work here	Dieser YubiKey verlangt seine PIN, das geht hier nicht
 TRUE	WAHR
 Take a screenshot	Bildschirmfoto aufnehmen
 Take a screenshot or recording	Bildschirmfoto oder -video aufnehmen

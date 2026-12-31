@@ -1,0 +1,110 @@
+#!/bin/bash
+# niwoe-yubikey: a touch of a YubiKey instead of the password, for sudo and
+# for the dialog that asks for rights (polkit). The password stays as the
+# second way: without the key, or when nobody touches it, it is asked for.
+# The login and the lock screen are left alone (docs/yubikey.md).
+#
+#   sudo niwoe-yubikey add      enrol the plugged in key; again for a spare
+#   sudo niwoe-yubikey off      as before; forgets the keys
+#   niwoe-yubikey status
+#
+# Nothing is stored on the key, none of its slots is used.
+set -euo pipefail
+
+# Of root: a program of the user must not be able to add a key of its own.
+keys=/etc/niwoe/yubikeys
+sudo=/etc/pam.d/sudo
+polkit=/etc/pam.d/polkit-1
+vendor=/usr/lib/pam.d/polkit-1
+helper=/etc/systemd/system/polkit-agent-helper@.service.d/niwoe-yubikey.conf
+mark='# niwoe-yubikey'
+origin=pam://niwoe
+line="auth sufficient pam_u2f.so authfile=$keys origin=$origin appid=$origin cue"
+
+die() { echo "niwoe-yubikey: $*" >&2; exit 1; }
+
+# Read FILE without our lines.
+without() { sed "/^$mark\$/,+1d" "$1"; }
+
+# Replace FILE with what comes in, never leaving half of it.
+put() {
+	local new
+	new=$(mktemp "$1.XXXXXX")
+	cat >"$new"
+	[ -s "$new" ] || { rm -f "$new"; die "$1 would be empty, left as it was"; }
+	chown root:root "$new"
+	chmod 644 "$new"
+	mv -f "$new" "$1"
+}
+
+# Our line goes before the first rule that asks for anything.
+with() {
+	without "$1" | awk -v mark="$mark" -v line="$line" '
+		!done && /^-?auth[ \t]/ { print mark; print line; done = 1 }
+		{ print }
+		END { exit !done }' || die "$1 has no rule to put ours before"
+}
+
+status() {
+	if [ -s "$keys" ] && grep -q "^$mark\$" "$sudo" 2>/dev/null; then
+		echo "on, keys: $(($(awk -F: '{ n += NF - 1 } END { print n + 0 }' "$keys")))"
+	else
+		echo "off"
+	fi
+}
+
+add() {
+	local user=${SUDO_USER:-} one text file
+	[ -n "$user" ] && [ "$user" != root ] || die "start it with sudo as the user it is for"
+	command -v pamu2fcfg >/dev/null || die "the package pam-u2f is missing"
+	[ -e /usr/lib/security/pam_u2f.so ] || die "the package pam-u2f is missing"
+	echo "Touch the YubiKey when it blinks." >&2
+	one=$(pamu2fcfg -n -o "$origin" -i "$origin") || die "the key was not enrolled, nothing changed"
+	[[ $one == :*,*,*,* ]] || die "the key gave no usable answer, nothing changed"
+	install -d -m 755 /etc/niwoe
+	text=$(awk -F: -v user="$user" -v one="$one" '
+		$1 == user { print $0 one; found = 1; next }
+		{ print }
+		END { if (!found) print user one }' "$( [ -e "$keys" ] && echo "$keys" || echo /dev/null )")
+	put "$keys" <<<"$text"
+	# The helper of polkit sees no devices otherwise.
+	install -d -m 755 "${helper%/*}"
+	put "$helper" <<-'EOF'
+		# niwoe-yubikey: only the FIDO keys, still nothing else.
+		[Service]
+		PrivateDevices=no
+		DevicePolicy=closed
+		DeviceAllow=char-hidraw rw
+	EOF
+	[ -e "$polkit" ] || install -m 644 "$vendor" "$polkit"
+	for file in "$polkit" "$sudo"; do
+		text=$(with "$file")
+		put "$file" <<<"$text"
+	done
+	[ ! -d /run/systemd/system ] || systemctl daemon-reload
+	echo "Done. Try it in another terminal before you close this one: sudo -k; sudo true" >&2
+}
+
+off() {
+	local file text
+	for file in "$sudo" "$polkit"; do
+		[ -e "$file" ] || continue
+		text=$(without "$file")
+		put "$file" <<<"$text"
+	done
+	# It was only a copy.
+	if [ -e "$polkit" ] && cmp -s "$polkit" "$vendor"; then rm -f "$polkit"; fi
+	rm -f "$helper" "$keys"
+	rmdir --ignore-fail-on-non-empty "${helper%/*}" 2>/dev/null || true
+	[ ! -d /run/systemd/system ] || systemctl daemon-reload
+	echo "The password again, as before." >&2
+}
+
+case ${1:-status} in
+status) status ;;
+add | off)
+	[ "$EUID" = 0 ] || die "needs root: sudo niwoe-yubikey $1"
+	"$1"
+	;;
+*) die "add, off or status" ;;
+esac

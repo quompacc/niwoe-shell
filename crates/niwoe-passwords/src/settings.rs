@@ -13,6 +13,37 @@ pub struct Settings {
     pub database: Option<PathBuf>,
     pub key_file: Option<PathBuf>,
     pub yubikey: Option<Yubikey>,
+    /// A touch opens it again while the program runs (`ui/reopen.rs`).
+    pub reopen: bool,
+    /// The names YubiKeys got for that; they open nothing by themselves.
+    pub keys: Vec<String>,
+    /// Without a key or a click for so many minutes it locks.
+    pub lock_after: LockAfter,
+}
+
+/// Minutes until it locks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct LockAfter(u64);
+
+impl Default for LockAfter {
+    fn default() -> LockAfter {
+        LockAfter(5)
+    }
+}
+
+impl LockAfter {
+    const CHOICES: [u64; 5] = [1, 5, 15, 30, 60];
+
+    /// A number typed into the file never keeps it open for longer.
+    pub fn minutes(self) -> u64 {
+        self.0.clamp(1, 60)
+    }
+
+    pub fn next(self) -> LockAfter {
+        let longer = Self::CHOICES.into_iter().find(|m| *m > self.minutes());
+        LockAfter(longer.unwrap_or(Self::CHOICES[0]))
+    }
 }
 
 /// The number of a YubiKey, and the slot that answers.

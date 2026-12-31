@@ -17,6 +17,7 @@ pub mod stick;
 mod stick_setup;
 #[cfg(test)]
 mod stick_tests;
+pub mod touch;
 pub mod vault;
 mod waiting;
 

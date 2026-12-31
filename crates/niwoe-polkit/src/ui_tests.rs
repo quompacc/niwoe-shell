@@ -14,6 +14,7 @@ fn view(message: &[String], len: usize, status: Status) -> View<'_> {
         message,
         password_len: len,
         status,
+        touch: false,
         blurred: false,
     }
 }

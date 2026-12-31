@@ -13,7 +13,7 @@ depends=("niwoe-shell=$_v" "niwoe-greeter=$_v" "niwoe-boot=$_v"
 	xwayland-satellite networkmanager bluez bluez-utils swayidle brightnessctl playerctl
 	wf-recorder wl-mirror wl-clipboard ffmpeg kitty ttf-dejavu
 	ttf-nerd-fonts-symbols inter-font breeze-icons qt6ct xdg-utils
-	cups restic fuse2 flatpak)
+	cups restic fuse2 flatpak pam-u2f)
 
 package() {
 	_put 644 usr/lib/systemd/system-preset "$NIWOE_SRC/system/systemd/80-niwoe.preset"

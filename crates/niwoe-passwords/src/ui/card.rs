@@ -16,6 +16,7 @@ pub struct Card {
     pub password: Rect,
     pub key_file: Rect,
     pub stick: Rect,
+    pub reopen: Rect,
     pub error: Rect,
     pub other: Rect,
     /// To make one, at the other end.
@@ -50,7 +51,7 @@ impl Card {
         let choice = if some { f(M.choice) } else { 0.0 };
         let error = f(M.caption + M.row_pad);
         let small = if some { f(M.row_pad) } else { 0.0 };
-        let choices = 2.0 * choice + small;
+        let choices = 3.0 * choice + 2.0 * small;
         let parts = [title_h, label + field, choices, error, f(M.ok)];
         let height: f32 = parts.iter().sum::<f32>() + gap * 3.0;
         let x = ((f(app.width) - w) / 2.0).round();
@@ -62,6 +63,10 @@ impl Card {
         let key_file = Rect::new(x, y, w, choice);
         let stick = Rect {
             y: y + choice + small,
+            ..key_file
+        };
+        let reopen = Rect {
+            y: stick.y + choice + small,
             ..key_file
         };
         y += choices;
@@ -79,6 +84,7 @@ impl Card {
             password,
             key_file,
             stick,
+            reopen,
             error,
             other,
             new: Rect::new(x, y, wide(t!("New database")), f(M.ok)),
@@ -103,6 +109,7 @@ impl Card {
             (self.password, Target::Password),
             (self.key_file, Target::KeyFile),
             (self.stick, Target::Stick),
+            (self.reopen, Target::Reopen),
             (self.other, Target::Other),
             (self.new, Target::New),
             (self.unlock, Target::Unlock),
