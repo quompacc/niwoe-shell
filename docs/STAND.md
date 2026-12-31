@@ -8,7 +8,12 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
-## 0.35.1 (gebaut am 31.12.2026, noch nicht veröffentlicht)
+## Danach (für 0.35.2, nicht veröffentlicht)
+
+- **Mail:** Gestaltete Mails wachsen mit dem Fenster, bis zum Anderthalbfachen; vorher blieb das Bild bei 760 Punkten
+  Breite stehen. Geschriebener Text behält seine lesbare Zeilenlänge. Tests und echte WebKit-Bilder, noch kein Fenster.
+
+## 0.35.1 (veröffentlicht am 31.12.2026)
 
 - **Scharfe Bildschirme:** Auf den Fensterknöpfen von GNOME-Programmen standen ab 150 % Breezes Pfeile statt unserer
   Zeichen (`theme_export/signs.rs`, Ordner `@2x` und `@3x`). Die Farbfelder unter „Aussehen“ zeigten nur eine Ecke.

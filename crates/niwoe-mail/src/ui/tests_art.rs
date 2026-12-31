@@ -1,6 +1,6 @@
 use niwoe_mail::clean::Html;
 use niwoe_mail::post::News;
-use niwoe_mail::web::{Colors, Drawn};
+use niwoe_mail::web::{Colors, Drawn, MOST_WIDTH};
 use niwoe_scene::keys::Mods;
 use niwoe_ui::Scale;
 
@@ -115,6 +115,33 @@ fn it_is_drawn_once_for_each_size() {
         app.heard(News::Read(1, Ok(Box::new(mail(1)))));
         app.mails.drew(2, Some(drawn(900)));
         assert!(app.mails.art.drawn.is_none() && app.mails.picture(COLORS).is_none());
+    });
+}
+
+/// A design grows with the window; written lines stay readable.
+#[test]
+fn a_design_grows_with_the_window() {
+    german(|| {
+        let mut app = designed();
+        app.resize(2 * M.width, M.height);
+        app.arrange();
+        let pane = app.mails.panes(app.width, app.height).read.unwrap();
+        let (_, order) = app.mails.picture(COLORS).unwrap();
+        assert_eq!(order.width as i32, pane.w as i32 - 2 * M.pad);
+        assert!(order.width as i32 > M.page_max);
+        let grown = order.width as f32 / M.page_max as f32;
+        assert!((order.zoom - grown.min(1.5)).abs() < 0.01 && order.zoom > 1.2);
+        press(&mut app, Look::Turn, Target::Design);
+        let Some(Open::Here(_, page)) = &app.mails.open else {
+            panic!("not open");
+        };
+        assert_eq!(page.room as i32, M.page_max);
+        // Wider than any drawing may be: it stops there instead of failing.
+        press(&mut app, Look::Turn, Target::Design);
+        app.resize(3 * MOST_WIDTH as i32, M.height);
+        app.arrange();
+        let (_, order) = app.mails.picture(COLORS).unwrap();
+        assert_eq!((order.width, order.zoom), (MOST_WIDTH, 1.5));
     });
 }
 

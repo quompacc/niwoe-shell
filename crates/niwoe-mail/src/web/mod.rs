@@ -30,7 +30,8 @@ const PATIENCE: Duration = Duration::from_secs(20);
 const SECONDS: u64 = 30;
 /// The highest picture; what comes below is cut off.
 const MOST_HEIGHT: u32 = 16_000;
-const MOST_WIDTH: u32 = 4000;
+/// The widest picture that is drawn.
+pub const MOST_WIDTH: u32 = 4000;
 /// The largest mail, with its pictures.
 const MOST_INPUT: usize = 24 << 20;
 

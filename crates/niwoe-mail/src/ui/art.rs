@@ -3,7 +3,7 @@
 
 use niwoe_i18n::t;
 use niwoe_mail::clean::{Link, LinkWarning};
-use niwoe_mail::web::{page, Colors, Drawing, Drawn, Order};
+use niwoe_mail::web::{page, Colors, Drawing, Drawn, Order, MOST_WIDTH};
 use niwoe_scene::kit::Rect;
 use niwoe_tokens::Palette;
 use niwoe_ui::Scale;
@@ -51,6 +51,14 @@ pub fn link_word(warning: LinkWarning) -> &'static str {
     }
 }
 
+/// A mail with a design is made for a narrow page, often of a fixed width.
+/// In a wider pane it grows along, up to this.
+const MOST_GROWTH: f32 = 1.5;
+
+fn growth(room: f32) -> f32 {
+    (room / M.page_max as f32).clamp(1.0, MOST_GROWTH)
+}
+
 impl Mails {
     /// The picture the open mail needs, if it is not on its way or there.
     pub fn picture(&self, colors: Colors) -> Option<(Key, Order)> {
@@ -61,7 +69,7 @@ impl Mails {
         let scale = niwoe_ui::scale::current();
         let key = Key {
             mail: id,
-            width: scale.len(page_.room.max(1.0) as u32),
+            width: scale.len(page_.room.max(1.0) as u32).min(MOST_WIDTH),
             scale,
             colors,
         };
@@ -72,7 +80,7 @@ impl Mails {
         let order = Order {
             html: page(web, colors, self::colors(Palette::LIGHT), M.text),
             width: key.width,
-            zoom: scale.factor(),
+            zoom: scale.factor() * growth(page_.room),
         };
         Some((key, order))
     }

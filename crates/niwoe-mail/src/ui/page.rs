@@ -49,7 +49,7 @@ pub struct Page {
     pub scale: Scale,
     pub height: f32,
     pub pieces: Vec<Piece>,
-    /// How wide its lines are.
+    /// How wide its lines are. A design has the whole pane, as in a browser.
     pub room: f32,
     /// Where the picture of a mail with a design begins.
     pub web: Option<f32>,
@@ -77,7 +77,8 @@ impl Page {
     /// `drawn`: the picture, at the scale it was made for.
     pub fn new(mail: &Reading, width: f32, drawn: Option<&(Drawn, Scale)>) -> Page {
         let pad = M.pad as f32;
-        let room = (width - 2.0 * pad).min(M.page_max as f32);
+        let whole = width - 2.0 * pad;
+        let room = whole.min(M.page_max as f32);
         let (gap, small) = (M.gap as f32, M.gap_small as f32);
         let mut pieces = Vec::new();
         let mut y = 0.0;
@@ -266,7 +267,7 @@ impl Page {
             width,
             scale: niwoe_ui::scale::current(),
             height: y + pad,
-            room,
+            room: if web.is_some() { whole } else { room },
             web,
             pieces,
             edge,
