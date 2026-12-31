@@ -8,7 +8,7 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
-## Für 0.34.0 (31.12.2026, noch nicht veröffentlicht)
+## 0.34.0 (veröffentlicht am 31.12.2026)
 
 - **Dateidialoge:** GNOMEs eigene aus `nautilus` (Entscheidung des Nutzers), weitergereicht von
   `niwoe-portal`, ohne GNOMEs Portal. Dort bleibt sonst nur „Öffnen mit“ mit den Programmen aus dem Store. `niwoe-folder` ist aufgelöst.
