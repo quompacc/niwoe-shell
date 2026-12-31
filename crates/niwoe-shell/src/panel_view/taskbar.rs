@@ -60,6 +60,19 @@ struct TaskButton {
     state: TaskState,
 }
 
+impl TaskButton {
+    fn new(tasks: &[crate::tasks::Task], index: usize, icons: &IconCache) -> Self {
+        let task = &tasks[index];
+        let size = T.task_icon_size as u32;
+        let icon = task.icon.as_deref();
+        Self {
+            index,
+            icon: icon.and_then(|name| crate::output_scale::icon(icons, name, size)),
+            state: TaskState::of(task),
+        }
+    }
+}
+
 impl Widget for TaskButton {
     fn task_idx(&self) -> Option<usize> {
         Some(self.index)
@@ -239,16 +252,7 @@ fn taskbar_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
         dot: input.restart_pending && !input.open.hub,
     }));
     for index in shown {
-        let task = &input.tasks[index];
-        let size = T.task_icon_size as u32;
-        start.push(Box::new(TaskButton {
-            index,
-            icon: task
-                .icon
-                .as_deref()
-                .and_then(|name| crate::output_scale::icon(input.icon_cache, name, size)),
-            state: TaskState::of(task),
-        }));
+        start.push(Box::new(TaskButton::new(input.tasks, index, input.icon_cache)));
     }
     if hidden > 0 && slots > 0 {
         start.push(Box::new(MoreTasks { hidden }));

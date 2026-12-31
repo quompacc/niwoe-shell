@@ -60,9 +60,6 @@ impl NiwoeShell {
     /// Follow the pointer on the taskbar. The click on a program acts when
     /// the button comes up, so that a drag is none.
     pub(crate) fn taskbar_pointer(&mut self, qh: &QueueHandle<Self>, event: &PointerEvent) {
-        if !crate::bar_place::compact() {
-            return;
-        }
         let Some(index) = self.screens.iter().position(|s| s.has_bar(&event.surface)) else {
             return;
         };

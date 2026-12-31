@@ -33,7 +33,7 @@ pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> 
         restart_pending,
         updates,
         open,
-        tasks: _,
+        tasks,
     } = input;
 
     // Equal side tracks pin the clock island to the output's midpoint.
@@ -51,6 +51,7 @@ pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> 
         workspaces,
         window_counts,
         open.hub,
+        (tasks, icon_cache),
     );
     let (right, _) = right_island(
         side_width,
@@ -96,7 +97,8 @@ pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> 
     ))
 }
 
-/// Hub button, workspace pills and the title of the active window.
+/// Hub button, workspace pills, the programs with minimised windows and the
+/// title of the active window.
 fn left_island(
     side_width: i32,
     window_entries: &[PanelWindowEntry],
@@ -104,6 +106,7 @@ fn left_island(
     workspaces: &[crate::wayland::WorkspaceEntry],
     window_counts: &[u16; niwoe_config::MAX_WORKSPACES],
     hub_open: bool,
+    (tasks, icons): (&[crate::tasks::Task], &IconCache),
 ) -> Container {
     let tokens = PanelTokens::DEFAULT;
     let chrome = tokens.island_padding_start + HUB_BUTTON + ISLAND_ITEM_GAP + tokens.island_padding;
@@ -114,8 +117,19 @@ fn left_island(
         workspaces,
         window_counts,
     );
-    let used = chrome + tabs.width;
+    let mut used = chrome + tabs.width;
     children.extend(tabs.children);
+
+    let room = side_width - used - DIVIDER_W - ISLAND_ITEM_GAP;
+    let shown = fitting_tasks(tasks, (room / (T.task_width + ISLAND_ITEM_GAP)).max(0) as usize);
+    if !shown.is_empty() {
+        children.push(Box::new(PanelDivider));
+        used += DIVIDER_W + ISLAND_ITEM_GAP;
+    }
+    for index in shown {
+        children.push(Box::new(TaskButton::new(tasks, index, icons)));
+        used += T.task_width + ISLAND_ITEM_GAP;
+    }
 
     // The title takes what is left, up to its maximum; hidden when too narrow.
     let title = window_entries

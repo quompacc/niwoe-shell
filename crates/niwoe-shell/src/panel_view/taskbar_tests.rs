@@ -53,50 +53,60 @@ fn draw_with(
     restart_pending: bool,
 ) -> (Vec<u8>, Vec<ClickZone>, PanelIslands) {
     crate::bar_place::with_layout(DesktopLayout::Compact, || {
-        let height = crate::bar_place::surface_height();
-        let mut icons = IconCache::new();
-        let names: Vec<&str> = tasks.iter().filter_map(|t| t.icon.as_deref()).collect();
-        crate::output_scale::warm(&mut icons, &names, T.task_icon_size as u32);
-        let audio = AudioSnapshot::unavailable();
-        let workspaces: Vec<_> = (1..=3)
-            .map(|workspace| crate::wayland::WorkspaceEntry {
-                workspace,
-                name: workspace.to_string(),
-            })
-            .collect();
-        let mut counts = [0; niwoe_config::MAX_WORKSPACES];
-        counts[0] = 2;
-        let mut canvas = vec![0; niwoe_ui::scale::canvas_bytes(width, height)];
-        let mut clicks = Vec::new();
-        let ground = draw_panel_ui(
-            &mut canvas,
-            height,
-            PanelInputs {
-                width,
-                window_entries: &[],
-                network_state: &NetworkState::Disconnected,
-                audio_snapshot: &audio,
-                status_notifier_items: &[],
-                battery: &niwoe_sysfs::BatterySnapshot::default(),
-                active_workspace: 1,
-                workspaces: &workspaces,
-                window_counts: &counts,
-                clock: "18:33  Mi. 23. Dez.",
-                icon_cache: &icons,
-                modules: &DEFAULT_MODULES,
-                unread: 3,
-                dnd: false,
-                restart_pending,
-                updates: false,
-                open: OpenButtons::default(),
-                tasks,
-            },
-            theme,
-            &|_| WidgetState::Idle,
-            &mut clicks,
-        );
-        (canvas, clicks, ground)
+        draw_here(width, tasks, theme, restart_pending)
     })
+}
+
+/// The bar of the layout chosen.
+fn draw_here(
+    width: u32,
+    tasks: &[Task],
+    theme: &niwoe_config::ThemeConfig,
+    restart_pending: bool,
+) -> (Vec<u8>, Vec<ClickZone>, PanelIslands) {
+    let height = crate::bar_place::surface_height();
+    let mut icons = IconCache::new();
+    let names: Vec<&str> = tasks.iter().filter_map(|t| t.icon.as_deref()).collect();
+    crate::output_scale::warm(&mut icons, &names, T.task_icon_size as u32);
+    let audio = AudioSnapshot::unavailable();
+    let workspaces: Vec<_> = (1..=3)
+        .map(|workspace| crate::wayland::WorkspaceEntry {
+            workspace,
+            name: workspace.to_string(),
+        })
+        .collect();
+    let mut counts = [0; niwoe_config::MAX_WORKSPACES];
+    counts[0] = 2;
+    let mut canvas = vec![0; niwoe_ui::scale::canvas_bytes(width, height)];
+    let mut clicks = Vec::new();
+    let ground = draw_panel_ui(
+        &mut canvas,
+        height,
+        PanelInputs {
+            width,
+            window_entries: &[],
+            network_state: &NetworkState::Disconnected,
+            audio_snapshot: &audio,
+            status_notifier_items: &[],
+            battery: &niwoe_sysfs::BatterySnapshot::default(),
+            active_workspace: 1,
+            workspaces: &workspaces,
+            window_counts: &counts,
+            clock: "18:33  Mi. 23. Dez.",
+            icon_cache: &icons,
+            modules: &DEFAULT_MODULES,
+            unread: 3,
+            dnd: false,
+            restart_pending,
+            updates: false,
+            open: OpenButtons::default(),
+            tasks,
+        },
+        theme,
+        &|_| WidgetState::Idle,
+        &mut clicks,
+    );
+    (canvas, clicks, ground)
 }
 
 fn tasks_in(clicks: &[ClickZone]) -> Vec<usize> {
@@ -227,4 +237,18 @@ fn taskbar_previews() {
             .save_png(format!("{dir}/taskbar-{mode}.png"))
             .unwrap();
     }
+}
+
+/// The bar at the top shows what was minimised, as the one at the bottom.
+#[test]
+fn a_minimised_window_can_be_brought_back_from_the_bar_at_the_top() {
+    let theme = niwoe_config::ThemeConfig::default();
+    let away = [task("Mail", "thunderbird", 0, 1, None)];
+    let shown = |tasks: &[Task]| {
+        crate::bar_place::with_layout(DesktopLayout::Floating, || {
+            tasks_in(&draw_here(1280, tasks, &theme, false).1)
+        })
+    };
+    assert_eq!(shown(&away), [0]);
+    assert!(shown(&[]).is_empty());
 }

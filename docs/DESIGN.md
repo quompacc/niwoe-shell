@@ -243,6 +243,8 @@ kitty ist das einzige Terminal von NIWOE; `$TERMINAL` bleibt die Wahl des Benutz
 - Arbeitsbereiche als Reiter (Runde 7): nur die Nummer; der Name
   steht in den Einstellungen. Aktiv = auf
   dem Akzent, mit Fenstern = gedimmte Textfarbe, leer = noch blasser.
+- Ein minimiertes Fenster steht neben den Arbeitsbereichen als Symbol seines Programms, wie in der Leiste unten; ein Klick
+  holt es zurück (31.12.2026).
 - Alle Knöpfe der Leiste verhalten sich gleich, immer als Pille: in Ruhe
   nichts, unter dem Zeiger ein Schleier in der Textfarbe, gedrückt ein
   stärkerer, und im Akzent, solange ihr Fenster offen ist (Hub, Kalender,

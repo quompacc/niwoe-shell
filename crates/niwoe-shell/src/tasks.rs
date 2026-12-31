@@ -1,6 +1,7 @@
-//! The programs in the taskbar of the compact layout: the pinned ones in
+//! The programs in the bar. At the bottom of the screen the pinned ones in
 //! their order, then every other program with a window on the workspace
 //! shown. One symbol per program, however many windows it has.
+//! At the top only those with a minimised window.
 
 use std::path::Path;
 
@@ -107,9 +108,9 @@ impl Shown<'_> {
     }
 }
 
-pub(crate) fn list(
+pub(crate) fn list<'a>(
     pinned: &[PinnedApp],
-    windows: &[WindowInfo],
+    windows: impl IntoIterator<Item = &'a WindowInfo>,
     apps: &[DesktopApp],
     shown: Shown<'_>,
 ) -> Vec<Task> {

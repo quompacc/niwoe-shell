@@ -17,17 +17,17 @@ use niwoe_ui::effect::Symbol;
 const LISTED_WINDOWS: usize = 6;
 
 impl NiwoeShell {
-    /// The programs a screen's taskbar shows; none in the floating bar.
+    /// The programs a screen's bar shows: at the top only those with a
+    /// minimised window, or nobody would know where it went.
     pub(crate) fn tasks_on(&self, screen: &Screen) -> Vec<Task> {
-        if !crate::bar_place::compact() {
-            return Vec::new();
-        }
+        let whole = crate::bar_place::compact();
         let view = self.compositor.view(&screen.name);
         let views = self.compositor.views.iter();
         let in_view: Vec<(&str, u8)> = views.map(|v| (v.output.as_str(), v.active)).collect();
+        let windows = self.compositor.windows.iter();
         tasks::list(
-            &self.bar.pinned_apps,
-            &self.compositor.windows,
+            if whole { &self.bar.pinned_apps } else { &[] },
+            windows.filter(|w| whole || w.minimized),
             &self.launcher.state.apps,
             tasks::Shown {
                 output: &view.output,
@@ -41,9 +41,6 @@ impl NiwoeShell {
     /// Load the symbols the taskbars need; those known are left alone, also
     /// the ones no icon was found for.
     pub(crate) fn warm_task_icons(&mut self) {
-        if !crate::bar_place::compact() {
-            return;
-        }
         let size = niwoe_tokens::Taskbar::DEFAULT.task_icon_size as u32;
         for index in 0..self.screens.len() {
             let tasks = self.tasks_on(&self.screens[index]);
@@ -235,7 +232,8 @@ impl NiwoeShell {
         crate::wayland::render::configure_notification_layer(&self.surfaces.notification.layer);
         crate::niri_settings::sync_appearance(&self.theme);
         self.sync_outputs_kdl();
-        if !crate::bar_place::compact() {
+        // niri would leave them where nothing shows them.
+        if !crate::bar_place::compact() && !crate::session_env::on_niwoe() {
             self.restore_all_windows();
         }
         let free = crate::bar_place::free_windows();

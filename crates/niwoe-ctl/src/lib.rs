@@ -33,7 +33,7 @@ Aufruf: niwoe-ctl BEFEHL
   notifications toggle     Benachrichtigungen öffnen oder schließen
   volume +N | -N | mute    Lautstärke in Prozentpunkten ändern, Ton aus/an
   lock                     Bildschirm sperren
-  window minimize          Aktives Fenster minimieren (Aufbau „Kompakt“)
+  window minimize          Aktives Fenster minimieren
   launch terminal | browser | files
                            Standardprogramm starten
   wallpaper reload         Hintergrundbild neu aus den Einstellungen lesen
@@ -55,7 +55,7 @@ Usage: niwoe-ctl COMMAND
   notifications toggle     open or close the notifications
   volume +N | -N | mute    change the volume by percent, sound off/on
   lock                     lock the screen
-  window minimize          minimize the active window (compact layout)
+  window minimize          minimize the active window
   launch terminal | browser | files
                            start the default app
   wallpaper reload         read the wallpaper from the settings again
