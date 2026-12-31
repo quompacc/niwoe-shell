@@ -81,10 +81,12 @@ pub(super) fn libadwaita_css(modes: &Modes) -> String {
 
 /// Breeze has arrows on the window buttons; NIWOE's own windows have a line
 /// and a square, as Adwaita, which every GTK program brings along.
+/// The buttons name their icon themselves, `-gtk-icon-source` does not count:
+/// so theirs is shrunk to nothing and ours lies behind it.
 fn window_signs() -> String {
     let sign = |on: &str, name: &str| {
         format!(
-            "{on} > image {{\n  -gtk-icon-source: -gtk-recolor(url(\"file:///usr/share/icons/Adwaita/symbolic/ui/window-{name}-symbolic.svg\"));\n}}\n"
+            "{on} > image {{\n  -gtk-icon-transform: scale(0);\n  background: center / 16px no-repeat -gtk-recolor(url(\"file:///usr/share/icons/Adwaita/symbolic/ui/window-{name}-symbolic.svg\"));\n}}\n"
         )
     };
     sign("windowcontrols > button.minimize", "minimize")
