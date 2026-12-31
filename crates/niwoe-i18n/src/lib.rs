@@ -14,6 +14,10 @@
 //! The tests read every source of the workspace: a text in `t!` or `mark!`
 //! without a line in `de.tsv` fails, and so does a line nobody uses.
 
+mod week;
+
+pub use week::week_words;
+
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::fmt::Display;

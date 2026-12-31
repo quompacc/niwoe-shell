@@ -44,38 +44,46 @@ impl Now {
 
     /// "Samstag, 19. Dezember".
     pub fn date(&self) -> String {
-        let days: [&str; 7] = [
-            t!("Sunday"),
-            t!("Monday"),
-            t!("Tuesday"),
-            t!("Wednesday"),
-            t!("Thursday"),
-            t!("Friday"),
-            t!("Saturday"),
-        ];
-        let months: [&str; 12] = [
-            t!("January"),
-            t!("February"),
-            t!("March"),
-            t!("April"),
-            t!("May"),
-            t!("June"),
-            t!("July"),
-            t!("August"),
-            t!("September"),
-            t!("October"),
-            t!("November"),
-            t!("December"),
-        ];
-        let day = days.get(self.weekday as usize).copied().unwrap_or("");
-        let month = months.get(self.month as usize).copied().unwrap_or("");
-        t!(
-            "{weekday}, {day} {month}",
-            weekday = day,
-            day = self.day,
-            month = month
-        )
+        day_words(self.weekday.into(), self.day.into(), self.month.into())
     }
+}
+
+/// "Samstag, 19. Dezember"; 0 is Sunday and January.
+pub fn day_words(weekday: usize, day: u32, month: usize) -> String {
+    let days: [&str; 7] = [
+        t!("Sunday"),
+        t!("Monday"),
+        t!("Tuesday"),
+        t!("Wednesday"),
+        t!("Thursday"),
+        t!("Friday"),
+        t!("Saturday"),
+    ];
+    t!(
+        "{weekday}, {day} {month}",
+        weekday = days.get(weekday).copied().unwrap_or(""),
+        day = day,
+        month = month_word(month)
+    )
+}
+
+/// 0 is January.
+pub fn month_word(month: usize) -> &'static str {
+    let months: [&str; 12] = [
+        t!("January"),
+        t!("February"),
+        t!("March"),
+        t!("April"),
+        t!("May"),
+        t!("June"),
+        t!("July"),
+        t!("August"),
+        t!("September"),
+        t!("October"),
+        t!("November"),
+        t!("December"),
+    ];
+    months.get(month).copied().unwrap_or("")
 }
 
 /// Fires at the start of every minute of the wall clock.

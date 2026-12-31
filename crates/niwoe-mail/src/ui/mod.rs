@@ -2,8 +2,10 @@
 
 mod app;
 mod art;
+mod ask;
 mod behind;
 mod clip;
+mod dates;
 mod desk;
 mod files;
 mod input;
@@ -14,6 +16,7 @@ mod place;
 #[cfg(test)]
 mod preview;
 mod render;
+mod render_dates;
 mod render_mails;
 mod render_writing;
 mod search;
@@ -22,6 +25,8 @@ mod setup;
 mod tests;
 #[cfg(test)]
 mod tests_art;
+#[cfg(test)]
+mod tests_dates;
 #[cfg(test)]
 mod tests_mails;
 #[cfg(test)]
@@ -45,25 +50,23 @@ use niwoe_client::wl::Wl;
 use niwoe_i18n::t;
 use niwoe_mail::accounts::{Account, Accounts};
 use niwoe_mail::address::Address;
+use niwoe_mail::cal::place::Place;
 use niwoe_mail::letter::Letter;
 use niwoe_mail::net::{self, Trouble};
 use niwoe_mail::post::{Goal, News, Post};
 use niwoe_mail::server::{self, Setup};
 use niwoe_mail::{find, secret, web};
-use niwoe_mime::user_dirs;
 use niwoe_scene::keys::Key;
 use niwoe_scene::window::Button;
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
 use smithay_client_toolkit::reexports::calloop::{EventLoop, LoopHandle};
 use std::path::PathBuf;
-use std::process::Command;
 use std::time::Duration;
 use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::Shape;
 use zeroize::Zeroizing;
 
 use app::{Action, App, Target, M};
-use mails::Want;
 use render_mails::Scratch;
 
 /// So long after a change it is kept.
@@ -94,6 +97,8 @@ enum Got {
     NoDialog,
     Asked(Asked),
     Drawn(u32, Option<web::Drawn>),
+    /// Where the calendars of an account are.
+    Dates(u32, Place),
 }
 
 enum NotAdded {
@@ -281,6 +286,7 @@ impl Ui {
                     post.take(mail, part, Goal::Keep(path));
                 }
             }
+            Got::Dates(id, place) => self.app.dates_found(id, place),
             Got::Drawn(turn, drawn) => self.app.mails.drew(turn, drawn),
             _ => return,
         }
@@ -356,64 +362,6 @@ impl Ui {
         self.redraw();
     }
 
-    /// Pass on what the lists and the open mail need.
-    fn ask(&mut self) {
-        let wants = self.app.wants();
-        for want in wants {
-            if let Want::Open(address) = want {
-                let mut command = Command::new("xdg-open");
-                command.arg(address);
-                self.launch(command);
-                continue;
-            }
-            if let Want::Copy(text) = want {
-                copy_text(&self.wl, self.serial, &text);
-                continue;
-            }
-            if let Want::Start(path) = want {
-                for command in niwoe_client::launch::opening(&[path]) {
-                    self.launch(command);
-                }
-                continue;
-            }
-            let Some(post) = &self.post else { continue };
-            match want {
-                Want::List(scope, count) => post.list(scope, count),
-                Want::Older(scope) => post.older(scope),
-                Want::Find(query, also, count) => post.find(query, also, count),
-                Want::Further(query) => post.find_further(query),
-                Want::Read(id) => post.read(id),
-                Want::Pictures(id) => post.read_with_pictures(id),
-                Want::Change(id, change) => post.change(id, change),
-                Want::Save(letter) => post.save(letter),
-                Want::OpenLetter(id) => post.open_letter(id),
-                Want::DropLetter(id) => post.drop_letter(id),
-                Want::Answer(mail, how, id, own) => post.answer(mail, how, id, own),
-                Want::Send(letter, from) => post.send(letter, from),
-                Want::Detach(letter, file) => post.detach(letter, file),
-                Want::Attach(letter) => {
-                    let file = || niwoe_client::choose::file(t!("Attach a file"), None);
-                    choose(self.got.clone(), file, move |file| Got::File(letter, file));
-                }
-                Want::Accounts => {
-                    if let Err(e) = self.app.accounts.save() {
-                        tracing::warn!("mail.toml: {e}");
-                    }
-                }
-                Want::Show(mail, part) => post.take(mail, part, Goal::Show),
-                Want::Keep(mail, part, name) => {
-                    let got = self.got.clone();
-                    let place = move || {
-                        let dir = user_dirs::folder("XDG_DOWNLOAD_DIR", "Downloads");
-                        niwoe_client::choose::place(t!("Save the attachment"), &dir, &name)
-                    };
-                    choose(got, place, move |path| Got::Place(mail, part, path));
-                }
-                Want::Open(_) | Want::Start(_) | Want::Copy(_) => {}
-            }
-        }
-    }
-
     /// Keep what is written a moment after it was: not every letter.
     fn keep_soon(&mut self) {
         let dirty = self.app.desk.writing.as_ref().is_some_and(|w| w.dirty);
@@ -474,22 +422,6 @@ impl Ui {
     }
 }
 
-/// The user is asked for a path; the dialog blocks its thread.
-fn choose(
-    got: Sender<Got>,
-    ask: impl FnOnce() -> std::io::Result<Option<PathBuf>> + Send + 'static,
-    answer: impl FnOnce(PathBuf) -> Got + Send + 'static,
-) {
-    in_thread("choose", move || match ask() {
-        Ok(Some(path)) => drop(got.send(answer(path))),
-        Ok(None) => {}
-        Err(e) => {
-            tracing::warn!("file dialog: {e}");
-            let _ = got.send(Got::NoDialog);
-        }
-    });
-}
-
 fn forget(id: u32) {
     in_thread("forget", move || {
         if let Err(e) = secret::forget(&id.to_string()) {
@@ -526,6 +458,7 @@ impl Program for Ui {
     }
 
     fn draw(&mut self) {
+        self.app.dates.today = dates::today();
         self.app.arrange();
         self.ask();
         self.picture();

@@ -8,6 +8,13 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
+## Für die nächste Version (noch nicht veröffentlicht)
+
+- **Kalender im Mailprogramm, erster Teil: ansehen.** Monatsblatt, Tag daneben, Kalender ein- und ausblenden, verbinden
+  und trennen. Neue Abhängigkeit `calcard` mit Begleitern (Nutzer, 31.12.2026), GNOME Kalender/Kontakte nicht: eigener
+  Datendienst und zweite Anmeldung. In der VM gegen einen echten Kalenderserver mit erfundenen Terminen gesehen, auch eine
+  Änderung und den Ausfall des Servers. Mit iCloud noch nicht geprüft: das verbindet der Nutzer.
+
 ## 0.35.3 (veröffentlicht am 31.12.2026)
 
 - **Kompositor:** Ein GNOME-Fenster, das man aus einer Bildschirmhälfte zieht, bleibt unter der Maus; vorher sprang es

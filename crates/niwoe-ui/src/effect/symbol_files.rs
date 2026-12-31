@@ -2,7 +2,7 @@
 //! places in its sidebar and the step forward in its path bar; the
 //! categories of the settings page "Standard-Apps". On the same 24-unit
 //! grid as the rest.
-use super::Symbol;
+use super::{rect, Symbol};
 use tiny_skia::PathBuilder;
 
 pub(super) fn files_artwork(symbol: Symbol, path: &mut PathBuilder) {
@@ -139,6 +139,17 @@ pub(super) fn files_artwork(symbol: Symbol, path: &mut PathBuilder) {
             for (y, end) in [(6., 20.), (10., 20.), (14., 20.), (18., 14.)] {
                 path.move_to(4., y);
                 path.line_to(end, y);
+            }
+        }
+        Symbol::Calendar => {
+            rect(path, 4., 5., 20., 20.);
+            for (x, y, to) in [
+                (4., 10., (20., 10.)),
+                (8., 2.5, (8., 7.)),
+                (16., 2.5, (16., 7.)),
+            ] {
+                path.move_to(x, y);
+                path.line_to(to.0, to.1);
             }
         }
         Symbol::Archive => {

@@ -2,6 +2,7 @@
  · Minimized	 · Minimiert
  · minimized	 · minimiert
 (no subject)	(kein Betreff)
+(no title)	(ohne Titel)
 --cancel-label=Cancel	--cancel-label=Abbrechen
 --file-filter=Pictures | *.jpg *.jpeg *.png *.webp	--file-filter=Bilder | *.jpg *.jpeg *.png *.webp
 --ok-label=Choose	--ok-label=Auswählen
@@ -36,6 +37,7 @@ A##key	B
 ACTIVE	AKTIV
 After the first time, until you quit	Nach dem ersten Mal, bis du beendest
 APPS	PROGRAMME
+All day	Ganztägig
 Asked by {program}	Gefragt von {program}
 At the top in three parts.	Oben, in drei Teilen.
 ATTACHMENTS	ANHÄNGE
@@ -158,6 +160,8 @@ Bucharest	Bukarest
 By hand	Von Hand
 C##key	K
 CATEGORIES	KATEGORIEN
+Calendar	Kalender
+Cancelled##event	Abgesagt
 Choose a driver	Treiber wählen
 Choose one below. It then stays and is offered in every program.	Wähle unten einen aus. Er bleibt dann und steht in jedem Programm zur Auswahl.
 COLLECTION	SAMMLUNG
@@ -222,6 +226,7 @@ Confirm	Bestätigen
 Conflict: the configuration changed	Konflikt: Konfiguration geändert
 Conflict: the panel was changed in the meantime. Check your draft and save again.	Konflikt: Leiste wurde zwischenzeitlich geändert. Entwurf prüfen und erneut speichern.
 Connect	Verbinden
+Connect calendars	Kalender verbinden
 Connect to Wi-Fi	Mit WLAN verbinden
 Connected	Verbunden
 Connected · battery {percent} %	Verbunden · Akku {percent} %
@@ -323,6 +328,7 @@ Expires tomorrow	Läuft morgen ab
 Expires##password	Läuft ab
 Extend	Erweitern
 FALSE	FALSCH
+Fetching the appointments …	Termine werden geholt …
 Films and running updates keep it awake.	Filme und laufende Updates halten den Rechner wach.
 Forest	Wald
 FREE	FREI
@@ -536,6 +542,7 @@ Look inside	Durchsuchen
 Looking at the place	Der Ort wird geprüft
 Looking for drives	Platten werden gesucht
 Looking for it …	Wird gesucht …
+Looking for the calendar server …	Kalenderserver wird gesucht …
 Looking through the files	Die Dateien werden durchgesehen
 Luxembourg	Luxemburg
 Mail · {count} unread	Mail · {count} ungelesen
@@ -622,6 +629,7 @@ Music folders	Musikordner
 Mute	Stumm
 Mute microphone	Mikrofon stumm
 Muted	Stumm
+NIWOE shows the appointments of your mail accounts. It asks the calendar server of the same provider, with the password of the account, and changes nothing there.	NIWOE zeigt die Termine deiner Mailkonten. Gefragt wird der Kalenderserver desselben Anbieters, mit dem Passwort des Kontos. Geändert wird dort nichts.
 Needed by {package}	Wird von {package} gebraucht
 Needed by {package} and {count} more	Wird von {package} und {count} weiteren gebraucht
 New password for a key	Neues Passwort für einen Schlüssel
@@ -746,6 +754,7 @@ Nothing found. Please write the servers down.	Nichts gefunden. Bitte trage die S
 Nothing found. There are more apps on the page “Flathub”.	Nichts gefunden. Mehr Programme gibt es auf der Seite „Flathub“.
 Nothing is backed up yet	Noch ist nichts gesichert
 Nothing more	Nichts weiter
+Nothing on this day	An diesem Tag ist nichts
 Nothing was heard. Is the microphone muted?	Nichts gehört. Ist das Mikrofon stumm?
 Notifications	Benachrichtigungen
 Nov	Nov.
@@ -756,6 +765,7 @@ On this computer	Auf diesem Rechner
 Once more, please	Bitte noch einmal
 One moment …	Einen Moment …
 One on a USB cable that is not listed may need a driver.	Fehlt einer am USB-Kabel in der Liste, braucht er vielleicht einen Treiber.
+Only with the login in the browser, which NIWOE cannot do yet	Nur mit Anmeldung im Browser, das kann NIWOE noch nicht
 Open again with a touch	Mit einer Berührung wieder öffnen
 OPEN ANYWAY WITH	TROTZDEM ÖFFNEN MIT
 OTHER APPS	WEITERE PROGRAMME
@@ -949,6 +959,7 @@ Renew	Erneuern
 Renew encryption	Verschlüsselung erneuern
 Renew encryption?	Verschlüsselung erneuern?
 Renewing the keys of the repositories first …	Die Schlüssel der Paketquellen werden zuerst erneuert …
+Repeats	Wiederholt sich
 Replace	Ersetzen
 Reply	Antworten
 Reply to all	Allen antworten
@@ -1156,9 +1167,12 @@ System	System
 System bus: {error}	Systembus: {error}
 System status	Systemstatus
 System##language	System
+The calendar server gives no answer that makes sense	Der Kalenderserver antwortet nicht verständlich
+The calendar server refuses the password	Der Kalenderserver lehnt das Passwort ab
 The package libfido2 is missing	Das Paket libfido2 fehlt
 The printer could not be removed	Der Drucker wurde nicht entfernt
 The printer could not be set up	Der Drucker wurde nicht eingerichtet
+The provider names no calendar server	Der Anbieter nennt keinen Kalenderserver
 The two passwords differ	Die beiden Passwörter sind verschieden
 This is another YubiKey than before	Das ist ein anderer YubiKey als vorhin
 This YubiKey asks for its PIN, that does not work here	Dieser YubiKey verlangt seine PIN, das geht hier nicht

@@ -17,6 +17,7 @@ use niwoe_scene::touch::Touch;
 use niwoe_scene::window::{self, Button, Buttons};
 use niwoe_tokens::{Input, Mail};
 
+use super::dates::{self, Dates, When};
 use super::desk::Desk;
 use super::mails::{Mails, Want};
 use super::page::Look;
@@ -78,6 +79,8 @@ pub enum Target {
     /// Fetch all mail anew: what is here cannot be opened.
     Anew,
     Setup(Part),
+    /// A part of the calendar.
+    Date(When),
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -113,6 +116,7 @@ pub struct App {
     pub chosen: usize,
     pub mails: Mails,
     pub desk: Desk,
+    pub dates: Dates,
     /// The field for the name of an account, while it is written in.
     pub naming: Option<(u32, Field)>,
     /// The part the pointer selects text in.
@@ -147,6 +151,7 @@ impl App {
             chosen: 0,
             mails: Mails::default(),
             desk: Desk::default(),
+            dates: Dates::new(dates::today()),
             naming: None,
             draws: None,
             doing: None,
@@ -228,6 +233,10 @@ impl App {
                 }
             }
             News::Taken(taken) => self.taken(taken),
+            News::Calendars(all) => self.dates_heard(all),
+            News::Dates(id, state) => drop(self.dates.states.insert(id, state)),
+            News::Days(days, all) if days == self.dates.span() => self.dates.all = all,
+            News::Days(..) => return,
             News::Read(id, got) => {
                 let pane = self.mails.panes(self.width, self.height).read;
                 self.mails.came(id, got, pane.map_or(0.0, |r| r.w));
@@ -261,6 +270,7 @@ impl App {
     pub fn arrange(&mut self) {
         self.mails.arrange(self.width, self.height);
         self.arrange_letter();
+        self.arrange_dates();
         let area = self.side_rows();
         let height = (self.side().len() as i32 * M.row) as f32;
         self.side_scroll.by(0.0, area.h, height);
@@ -268,7 +278,8 @@ impl App {
 
     /// A list shows, no page of an account and no card.
     pub fn shows_mails(&self) -> bool {
-        self.setup.is_none() && self.broken.is_none() && self.mails.scope.is_some()
+        let page = self.setup.is_some() || self.broken.is_some() || self.dates.on;
+        !page && self.mails.scope.is_some()
     }
 
     /// What the service is to be asked for.
@@ -318,6 +329,7 @@ impl App {
         if !accounts.is_empty() && self.desk.ready {
             rows.push(Target::New);
         }
+        rows.extend(self.dates_rows());
         rows.extend(self.desk.letters.iter().map(|l| Target::Letter(l.id)));
         if accounts.len() > 1 {
             rows.push(Target::All);
@@ -443,6 +455,9 @@ impl App {
             let mut rows = self.side().into_iter().enumerate();
             let hit = rows.find(|(i, _)| self.row(*i).contains(x, y));
             return hit.map_or(Target::Ground, |(_, target)| target);
+        }
+        if self.dates.on {
+            return self.dates_at(x, y);
         }
         match self.spot_at(x, y) {
             Some(Some(spot)) => return Target::Write(spot),

@@ -409,6 +409,7 @@ pub fn account(id: u32, address: &Address, setup: Setup) -> Account {
         provider: setup.name,
         imap: setup.imap,
         smtp: setup.smtp,
+        calendar: None,
     }
 }
 

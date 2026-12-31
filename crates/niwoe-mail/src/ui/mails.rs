@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+use chrono::NaiveDate;
 use niwoe_i18n::t;
 use niwoe_mail::desk::{Line, Lines, Reading, Shelf};
 use niwoe_mail::letter::{Answer, Letter, Person};
@@ -54,6 +55,14 @@ pub enum Want {
     Keep(i64, u32, String),
     /// The accounts are to be written down.
     Accounts,
+    /// The calendars: where an account has them, what is on these days, which
+    /// show, and ask the providers now.
+    FindDates(u32),
+    Days(NaiveDate, NaiveDate),
+    ShowCalendar(i64, bool),
+    DatesAgain,
+    /// The accounts are others now.
+    Staff,
     /// Into the clipboard.
     Copy(String),
     /// A page or an address, with the program for it.

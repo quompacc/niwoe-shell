@@ -6,6 +6,7 @@
 //! changed and the server has not heard of yet, and `letter`: what is being
 //! written.
 
+mod calendar;
 mod folders;
 mod key;
 mod letters;
@@ -148,6 +149,31 @@ const STEPS: &[&str] = &[
         data      BLOB NOT NULL
     ) STRICT;
     CREATE INDEX letter_file_letter ON letter_file (letter_id);",
+    // `href` is where it is at the provider, `tag` the version that is here;
+    // a calendar has one once everything in it is here. `first` and `last`
+    // are the days an event may be on, counted from the year 1; one without
+    // `last` has no end.
+    "CREATE TABLE calendar (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        account_id INTEGER NOT NULL,
+        href       TEXT NOT NULL,
+        name       TEXT NOT NULL,
+        color      INTEGER,
+        tag        TEXT,
+        shown      INTEGER NOT NULL DEFAULT 1,
+        UNIQUE (account_id, href)
+    ) STRICT;
+    CREATE TABLE event (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        calendar_id INTEGER NOT NULL REFERENCES calendar (id) ON DELETE CASCADE,
+        href        TEXT NOT NULL,
+        tag         TEXT NOT NULL,
+        raw         TEXT NOT NULL,
+        first       INTEGER NOT NULL,
+        last        INTEGER,
+        UNIQUE (calendar_id, href)
+    ) STRICT;
+    CREATE INDEX event_days ON event (first, last);",
 ];
 
 /// Why the database did not do it.

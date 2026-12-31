@@ -17,6 +17,7 @@ use super::render::{render, Frame};
 use super::setup::{Part, Stage};
 use super::tests::{click, german, searched, with_accounts, write};
 use super::tests_art;
+use super::tests_dates;
 use super::tests_mails::{self, reading};
 use super::tests_search;
 use super::tests_text;
@@ -40,7 +41,7 @@ fn doing(connection: Connection, first: bool, kept: u32, why: Option<Trouble>) -
 fn preview() {
     let dir = std::env::var_os("NIWOE_MAIL_PREVIEW").map(PathBuf::from);
     type Page = fn() -> App;
-    let pages: [(&str, Page); 31] = [
+    let pages: [(&str, Page); 34] = [
         ("adresse", || App::new(Ok(Accounts::default()))),
         ("adresse-falsch", || {
             let mut a = App::new(Ok(Accounts::default()));
@@ -185,6 +186,11 @@ fn preview() {
             write(&mut a, "max@");
             click(&mut a, Target::Write(Spot::Send));
             a
+        }),
+        ("kalender", || tests_dates::january(M.width, M.height)),
+        ("kalender-offen", || tests_dates::opened(M.width, M.height)),
+        ("kalender-konten", || {
+            tests_dates::connecting(M.width, M.height)
         }),
         ("unlesbar", || {
             App::new(Err("expected `=` at line 3".into()))

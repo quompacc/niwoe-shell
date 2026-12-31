@@ -2,6 +2,7 @@
 //! every account. The window tells it which accounts there are and hears
 //! how they are doing.
 
+mod calendar;
 mod letters;
 mod parts;
 mod search;
@@ -14,10 +15,12 @@ use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
+use chrono::NaiveDate;
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
 
 use crate::accounts::Account;
+use crate::cal::{self, Calendar, Happening};
 use crate::desk::{self, Lines, Reading, Shelf};
 use crate::letter::{Attached, Flaw, Letter};
 use crate::net::{smtp, Role, Trouble};
@@ -29,6 +32,7 @@ pub use letters::{sender, NoFile};
 pub use parts::{Goal, Taken};
 pub use search::Query;
 
+use calendar::{Dates, Desk};
 use letters::About;
 use search::{Away, Look};
 use whole::whole;
@@ -95,6 +99,12 @@ pub enum News {
     NotKept(i64),
     /// What became of a file of a mail.
     Taken(Taken),
+    /// These calendars there are; what is in them may be different, too.
+    Calendars(Vec<Calendar>),
+    /// How the calendars of an account are doing.
+    Dates(u32, cal::State),
+    /// What takes place from the first of these days to the last.
+    Days((NaiveDate, NaiveDate), Vec<Happening>),
 }
 
 enum Order {
@@ -112,6 +122,7 @@ enum Order {
     Read(i64, bool),
     Change(i64, Change),
     Take(i64, u32, Goal),
+    Dates(Dates),
     /// Give up what cannot be opened and fetch it all once more.
     Anew,
 }
@@ -134,6 +145,7 @@ impl Post {
             accounts: Vec::new(),
             lines: HashMap::new(),
             away: None,
+            dates: Desk::default(),
         };
         std::thread::Builder::new()
             .name("post".into())
@@ -194,6 +206,7 @@ struct Office {
     accounts: Vec<Account>,
     lines: HashMap<u32, Line>,
     away: Away,
+    dates: Desk,
 }
 
 struct Open {
@@ -238,6 +251,10 @@ impl Office {
                     self.take(mail, part, goal);
                     continue;
                 }
+                Order::Dates(dates) => {
+                    self.dates(dates);
+                    continue;
+                }
                 Order::Settle(done) => {
                     let _ = done.send(());
                     continue;
@@ -251,6 +268,7 @@ impl Office {
                     for line in self.lines.values() {
                         let _ = line.commands.try_send(Command::Retry);
                     }
+                    self.dates.again();
                 }
                 Order::Anew if self.open.is_none() => self.throw_away(),
                 Order::Anew => {}
@@ -296,6 +314,8 @@ impl Office {
             tracing::warn!("stored mail: {e}");
         }
         self.letters();
+        self.connect_dates().await;
+        let Some(open) = &self.open else { return };
         for account in &self.accounts {
             if !self.lines.contains_key(&account.id) {
                 // What is here shows before anything is connected.
@@ -439,6 +459,16 @@ fn lock(store: &Mutex<Store>) -> std::sync::MutexGuard<'_, Store> {
     store.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+fn password(id: u32) -> sync::Password {
+    Arc::new(move || match secret::of(&id.to_string()) {
+        Ok(password) => password,
+        Err(e) => {
+            tracing::warn!("keyring: {e}");
+            None
+        }
+    })
+}
+
 fn line(account: &Account, store: &Arc<Mutex<Store>>, tell: &Tell) -> Line {
     let id = account.id;
     let over = account.smtp.clone();
@@ -449,13 +479,7 @@ fn line(account: &Account, store: &Arc<Mutex<Store>>, tell: &Tell) -> Line {
             let over = over.clone();
             Box::pin(async move { smtp::send(&over, &password, &mail).await })
         }),
-        password: Arc::new(move || match secret::of(&id.to_string()) {
-            Ok(password) => password,
-            Err(e) => {
-                tracing::warn!("keyring: {e}");
-                None
-            }
-        }),
+        password: password(id),
     };
     let (commands, receiver) = mpsc::channel(16);
     let state = Mutex::new(State {
@@ -531,53 +555,4 @@ fn heard(state: &mut State, event: &Event) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use niwoe_sys::scrap::Scrap;
-    use std::os::unix::fs::PermissionsExt;
-    use zeroize::Zeroizing;
-
-    #[test]
-    fn it_is_private_opened_once_and_never_with_a_new_key() {
-        let dir = Scrap::new("post");
-        let mail = dir.join("niwoe/mail");
-        let key: fn(bool) -> Result<Key, KeyTrouble> = |_| Ok(Zeroizing::new([7; 32]));
-        let first = open(&mail, key).ok().unwrap();
-        let mode = |path: &Path| std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
-        assert_eq!(mode(&mail), 0o700);
-        for name in [FILE, "mail.db-wal", "mail.db-shm", "mail.lock"] {
-            assert_eq!(mode(&mail.join(name)), 0o600, "{name}");
-        }
-        assert_eq!(open(&mail, key).err(), Some(Shut::Elsewhere));
-        drop(first);
-        // The keyring has no key: what is there may not be written over.
-        let none: fn(bool) -> Result<Key, KeyTrouble> = |kept| {
-            assert!(kept);
-            Err(KeyTrouble::Missing)
-        };
-        assert_eq!(open(&mail, none).err(), Some(Shut::Key));
-        assert!(open(&mail, |_| Ok(Zeroizing::new([8; 32]))).err() == Some(Shut::Key));
-        assert!(open(&mail, key).is_ok());
-    }
-
-    #[test]
-    fn a_problem_is_over_once_it_is_connected() {
-        let mut state = State {
-            connection: Connection::Connecting,
-            first: false,
-            kept: 0,
-            why: None,
-        };
-        heard(&mut state, &Event::Problem(Problem::Net(Trouble::Network)));
-        let status = |connection| Event::Status {
-            connection,
-            first_sync: None,
-        };
-        heard(&mut state, &status(Connection::Offline));
-        assert_eq!(state.why, Some(Trouble::Network));
-        heard(&mut state, &status(Connection::Connecting));
-        assert_eq!(state.why, Some(Trouble::Network));
-        heard(&mut state, &status(Connection::Connected));
-        assert_eq!(state.why, None);
-    }
-}
+mod tests;

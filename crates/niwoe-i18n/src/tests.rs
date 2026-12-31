@@ -147,6 +147,8 @@ fn every_text_has_a_german_line_and_every_line_a_text() {
             read_sources(&path.join("src"), &mut used);
         }
     }
+    // Here the rest is only examples.
+    used.extend(texts(include_str!("week.rs")));
     let there: BTreeSet<String> = lines().map(|(english, _)| english.to_string()).collect();
     let missing: Vec<_> = used.difference(&there).collect();
     let unused: Vec<_> = there.difference(&used).collect();

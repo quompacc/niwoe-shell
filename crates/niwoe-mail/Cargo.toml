@@ -11,8 +11,13 @@ description = "Mail for NIWOE: any provider, small on purpose"
 # certificates checked against the system's store. rusqlite with the system's
 # SQLCipher keeps the mail encrypted; mail-parser reads MIME; html5ever, url,
 # idna, psl and unicode-script see through what a mail pretends to be.
+# calcard (approved 2026-12-31) reads appointments and address cards and works
+# out series and time zones; chrono and chrono-tz are the dates it speaks in.
 [dependencies]
 async-imap = { version = "0.12.0", default-features = false, features = ["runtime-tokio"] }
+calcard = { version = "0.3.14", default-features = false }
+chrono = { version = "0.4", default-features = false }
+chrono-tz = { version = "0.10", default-features = false }
 futures-util = { version = "0.3", default-features = false }
 html5ever = "0.40.1"
 idna = "1.1.0"

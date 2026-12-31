@@ -25,6 +25,8 @@ pub enum Symbol {
     Download,
     History,
     Clock,
+    /// The mail program: the sheet of a month.
+    Calendar,
     List,
     Grid,
     Search,
@@ -569,7 +571,8 @@ pub(super) fn artwork(symbol: Symbol) -> Option<Path> {
         | Symbol::Paperclip
         | Symbol::TextLines
         | Symbol::LineWrap
-        | Symbol::Archive => files_artwork(symbol, &mut path),
+        | Symbol::Archive
+        | Symbol::Calendar => files_artwork(symbol, &mut path),
         Symbol::Cloud
         | Symbol::SunCloud
         | Symbol::Fog

@@ -181,7 +181,9 @@ impl App {
     }
 
     /// Away from the page; what was written stays.
+    /// And the calendar: something else is to show.
     pub fn leave_letter(&mut self) {
+        self.dates.on = false;
         self.desk.opening = None;
         let Some(writing) = &self.desk.writing else {
             return;

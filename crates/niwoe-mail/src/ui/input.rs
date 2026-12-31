@@ -124,6 +124,7 @@ impl App {
             Target::KeepFile(i) => self.mails.take_file(i, true),
             Target::Tool(tool) => self.use_tool(tool),
             Target::Do(what) => self.act(what),
+            Target::Date(what) => self.use_date(what),
             Target::Back => self.mails.close(),
             Target::Again => return Action::Again,
             Target::Anew => return Action::Anew,
@@ -156,6 +157,8 @@ impl App {
         let moved = if x < f64::from(M.side) {
             let height = (self.side().len() as i32 * M.row) as f32;
             self.side_scroll.by(way, area.h, height)
+        } else if self.dates.on {
+            self.dates_wheel(steps, x, y)
         } else if self.desk.writing.is_some() && x >= f64::from(self.writing_pane().x) {
             let pane = self.writing_pane();
             let writing = self.desk.writing.as_mut();
@@ -188,6 +191,7 @@ impl App {
         let gone = self.accounts.all.remove(self.chosen);
         self.states.remove(&gone.id);
         self.mails.shelves.remove(&gone.id);
+        self.dates.states.remove(&gone.id);
         self.chosen = self.chosen.saturating_sub(1);
         if self.accounts.all.is_empty() {
             self.setup = Some(Draft::new());
@@ -232,6 +236,9 @@ impl App {
         if mods.ctrl && key == Key::Char('n') {
             self.write_new(Letter::default());
             return Action::Redraw;
+        }
+        if self.dates.on {
+            return self.dates_key(key);
         }
         if self.shows_mails() && mods.ctrl && key == Key::Char('f') {
             self.go_search();

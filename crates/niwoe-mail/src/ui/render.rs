@@ -17,8 +17,10 @@ use niwoe_ui::effect::Symbol;
 use tiny_skia::{Pixmap, PixmapMut};
 
 use super::app::{App, Target, M};
+use super::dates::When;
 use super::mails::shelf_word;
 use super::place::{back_word, go_word, hand_word};
+use super::render_dates::{color, dates};
 use super::render_mails::{mails, over, Scratch};
 use super::render_writing::writing;
 use super::setup::{Draft, Part, Stage, KINDS};
@@ -44,6 +46,7 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &App, frame: &mut 
             // In a narrow window the page takes the place of the list.
             let beside = app.writing_pane().x > M.side as f32;
             match (&app.desk.writing, app.shows_mails()) {
+                _ if app.dates.on => dates(out, app, p, &mut scratch.read),
                 (None, false) => account(out, app, p),
                 (Some(_), _) if !beside => {}
                 _ => mails(out, app, p, scratch),
@@ -88,7 +91,7 @@ fn side(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Option<Pixmap>
 
 fn row(out: &mut PixmapMut, app: &App, target: Target, r: Rect, p: Palette) {
     let mails = &app.mails;
-    let writes = app.desk.writing.is_some();
+    let writes = app.desk.writing.is_some() || app.dates.on;
     let (mut sign, mut name, mut count, mut depth) = (Symbol::Plus, t!("Add account"), 0, 0);
     let mut ink = p.text_dim;
     let here = match target {
@@ -115,6 +118,24 @@ fn row(out: &mut PixmapMut, app: &App, target: Target, r: Rect, p: Palette) {
         Target::All => {
             (sign, name, count) = (Symbol::Mail, t!("All inboxes"), mails.unread());
             !writes && mails.scope == Some(ListScope::Unified)
+        }
+        Target::Date(When::Sheet) => {
+            (sign, name) = (Symbol::Calendar, t!("Calendar"));
+            app.dates.on && !app.dates.accounts
+        }
+        Target::Date(When::Accounts) => {
+            (sign, name, depth) = (Symbol::Plus, t!("Connect calendars"), 1);
+            app.dates.accounts
+        }
+        Target::Date(When::Calendar(id)) => {
+            if let Some(calendar) = app.dates.calendar(id) {
+                (name, depth) = (&calendar.name, 1);
+                (sign, ink) = match calendar.shown {
+                    true => (Symbol::CheckCircle, color(app, id, p)),
+                    false => (Symbol::Minus, p.text_dim),
+                };
+            }
+            false
         }
         Target::Account(i) => {
             (sign, name) = (Symbol::User, &app.accounts.all[i].address);

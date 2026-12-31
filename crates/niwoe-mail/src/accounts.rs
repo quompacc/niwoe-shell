@@ -19,6 +19,9 @@ pub struct Account {
     pub name: String,
     /// What the provider calls itself.
     pub provider: String,
+    /// Where its calendars are, once the user wants them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calendar: Option<String>,
     pub imap: Server,
     pub smtp: Server,
 }
@@ -90,6 +93,7 @@ mod tests {
             provider: setup.name.clone(),
             imap: setup.imap.clone(),
             smtp: setup.smtp.clone(),
+            calendar: Some("https://dav.example.org/".into()),
         };
         let mut all = Accounts::default();
         assert_eq!(all.next_id(), 0);

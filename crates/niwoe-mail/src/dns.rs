@@ -40,6 +40,11 @@ pub fn named(address: &Address) -> Option<Setup> {
     })
 }
 
+/// The calendar server a domain names (RFC 6764).
+pub fn calendar_server(domain: &str) -> Option<(String, u16)> {
+    service_at(&query(&format!("_caldavs._tcp.{domain}."), SRV)?)
+}
+
 /// Host and port of the preferred SRV record.
 fn service_at(answer: &[u8]) -> Option<(String, u16)> {
     let one = |at| {

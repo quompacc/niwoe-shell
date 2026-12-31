@@ -42,6 +42,7 @@ fn native_symbols_render_without_font_glyphs_and_reuse_matching_rasters() {
         Symbol::Download,
         Symbol::History,
         Symbol::Clock,
+        Symbol::Calendar,
         Symbol::List,
         Symbol::Settings,
         Symbol::Network,

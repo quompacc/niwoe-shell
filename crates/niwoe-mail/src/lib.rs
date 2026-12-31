@@ -5,6 +5,7 @@
 pub mod accounts;
 pub mod address;
 pub mod autoconfig;
+pub mod cal;
 pub mod clean;
 pub mod desk;
 pub mod dns;

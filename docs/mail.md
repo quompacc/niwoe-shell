@@ -96,6 +96,26 @@ sondern den Dienst (`Post::list`, `older`, `read`), und hört die Antwort als `N
   geht nicht.
 - Eine Mail, die offen und angekommen ist, gilt als gelesen. Knöpfe darüber, die rechte Maustaste in der Liste, Entf.
 
+## Kalender
+
+`src/cal/` in der Bibliothek, `post/calendar.rs` im Dienst, `ui/dates.rs` und `ui/render_dates.rs` im Fenster. Bisher **nur
+lesen**: Nach außen gehen `PROPFIND` und `REPORT`, andere Befehle kennt `cal/http.rs` nicht.
+
+- **Verbinden will der Nutzer selbst:** Die Seite „Kalender verbinden“ nennt zuerst den Server, erst der Knopf schickt das
+  Passwort des Mailkontos dorthin. Die Adresse steht danach als `calendar` in `mail.toml`; „Trennen“ wirft die Termine hier weg.
+- **Server finden** (`cal/place.rs`): kleine Liste nach dem Mailserver, sonst der SRV-Eintrag der Domain. Er ist nicht
+  signiert, darum zählt nur ein Server desselben Besitzers; dasselbe gilt für jede Umleitung und jeden Verweis des Servers.
+  Google lässt nur über den Browser hinein und geht noch nicht. Von Hand eintragen (Nextcloud) geht noch nicht.
+- **Abgleich** (`cal/sync.rs`): alle 15 Minuten und mit F5. Nur Kalender mit neuer Kennung werden angesehen, nur geänderte
+  Termine geholt. Nach einem abgelehnten Passwort erst wieder, wenn der Nutzer es will.
+- **Rechnen** (`cal/dates.rs`): `calcard` 0.3.14 liest Termine und löst Serien auf. Zwei seiner Fehler werden vorher
+  berichtigt (`mend`): Serien mit Zeiten in UTC lagen eine Stunde oder zwei daneben, und ein Serienende in UTC verlor den
+  letzten Tag. `tests_dates.rs` hält beides fest; bei einer neuen Version prüfen, ob `mend` noch nötig ist.
+- Termine liegen in derselben verschlüsselten Datenbank (`calendar`, `event`). Text von außen wird bereinigt.
+- `tools/mail/caldav.sh` prüft den Abgleich gegen einen echten Server (Radicale), der nur dafür läuft.
+
+Es fehlen: anlegen und ändern, Einladungen aus Mails, Erinnerungen, Wochenansicht, Kontakte.
+
 ## Suchen
 
 - Das Feld steht über der Liste (Strg+F). Beim Tippen kommt sofort, was hier liegt: jedes Wort, auch mitten in einem
