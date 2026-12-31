@@ -193,6 +193,8 @@ async fn serve(
                 Ok(id) => {
                     let mut said = said.lock().unwrap_or_else(PoisonError::into_inner);
                     said.insert(id, about);
+                    // Not when one is closed: a click closes it, too.
+                    said.retain(|old, _| old + REMEMBERED > id);
                 }
                 Err(e) => tracing::warn!("message: {e}"),
             },

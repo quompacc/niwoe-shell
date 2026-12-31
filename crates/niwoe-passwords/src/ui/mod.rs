@@ -2,6 +2,7 @@
 //! happens: input, an answer of a thread, the seconds of a code in sight.
 
 mod app;
+mod behind;
 mod card;
 mod clip;
 mod crumbs;
@@ -43,6 +44,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
+use niwoe_client::background::{self, Asked, Background, Start};
 use niwoe_client::keyboard::Keyboard;
 use niwoe_client::look::Look;
 use niwoe_client::pane::{Kind, Pane};
@@ -51,6 +53,7 @@ use niwoe_client::start::in_thread;
 use niwoe_client::wl::Wl;
 use niwoe_i18n::t;
 use niwoe_scene::keys::Key;
+use niwoe_scene::window::Button;
 use niwoe_sys::inotify::Followed;
 use niwoe_sys::local_time;
 use niwoe_vault::Vault;
@@ -105,6 +108,8 @@ pub enum Got {
     NoKey(std::io::Error),
     /// Files cannot be chosen now.
     NoDialog,
+    /// From outside the window.
+    Asked(Asked),
     /// The computer goes to sleep, or woke up.
     Sleep,
 }
@@ -136,6 +141,8 @@ pub struct Ui {
     closing: bool,
     /// Looks whether a YubiKey waits to be touched.
     touching: bool,
+    /// How it is called back once its window is gone.
+    behind: Option<Background>,
 }
 
 /// Where older versions of a database go once it is written.
@@ -155,6 +162,16 @@ pub fn run(database: Option<PathBuf>) -> Result<(), String> {
     let mut event_loop: EventLoop<'static, Ui> = EventLoop::try_new().map_err(|e| failed(&e))?;
     let handle = event_loop.handle();
     let got = channel_to(&handle, Ui::got)?;
+    let words = database
+        .iter()
+        .filter_map(|d| d.to_str().map(str::to_owned));
+    let asks = got.clone();
+    let asked = move |asked| drop(asks.send(Got::Asked(asked)));
+    let entries = behind::entries();
+    let behind = match background::start(behind::about(), words.collect(), entries, asked) {
+        Start::Here(behind) => behind,
+        Start::Elsewhere => return Ok(()),
+    };
     let mut settings = Settings::load();
     if let Some(database) = database {
         if settings.database.as_ref() != Some(&database) {
@@ -182,6 +199,7 @@ pub fn run(database: Option<PathBuf>) -> Result<(), String> {
         saving: false,
         closing: false,
         touching: false,
+        behind,
         handle: handle.clone(),
     };
     ui.window.set_title(t!("Passwords"));
@@ -194,12 +212,12 @@ pub fn run(database: Option<PathBuf>) -> Result<(), String> {
 impl Ui {
     /// Draw again with every second while a code is in sight.
     fn tick(&mut self) {
-        if self.ticking || !self.app.counts() {
+        if self.ticking || !self.window.is_shown() || !self.app.counts() {
             return;
         }
         let timer = Timer::from_duration(to_next_second());
         let started = self.handle.insert_source(timer, |_, _, ui| {
-            if ui.app.counts() {
+            if ui.window.is_shown() && ui.app.counts() {
                 // On another workspace no picture is asked for: this then
                 // only marks the window as to be drawn.
                 ui.ticking = true;
@@ -275,6 +293,7 @@ impl Ui {
                 let said = t!("Files cannot be chosen at the moment");
                 self.app.file_trouble(said.into());
             }
+            Got::Asked(asked) => self.asked(asked),
             Got::Sleep => self.lock(),
         }
         self.redraw();
@@ -321,15 +340,9 @@ impl Ui {
         match action {
             Action::None => return,
             Action::Redraw => {}
-            // The second time without waiting: a server may never answer.
-            Action::Close if self.closing => self.running = false,
-            Action::Close => {
-                if let Some(job) = self.app.unsaved() {
-                    self.save(job, true);
-                }
-                self.closing = self.saving;
-                self.running = self.saving;
-            }
+            Action::Close if self.stays() => return self.put_away(),
+            Action::Close => self.quit(),
+            Action::Frame(Button::Minimize) if self.behind.is_some() => return self.put_away(),
             Action::Save(job) => self.save(job, false),
             Action::Tell(what) => self.tell(what),
             Action::Move => self.window.grab(&self.wl, self.app.frame, serial),
@@ -379,6 +392,19 @@ impl Ui {
             }
         }
         self.redraw();
+    }
+
+    fn quit(&mut self) {
+        // The second time without waiting: a server may never answer.
+        if self.closing {
+            self.running = false;
+            return;
+        }
+        if let Some(job) = self.app.unsaved() {
+            self.save(job, true);
+        }
+        self.closing = self.saving;
+        self.running = self.saving;
     }
 
     fn tell(&mut self, told: String) {

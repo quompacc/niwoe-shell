@@ -195,3 +195,11 @@ Restrisiken:
 - Ältere Einmalcode-Felder (`TimeOtp-*`, `TOTP Seed`) und Verweise (`{REF:…}`) erscheinen roh.
 - Große Datenbanken,
   KeePassium.
+
+## Im Hintergrund
+
+Seit 31.12.2026: Ist eine Datenbank offen, legt Schließen das Fenster nur weg; Minimieren tut das immer. Das Symbol in der
+Leiste holt es zurück und kann sperren und beenden (`niwoe_client::background`). Gesperrt wird wie bisher: nach fünf
+Minuten ohne Eingabe, mit dem Bildschirm und vor der Bereitschaft. Ein zweiter Start zeigt das laufende Fenster; eine
+andere Datei sperrt zuerst, was offen ist. Über den Bus lässt sich nichts entsperren. Das Entsperren mit einer Berührung
+des YubiKeys steht noch aus ([VORHABEN.md](VORHABEN.md)).
