@@ -7,7 +7,7 @@ use niwoe_folder::browser::Sort;
 use niwoe_sys::atomic_file::{write_atomic, MODE_PRIVATE};
 use serde::{Deserialize, Serialize};
 
-use crate::ui::columns::Column;
+use crate::ui::columns::{Column, Widths};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -64,6 +64,8 @@ pub struct Settings {
     pub one_click: bool,
     /// The columns of the list beside the name, in any order.
     pub columns: Vec<Column>,
+    /// Those the user pulled wider or narrower.
+    pub widths: Widths,
 }
 
 impl Default for Settings {
@@ -77,6 +79,7 @@ impl Default for Settings {
             details: true,
             one_click: false,
             columns: vec![Column::Kind, Column::Changed, Column::Size],
+            widths: Widths::new(),
         }
     }
 }
@@ -121,6 +124,7 @@ mod tests {
             order: Order::Changed,
             descending: true,
             columns: vec![Column::Owner],
+            widths: Widths::from([(Column::Owner, 222)]),
             ..Settings::default()
         };
         assert_eq!(Settings::read(&toml::to_string(&s).unwrap()), s);

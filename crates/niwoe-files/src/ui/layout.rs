@@ -36,6 +36,8 @@ pub enum Target {
     /// "Durchsuchen" in the network.
     Browse,
     Head(Sort),
+    /// Between the heads of two columns.
+    Edge(usize),
     Item(usize),
     /// Beside the items: a frame around some starts here.
     Files,

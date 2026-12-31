@@ -3,6 +3,7 @@
 //! tiles, draft board 02). Built when the listing, the view or the size
 //! changes; drawing and the pointer only read it.
 
+use super::widths::{Widths, NAME_LEAST};
 use std::ops::Range;
 
 use niwoe_tokens::FileDialog;
@@ -270,11 +271,26 @@ pub struct Columns {
     pub name_x: f32,
     pub name_w: f32,
     pub date_x: f32,
+    pub date_w: f32,
     pub size_right: f32,
 }
 
 impl Columns {
-    pub fn new(width: f32, multiple: bool) -> Columns {
+    pub fn new(width: f32, multiple: bool, own: Widths) -> Columns {
+        let columns = Self::with(width, multiple, own);
+        // In a small dialog the first widths.
+        if columns.name_w < NAME_LEAST {
+            let first = Widths::default();
+            let less = Widths {
+                date: own.date.min(first.date),
+                size: own.size.min(first.size),
+            };
+            return Self::with(width, multiple, less);
+        }
+        columns
+    }
+
+    fn with(width: f32, multiple: bool, own: Widths) -> Columns {
         let pad = D.row_pad as f32;
         let gap = D.button_gap as f32;
         let check_x = multiple.then_some(pad);
@@ -284,15 +300,28 @@ impl Columns {
         };
         let name_x = icon_x + D.icon_slot as f32 + gap;
         let size_right = width - pad;
-        let date_x = size_right - D.size_width as f32 - gap - D.date_width as f32;
+        let date_x = size_right - own.size - gap - own.date;
         Columns {
             check_x,
             icon_x,
             name_x,
             name_w: (date_x - gap - name_x).max(0.0),
             date_x,
+            date_w: own.date,
             size_right,
         }
+    }
+
+    /// Of the name, the date and the size.
+    pub fn widths(&self) -> Vec<f32> {
+        let size = self.size_right - self.date_x - self.date_w - D.button_gap as f32;
+        vec![self.name_w, self.date_w, size]
+    }
+
+    /// Where one column ends and the next begins.
+    pub fn edges(&self) -> [f32; 2] {
+        let half = D.button_gap as f32 / 2.0;
+        [self.date_x - half, self.date_x + self.date_w + half]
     }
 }
 

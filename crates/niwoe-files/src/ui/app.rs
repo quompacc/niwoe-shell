@@ -27,6 +27,7 @@ use super::layout::{Grid, Layout, Row, Target};
 use super::menu::Menu;
 use super::work::{Errand, Work};
 use crate::settings::{Order, Settings};
+use niwoe_scene::columns::{self, Pull};
 
 const M: Files = Files::DEFAULT;
 /// Programs offered by name in "Öffnen mit"; the rest is one step away.
@@ -94,6 +95,9 @@ pub struct App {
     pub band: Option<((f32, f32), (f32, f32))>,
     /// Where on the scroll bar's handle it was taken.
     pub grip: Option<f32>,
+    /// The edge of a column in hand, and when one was pressed last.
+    pub pull: Option<Pull>,
+    pub edge_pressed: Option<std::time::Instant>,
     pub clicked: Option<(usize, Instant)>,
     pub previews: Previews,
     /// One store for both halves.
@@ -138,6 +142,8 @@ impl App {
             inside: false,
             band: None,
             grip: None,
+            pull: None,
+            edge_pressed: None,
             clicked: None,
             previews: Previews::default(),
             icons: Icons::default(),
@@ -511,7 +517,9 @@ impl App {
             return Target::Scrollbar;
         }
         if l.heads.contains(x, y) {
-            return Target::Head(self.columns().sort_at(x as f32 - l.heads.x));
+            let (columns, x) = (self.columns(), x as f32 - l.heads.x);
+            let edge = columns::edge_at(columns.edges(), x);
+            return edge.map_or(Target::Head(columns.sort_at(x)), Target::Edge);
         }
         if l.files.contains(x, y) {
             return Target::Files;
@@ -521,7 +529,11 @@ impl App {
 
     /// The columns of the list as they lie now.
     pub fn columns(&self) -> Columns {
-        Columns::new(self.layout.heads.w, &self.settings.columns)
+        Columns::new(
+            self.layout.heads.w,
+            &self.settings.columns,
+            &self.settings.widths,
+        )
     }
 
     /// The field with the keyboard and where its text is.

@@ -56,7 +56,10 @@ impl App {
         let dir = dir.filter(|d| net::of_path(d).is_none());
         let dir = dir.filter(|d| !carried.iter().any(|c| d.starts_with(c)));
         self.hover = if dir.is_some() { target } else { Target::None };
-        let ground = matches!(target, Target::Files | Target::Item(_) | Target::Head(_));
+        let ground = matches!(
+            target,
+            Target::Files | Target::Item(_) | Target::Head(_) | Target::Edge(_)
+        );
         dir.or_else(|| (ground && self.takes_files()).then(|| self.browser.dir.clone()))
             .map(Onto::Folder)
     }

@@ -24,6 +24,7 @@ mod pick;
 mod point;
 #[cfg(test)]
 mod preview_tests;
+mod pull;
 mod render;
 mod render_details;
 mod render_files;
@@ -59,6 +60,7 @@ use niwoe_client::wl::Wl;
 use niwoe_tokens::Files;
 use render::Scratch;
 use watch::Watch;
+use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::Shape;
 
 pub const APP_ID: &str = "org.niwoe.Files";
 const M: Files = Files::DEFAULT;
@@ -452,6 +454,13 @@ impl Program for Ui {
 
     fn close(&mut self) {
         self.apply(Action::Close, None);
+    }
+
+    fn cursor(&self) -> Shape {
+        match self.app.hot_edge() {
+            Some(_) => Shape::EwResize,
+            None => Shape::Default,
+        }
     }
 
     fn may_start(&mut self, token: &str) {

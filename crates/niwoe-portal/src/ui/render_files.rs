@@ -21,6 +21,7 @@ use super::render_search;
 use crate::files::browser::Sort;
 use crate::files::icons;
 use crate::files::Entry;
+use niwoe_scene::columns::draw_edges;
 
 const D: FileDialog = FileDialog::DEFAULT;
 
@@ -104,6 +105,10 @@ pub fn head_and_note(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
                 );
             }
         }
+    }
+    if c.head.h > 0.0 && dialog.hold.is_none() {
+        let edges = dialog.columns.edges();
+        draw_edges(out, p, c.head, edges, dialog.hot_edge());
     }
     let note = &dialog.texts.note;
     if c.note.h > 0.0 && !note.is_empty() {
@@ -200,7 +205,15 @@ fn row(
     render_search::name(out, p, e, name, x, r, cols.name_w, ink);
     let small = D.small_size;
     let top = top_in(r, small);
-    text(out, &e.date, small, r.x + cols.date_x, top, p.text_dim);
+    text_fit(
+        out,
+        &e.date,
+        small,
+        r.x + cols.date_x,
+        top,
+        cols.date_w,
+        p.text_dim,
+    );
     let w = niwoe_ui::measure_text(&e.amount, small).0 as f32;
     text(
         out,

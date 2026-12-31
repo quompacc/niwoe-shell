@@ -29,12 +29,14 @@ mod search;
 mod sidebar;
 mod texts;
 mod watch;
+mod widths;
 mod window;
 mod wl;
 mod worker_side;
 
 use std::path::PathBuf;
 use std::sync::Arc;
+use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::Shape;
 
 use smithay_client_toolkit::reexports::calloop::channel::{channel, Event};
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
@@ -60,6 +62,9 @@ struct Pointer {
     window: Option<u32>,
     x: f64,
     y: f64,
+    /// Its last way in, and what it shows since.
+    entered: u32,
+    shape: Option<Shape>,
 }
 
 pub struct Ui {

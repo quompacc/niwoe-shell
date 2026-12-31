@@ -73,7 +73,7 @@ impl Dialog {
         if self.new_folder.is_some() {
             self.content.add_lead();
         }
-        self.columns = Columns::new(self.content.viewport.w, self.browser.multiple);
+        self.columns = Columns::new(self.content.viewport.w, self.browser.multiple, self.widths);
         self.scroll = self.scroll.clamp(0.0, self.content.max_scroll());
         let card = self.layout.card;
         if let Some(hold) = self.hold.as_mut() {

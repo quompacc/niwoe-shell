@@ -28,6 +28,8 @@ pub enum Target {
     Grid,
     Place(usize),
     Head(Sort),
+    /// Between the heads of two columns.
+    Edge(usize),
     Item(usize),
     Filter,
     Menu(usize),

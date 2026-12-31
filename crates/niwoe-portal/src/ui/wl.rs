@@ -169,6 +169,26 @@ impl Dispatch<WlSeat, ()> for Ui {
     }
 }
 
+impl Ui {
+    /// Over the edge of a column the pointer shows that it can be pulled.
+    fn show_pointer(&mut self) {
+        let mut edge = false;
+        self.with_window(self.pointer.window, |w, _, _| {
+            edge = w.dialog.hot_edge().is_some()
+        });
+        let shape = if edge {
+            Shape::EwResize
+        } else {
+            Shape::Default
+        };
+        let cursor = self.wl.as_ref().and_then(|wl| wl.cursor.as_ref());
+        if let Some(cursor) = cursor.filter(|_| self.pointer.shape != Some(shape)) {
+            cursor.set_shape(self.pointer.entered, shape);
+            self.pointer.shape = Some(shape);
+        }
+    }
+}
+
 impl Dispatch<WlPointer, ()> for Ui {
     fn event(
         state: &mut Self,
@@ -185,18 +205,21 @@ impl Dispatch<WlPointer, ()> for Ui {
                 surface_x,
                 surface_y,
             } => {
-                if let Some(cursor) = state.wl.as_ref().and_then(|wl| wl.cursor.as_ref()) {
-                    cursor.set_shape(serial, Shape::Default);
-                }
                 state.pointer.window = window_of(&surface);
+                state.pointer.entered = serial;
+                state.pointer.shape = None;
                 state.pointer_moved(surface_x, surface_y);
+                state.show_pointer();
             }
             wl_pointer::Event::Leave { .. } => state.pointer_left(),
             wl_pointer::Event::Motion {
                 surface_x,
                 surface_y,
                 ..
-            } => state.pointer_moved(surface_x, surface_y),
+            } => {
+                state.pointer_moved(surface_x, surface_y);
+                state.show_pointer();
+            }
             wl_pointer::Event::Button {
                 serial,
                 time,

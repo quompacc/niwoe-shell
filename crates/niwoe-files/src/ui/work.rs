@@ -162,7 +162,7 @@ impl App {
                 }
                 self.item_menu(at)
             }
-            Target::Head(_) => {
+            Target::Head(_) | Target::Edge(_) => {
                 self.menu = Some(self.columns_menu((at.0 + M.menu as f32, at.1)));
                 Action::Redraw
             }

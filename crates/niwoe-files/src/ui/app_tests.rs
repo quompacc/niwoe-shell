@@ -51,6 +51,14 @@ pub fn entry(name: &str, mime: &str, size: u64, amount: &str, date: &str) -> Ent
     }
 }
 
+/// The same as a list.
+pub fn list_app() -> App {
+    app(Settings {
+        list: true,
+        ..Settings::default()
+    })
+}
+
 pub fn app(settings: Settings) -> App {
     let mut app = App::new(settings, "/home/mara".into(), "/home/mara/Bilder".into());
     let place = |kind, label: &str, path: &str, note: &str| Place {

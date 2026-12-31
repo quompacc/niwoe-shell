@@ -20,7 +20,8 @@ use super::layout::{Footer, Layout, Rect, Target};
 use super::save::{Space, Trouble};
 use super::sidebar::{self, Row};
 use super::texts::Texts;
-use crate::files::browser::{Browser, Outcome, Sort};
+use super::widths::{Pulling, Widths};
+use crate::files::browser::{Browser, Outcome};
 use crate::files::filter::Filter;
 use crate::files::places::Place;
 use crate::files::uri;
@@ -86,6 +87,8 @@ pub struct Dialog {
     pub content: Content,
     pub footer: Footer,
     pub columns: Columns,
+    pub widths: Widths,
+    pub(super) pulling: Pulling,
     pub side: Vec<Row>,
     pub places: Vec<Place>,
     pub app: Option<App>,
@@ -181,7 +184,9 @@ impl Dialog {
             layout: Layout::default(),
             content: Content::default(),
             footer: Footer::default(),
-            columns: Columns::new(0.0, false),
+            columns: Columns::new(0.0, false, Widths::default()),
+            widths: Widths::of_user(),
+            pulling: Default::default(),
             side: Vec::new(),
             places: Vec::new(),
             app: None,
@@ -296,15 +301,7 @@ impl Dialog {
             }
         }
         if self.content.head.contains(x, y) {
-            let cx = x as f32 - self.content.head.x;
-            let c = &self.columns;
-            return Target::Head(if cx >= c.date_x + D.date_width as f32 {
-                Sort::Size
-            } else if cx >= c.date_x {
-                Sort::Modified
-            } else {
-                Sort::Name
-            });
+            return self.head_at(x as f32 - self.content.head.x);
         }
         let side = l.sidebar_inner.contains(x, y);
         if let Some(t) = sidebar::hit(&self.side, x, y).filter(|_| side) {
@@ -317,16 +314,12 @@ impl Dialog {
     }
 
     pub fn pointer_moved(&mut self, x: f64, y: f64) -> bool {
+        if self.is_pulling() {
+            return self.pull_to(x);
+        }
         let target = self.hit(x, y);
         let changed = target != self.hover;
         self.hover = target;
-        changed
-    }
-
-    pub fn pointer_left(&mut self) -> bool {
-        let changed = self.hover != Target::None || self.pressed != Target::None;
-        self.hover = Target::None;
-        self.pressed = Target::None;
         changed
     }
 
@@ -399,6 +392,10 @@ impl Dialog {
                 Action::Redraw
             }
             Target::None => Action::None,
+            Target::Edge(edge) => {
+                self.press_edge(edge, x, time, DOUBLE_CLICK_MS);
+                Action::Redraw
+            }
             other => {
                 self.pressed = other;
                 Action::Redraw
@@ -407,6 +404,10 @@ impl Dialog {
     }
 
     pub fn release(&mut self, x: f64, y: f64) -> Action {
+        if self.end_pull() {
+            self.hover = self.hit(x, y);
+            return Action::Redraw;
+        }
         let pressed = std::mem::take(&mut self.pressed);
         if pressed == Target::None {
             return Action::None;

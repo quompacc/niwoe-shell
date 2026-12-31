@@ -115,6 +115,7 @@ impl App {
         self.location = None;
         self.band = None;
         self.grip = None;
+        self.pull = None;
         self.clicked = None;
         self.swap();
         self.arrange();
@@ -144,6 +145,7 @@ impl App {
             && self.menu.is_none()
             && self.band.is_none()
             && self.grip.is_none()
+            && self.pull.is_none()
             && !self.layout.buttons.iter().any(|b| b.contains(x, y))
             && window::at(self.frame, self.layout.width, x, y).is_none()
             && self.task_at(x, y).is_none()

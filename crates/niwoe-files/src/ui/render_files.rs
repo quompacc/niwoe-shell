@@ -149,6 +149,7 @@ fn heads(out: &mut PixmapMut, app: &App, p: Palette) {
         let x = if right { x + w } else { x };
         head(column.label(), column.sort(), x, right);
     }
+    niwoe_scene::columns::draw_edges(out, p, r, c.edges(), app.hot_edge());
 }
 
 fn ink_of(app: &App, e: &Entry, p: Palette) -> Color {

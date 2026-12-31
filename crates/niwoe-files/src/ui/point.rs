@@ -26,6 +26,9 @@ impl App {
         if let Some(grip) = self.grip {
             return self.drag_handle(y as f32 - grip);
         }
+        if self.pull.is_some() {
+            return self.pull_to(x);
+        }
         if let Some((from, _)) = self.band {
             let to = self.in_files(x, y);
             self.band = Some((from, to));
@@ -124,6 +127,7 @@ impl App {
                 self.browser.choose_where(|_| false);
                 self.describe();
             }
+            Target::Edge(edge) => self.press_edge(edge, x),
             Target::Scrollbar => {
                 if let Some(h) = self.layout.handle(self.scroll, self.grid.most()) {
                     let on = h.y <= y as f32 && y as f32 <= h.bottom();
@@ -197,6 +201,11 @@ impl App {
     pub fn release(&mut self, x: f64, y: f64, mods: Mods) -> Action {
         self.band = None;
         self.grip = None;
+        if self.end_pull() {
+            self.pressed = Target::None;
+            self.hover = self.hit(x, y);
+            return Action::Redraw;
+        }
         self.work.press = None;
         if let Some(vis) = self.work.alone.take() {
             self.browser.click(vis, false, false);
