@@ -16,7 +16,6 @@ keys=/etc/niwoe/yubikeys
 sudo=/etc/pam.d/sudo
 polkit=/etc/pam.d/polkit-1
 vendor=/usr/lib/pam.d/polkit-1
-helper=/etc/systemd/system/polkit-agent-helper@.service.d/niwoe-yubikey.conf
 mark='# niwoe-yubikey'
 origin=pam://niwoe
 line="auth sufficient pam_u2f.so authfile=$keys origin=$origin appid=$origin cue"
@@ -67,21 +66,11 @@ add() {
 		{ print }
 		END { if (!found) print user one }' "$( [ -e "$keys" ] && echo "$keys" || echo /dev/null )")
 	put "$keys" <<<"$text"
-	# The helper of polkit sees no devices otherwise.
-	install -d -m 755 "${helper%/*}"
-	put "$helper" <<-'EOF'
-		# niwoe-yubikey: only the FIDO keys, still nothing else.
-		[Service]
-		PrivateDevices=no
-		DevicePolicy=closed
-		DeviceAllow=char-hidraw rw
-	EOF
 	[ -e "$polkit" ] || install -m 644 "$vendor" "$polkit"
 	for file in "$polkit" "$sudo"; do
 		text=$(with "$file")
 		put "$file" <<<"$text"
 	done
-	[ ! -d /run/systemd/system ] || systemctl daemon-reload
 	echo "Done. Try it in another terminal before you close this one: sudo -k; sudo true" >&2
 }
 
@@ -94,9 +83,7 @@ off() {
 	done
 	# It was only a copy.
 	if [ -e "$polkit" ] && cmp -s "$polkit" "$vendor"; then rm -f "$polkit"; fi
-	rm -f "$helper" "$keys"
-	rmdir --ignore-fail-on-non-empty "${helper%/*}" 2>/dev/null || true
-	[ ! -d /run/systemd/system ] || systemctl daemon-reload
+	rm -f "$keys"
 	echo "The password again, as before." >&2
 }
 
