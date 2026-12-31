@@ -22,7 +22,7 @@ getrennt nur, wo es einen Grund gibt:
 | `niwoe-player` | Medienspieler `/usr/bin/niwoe-player`, `/usr/share/niwoe/player/niwoe.lua`, `/usr/share/applications/org.niwoe.Player.desktop` ([medienspieler.md](medienspieler.md)) | `desktop-file-utils mpv mpv-mpris` |
 | `niwoe-music` | Musiksammlung `/usr/bin/niwoe-music`, `/usr/share/applications/org.niwoe.Music.desktop` ([musik.md](musik.md)) | `desktop-file-utils mpv mpv-mpris yt-dlp quickjs-ng curl` |
 | `niwoe-files` | Dateimanager `/usr/bin/niwoe-files`, `/usr/share/applications/org.niwoe.Files.desktop`, `/usr/share/dbus-1/services/org.niwoe.Files.FileManager1.service` ([dateimanager.md](dateimanager.md)) | `desktop-file-utils shared-mime-info xdg-utils 7zip tar gzip avahi gnome-keyring gvfs gvfs-afc gvfs-gphoto2 gvfs-mtp gvfs-smb niwoe-preview breeze-icons udisks2 usbmuxd` |
-| `niwoe-passwords` | Passwortmanager `/usr/bin/niwoe-passwords`, `/usr/share/applications/org.niwoe.Passwords.desktop`, Dateityp `/usr/share/mime/packages/niwoe-passwords.xml` ([passwoerter.md](passwoerter.md)) | `desktop-file-utils shared-mime-info xdg-desktop-portal xdg-utils` |
+| `niwoe-passwords` | Passwortmanager `/usr/bin/niwoe-passwords`, `/usr/share/applications/org.niwoe.Passwords.desktop`, Dateityp `/usr/share/mime/packages/niwoe-passwords.xml` ([passwoerter.md](passwoerter.md)) | `desktop-file-utils shared-mime-info xdg-desktop-portal xdg-utils util-linux libfido2` |
 | `niwoe-mail` | Mailprogramm `/usr/bin/niwoe-mail`, `/usr/bin/niwoe-mail-page` (zeichnet gestaltete Mails in der Sandbox), `/usr/share/applications/org.niwoe.Mail.desktop` ([mail.md](mail.md)) | `bubblewrap ca-certificates curl desktop-file-utils inter-font gnome-keyring libsecret shared-mime-info sqlcipher webkit2gtk-4.1 xdg-utils`, auf Wunsch `mesa` |
 | `niwoe-portal` | Portal-Backend `/usr/libexec/xdg-desktop-portal-niwoe` (nicht im `PATH`, läuft als Benutzer) mit Benutzer-Unit, D-Bus-Datei und `/usr/share/xdg-desktop-portal/portals/niwoe.portal` | `dbus systemd xdg-desktop-portal xdg-desktop-portal-gtk niwoe-preview breeze-icons shared-mime-info` |
 | `niwoe-compositor` | Der eigene Kompositor neben niri: `/usr/bin/niwoe-compositor`, `/usr/libexec/niwoe-compositor-start`, `/etc/xdg-desktop-portal/niwoe-portals.conf`, `/etc/xdg/xdg-desktop-portal-wlr/NIWOE`. Quelle in einem eigenen Repo | `niwoe-shell` (gleiche Version), `libinput mesa seatd systemd xwayland-satellite xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr` |
@@ -123,6 +123,7 @@ Im Metapaket `niwoe-desktop` (was die Funktionen des Desktops brauchen):
 | `restic` | Datensicherung |
 | `fuse2` | AppImages |
 | `flatpak` | Programme von Flathub, auf Wunsch |
+| `pam-u2f` | YubiKey statt Passwort für `sudo` und Rechte-Dialog ([yubikey.md](yubikey.md)) |
 
 Nicht im Metapaket, sondern Paketauswahl von `niwoe-os`: Programme (Browser
 usw.), Codecs, Grafiktreiber und Firmware.
