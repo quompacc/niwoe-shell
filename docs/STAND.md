@@ -8,6 +8,14 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
+## 0.35.1 (gebaut am 31.12.2026, noch nicht veröffentlicht)
+
+- **Scharfe Bildschirme:** Auf den Fensterknöpfen von GNOME-Programmen standen ab 150 % Breezes Pfeile statt unserer
+  Zeichen (`theme_export/signs.rs`, Ordner `@2x` und `@3x`). Die Farbfelder unter „Aussehen“ zeigten nur eine Ecke.
+- **Kompositor:** Wünscht ein Programm beim Öffnen maximiert oder Vollbild, gilt das jetzt; vorher ging der Wunsch verloren.
+- **Prüfung auf Lücken:** kennt `vte3` unter Debians Namen.
+- In der Test-VM bei 250 % gesehen. Nicht auf dem Rechner des Nutzers.
+
 ## 0.35.0 (veröffentlicht am 31.12.2026)
 
 - **Wetter in der Leiste** (Wunsch des Nutzers): unten links, mit Karte für fünf Tage. Open-Meteo, von Haus aus aus, Ort

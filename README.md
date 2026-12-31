@@ -1,8 +1,9 @@
 # NIWOE Shell
 
 Desktop und Programme von NIWOE, einem Linux aus einem Guss: Leiste, Startmenü,
-Einstellungen, Store, Anmeldung und Sperre, dazu Dateimanager, Vorschau,
-Passwortmanager, Musik und Medienspieler. Geschrieben in Rust, auf Arch Linux.
+Einstellungen, Store, Anmeldung und Sperre, dazu Vorschau, Passwortmanager,
+Musik und Medienspieler. Geschrieben in Rust, auf Arch Linux. Dateien, Terminal,
+Texteditor und Taschenrechner kommen von GNOME und bekommen unsere Farben.
 
 Die Fenster zeichnet und ordnet der eigene Kompositor
 [niwoe-compositor](https://github.com/quompacc/niwoe-compositor). Wer Kacheln und
