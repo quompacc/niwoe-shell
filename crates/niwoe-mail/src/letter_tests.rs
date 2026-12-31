@@ -241,3 +241,11 @@ fn a_link_fills_in_the_fields_and_nothing_else() {
     );
     assert!(from_link("https://example.org").is_none());
 }
+
+#[test]
+fn a_long_name_keeps_its_ending() {
+    let name = file_name(&format!("{}.pdf", "ü".repeat(190)));
+    assert!(name.len() <= 200 && name.ends_with("ü.pdf"), "{name}");
+    assert_eq!(file_name("a.pdf"), "a.pdf");
+    assert_eq!(file_name(&"x".repeat(200)).len(), 200);
+}

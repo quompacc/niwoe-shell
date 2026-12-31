@@ -32,6 +32,10 @@ pub enum Do {
     Erase,
     /// A link that looks like a trap.
     Follow(usize),
+    /// What is marked, the whole text, the target of a link.
+    Copy,
+    CopyAll,
+    CopyLink(usize),
 }
 
 /// A button over the open mail.
@@ -314,11 +318,23 @@ impl App {
     pub fn right(&mut self, x: f64, y: f64) -> Action {
         self.doing = None;
         self.moved(x, y);
-        if let Target::Mail(id) = self.touch.over {
-            if let Some(line) = self.mails.known(id) {
-                self.offer(id, self.mails.entries(line), (x as f32, y as f32));
-                self.moved(x, y);
+        let link = match self.touch.over {
+            Target::Link(link) => Some(link),
+            _ => None,
+        };
+        let (mail, items) = match self.touch.over {
+            Target::Mail(id) => {
+                let line = self.mails.known(id);
+                (Some(id), line.map(|l| self.mails.entries(l)))
             }
+            Target::Text | Target::Link(_) | Target::Ground => {
+                (self.mails.chosen, self.text_menu(x, y, link))
+            }
+            _ => (None, None),
+        };
+        if let (Some(mail), Some(items)) = (mail, items) {
+            self.offer(mail, items, (x as f32, y as f32));
+            self.moved(x, y);
         }
         Action::Redraw
     }
@@ -334,6 +350,14 @@ impl App {
             Do::To(folder) => self.change(mail, Change::Move(folder)),
             Do::Folders => self.show_folders(),
             Do::Erase => self.ask_erase(mail, at),
+            Do::Copy | Do::CopyAll | Do::CopyLink(_) => {
+                self.doing = None;
+                match what {
+                    Do::CopyLink(link) => self.mails.copy_link(link),
+                    Do::CopyAll => self.mails.copy_all(),
+                    _ => self.mails.copy_marked(),
+                }
+            }
             Do::Follow(link) => {
                 self.doing = None;
                 self.go(link);

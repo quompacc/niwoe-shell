@@ -1,15 +1,18 @@
 //! The open mail, broken into lines: what stands where.
 
+use std::ops::Range;
+
 use niwoe_i18n::t;
 use niwoe_mail::clean::SenderWarning;
 use niwoe_mail::desk::Reading;
 use niwoe_mail::web::Drawn;
 use niwoe_scene::draw::line_height;
 use niwoe_scene::format;
-use niwoe_scene::input::{lines, wrap};
+use niwoe_scene::input::{button_width, lines, wrap};
 use niwoe_scene::kit::Rect;
 
 use super::app::M;
+use niwoe_tokens::Input;
 use niwoe_ui::Scale;
 
 /// How a line of the page looks.
@@ -20,7 +23,10 @@ pub enum Look {
     /// Beside or below something, less important.
     Dim,
     Warning,
-    Attachment,
+    /// The file of the mail with this place among them.
+    Attachment(usize),
+    /// The button that loads the pictures.
+    Load,
     Text,
     /// Of the mail this one answers.
     Quoted,
@@ -30,6 +36,8 @@ pub struct Piece {
     pub look: Look,
     pub at: Rect,
     pub text: String,
+    /// Where it is in the text of the mail, for the lines of that.
+    pub range: Range<usize>,
 }
 
 pub struct Page {
@@ -73,7 +81,12 @@ impl Page {
         let mut y = 0.0;
         let mut put = |y: f32, look, h: f32, text: String| {
             let at = Rect::new(pad, y, room, h);
-            pieces.push(Piece { look, at, text });
+            pieces.push(Piece {
+                look,
+                at,
+                text,
+                range: 0..0,
+            });
         };
         let subject = match mail.subject.is_empty() {
             true => t!("(no subject)"),
@@ -118,28 +131,41 @@ impl Page {
                     look,
                     at,
                     text: line,
+                    range: 0..0,
                 });
                 y += h;
             }
             y += small;
         }
-        for part in &mail.attachments {
+        for (i, part) in mail.attachments.iter().enumerate() {
             let name = match part.name.is_empty() {
                 true => t!("Without a name"),
                 false => &part.name,
             };
-            let text = format!("{name} · {}", format::size(part.size));
-            let at = Rect::new(pad, y, room, h);
+            let text = name.to_owned();
+            // What is lit under the pointer stands out on both sides.
+            let at = Rect::new(pad - small, y, room + 2.0 * small, M.row as f32);
             pieces.push(Piece {
-                look: Look::Attachment,
+                look: Look::Attachment(i),
                 at,
                 text,
+                range: 0..0,
             });
-            y += h + small;
+            y += M.row as f32;
         }
-        let remote = mail.web.as_ref().is_some_and(|web| web.remote > 0);
+        if !mail.attachments.is_empty() {
+            y += small;
+        }
+        let remote = mail.web.as_ref().is_some_and(|web| !web.remote.is_empty());
         let notes = [
-            (remote, t!("Pictures from the network are not loaded.")),
+            (
+                remote && !mail.loaded,
+                t!("The sender sees that you read this mail when you load them."),
+            ),
+            (
+                remote && mail.loaded,
+                t!("Some pictures could not be loaded."),
+            ),
             (
                 mail.undrawn,
                 t!("This mail could not be drawn. Here is its text."),
@@ -148,8 +174,25 @@ impl Page {
         for (_, note) in notes.into_iter().filter(|n| n.0) {
             let at = Rect::new(pad, y, room, low);
             let (look, text) = (Look::Dim, note.to_owned());
-            pieces.push(Piece { look, at, text });
+            pieces.push(Piece {
+                look,
+                at,
+                text,
+                range: 0..0,
+            });
             y += low + small;
+        }
+        if remote && !mail.loaded {
+            let text = t!("Load pictures").to_owned();
+            let at = Rect::new(pad, y, button_width(&text), Input::DEFAULT.button as f32);
+            y += at.h + small;
+            let look = Look::Load;
+            pieces.push(Piece {
+                look,
+                at,
+                text,
+                range: 0..0,
+            });
         }
         // As much room above the line as between two parts of the head.
         let more = mail.forged || !mail.warnings.is_empty() || !mail.attachments.is_empty();
@@ -167,6 +210,7 @@ impl Page {
         let written = if web.is_some() { "" } else { &mail.text };
         for part in lines(written, M.text, room) {
             let text = mail.text[part.clone()].trim_end();
+            let range = part.start..part.start + text.len();
             // Broken lines of a quote do not begin with its sign again.
             let from = mail.text[..part.start].rfind('\n').map_or(0, |i| i + 1);
             let look = match mail.text[from..].trim_start().starts_with('>') {
@@ -175,8 +219,13 @@ impl Page {
             };
             if !text.is_empty() {
                 let at = Rect::new(pad, y, room, h);
-                let text = text.replace('\t', "    ");
-                pieces.push(Piece { look, at, text });
+                let text = text.to_owned();
+                pieces.push(Piece {
+                    look,
+                    at,
+                    text,
+                    range,
+                });
             }
             y += step;
         }
@@ -194,7 +243,12 @@ impl Page {
             let at = Rect::new(pad, y, room, h);
             let text = end.to_owned();
             let look = Look::Dim;
-            pieces.push(Piece { look, at, text });
+            pieces.push(Piece {
+                look,
+                at,
+                text,
+                range: 0..0,
+            });
             y += step;
         }
         Page {
@@ -207,4 +261,26 @@ impl Page {
             edge,
         }
     }
+
+    /// The button that loads the pictures.
+    pub fn load(&self) -> Option<Rect> {
+        let mut all = self.pieces.iter();
+        all.find(|p| p.look == Look::Load).map(|p| p.at)
+    }
+
+    /// The file at this height and width of the page, and whether at its
+    /// button to keep it.
+    pub fn file_at(&self, x: f32, y: f32) -> Option<(usize, bool)> {
+        self.pieces.iter().find_map(|piece| match piece.look {
+            Look::Attachment(i) if piece.at.contains(x.into(), y.into()) => {
+                Some((i, keep_place(piece.at).contains(x.into(), y.into())))
+            }
+            _ => None,
+        })
+    }
+}
+
+/// The button to keep a file, at the end of its row.
+pub fn keep_place(row: Rect) -> Rect {
+    Rect::new(row.right() - row.h, row.y, row.h, row.h)
 }

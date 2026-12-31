@@ -7,6 +7,7 @@ pub mod choose;
 pub mod clip;
 pub mod dialog;
 pub mod keyboard;
+pub mod launch;
 pub mod look;
 pub mod pane;
 pub mod probe;

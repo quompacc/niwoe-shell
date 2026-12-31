@@ -79,11 +79,34 @@ Konten steht „Alle Posteingänge“ oben. `desk.rs` macht aus der Datenbank, w
 `ui/mails.rs` hält Liste und Auswahl, `ui/page.rs` bricht die Mail um. Das Fenster fragt nie selbst die Datenbank,
 sondern den Dienst (`Post::list`, `older`, `read`), und hört die Antwort als `News`.
 
-- Textmails zeichnet das Fenster selbst, gestaltete WebKit (nächster Abschnitt). Anhänge stehen nur mit Namen da;
-  Verweise in Textmails lassen sich noch nicht öffnen.
+- Textmails zeichnet das Fenster selbst, gestaltete WebKit (nächster Abschnitt). Verweise in Textmails lassen sich
+  noch nicht öffnen.
+- **Anhänge** (`post/parts.rs`): Ein Klick auf die Zeile öffnet sie, der Knopf am Ende speichert sie. Geöffnet wird nur, was
+  man ansieht: Bilder, Ton, Film, PDF, Text und Office-Dateien ohne Makros. Alles andere (Programme, Skripte, HTML, SVG,
+  Archive) und alles, dessen Endung das System nicht kennt, lässt sich nur speichern. Zum Ansehen liegt die Datei schreibgeschützt in `$XDG_RUNTIME_DIR/niwoe-mail`, also
+  im Arbeitsspeicher und nur bis zum Abmelden: Die Mail auf der Platte ist verschlüsselt, der Anhang soll nicht offen
+  daneben liegen.
 - Warnungen am Absender: anderer Name als Adresse, Antwort an einen anderen Anbieter, täuschend ähnliche Domain, vom
   Anbieter nicht bestätigt.
+- Verweise im Text sind anklickbar (`ui/text.rs`), auch ohne `https://` davor, mit denselben Warnungen wie in gestalteten
+  Mails. Wird eine gestaltete Mail als Text gezeigt, führen die Wörter eines Verweises weiter an sein Ziel
+  (`clean::html_to_linked_text`); ohne WebKit ginge es sonst verloren.
+- Text lässt sich mit der Maus markieren und kopieren (Strg+C, Strg+A). Die rechte Maustaste kopiert das Markierte, den
+  ganzen Text, auch den einer gestalteten Mail, oder das Ziel eines Verweises. Im Bild einer gestalteten Mail markieren
+  geht nicht.
 - Eine Mail, die offen und angekommen ist, gilt als gelesen. Knöpfe darüber, die rechte Maustaste in der Liste, Entf.
+
+## Suchen
+
+- Das Feld steht über der Liste (Strg+F). Beim Tippen kommt sofort, was hier liegt: jedes Wort, auch mitten in einem
+  anderen, ohne Groß- und Kleinschreibung und Umlautpunkte (`niwoe_i18n::plain`, auch für Musik). Gesucht wird in allen
+  Ordnern aller Konten außer Spam und Papierkorb; wer dort beginnt, sucht nur dort. Der Ordner steht am Treffer.
+- `message_text` hält dafür Kopf und Text jeder Mail in vereinfachter Schreibweise, verschlüsselt wie der Rest. Den Text
+  gibt es erst, wenn eine Mail einmal ganz hier war; er bleibt, wenn ihr Inhalt wieder Platz macht. Kein Volltextindex:
+  30.000 Mails mit 5.000 Texten brauchen höchstens 60 ms (`finding_speed`), und ein Index fände keine Wortteile.
+- „Auch beim Anbieter suchen“ (Enter) fragt die Server mit `UID SEARCH TEXT`, je Ordner die neuesten 200. Die Wörter
+  gehen als Literale hinaus und können kein Befehl sein (`wire::look_for`). Was dabei neu herkommt, ist `apart`: Es steht
+  in keiner Liste, bis sie dort ankommt, und geht beim nächsten Start wieder.
 
 ## Gestaltete Mails
 
@@ -99,25 +122,32 @@ sondern den Dienst (`Post::list`, `older`, `read`), und hört die Antwort als `N
 - Höchstens 20 Sekunden, 800 MB (die Sandbox zählt selbst mit: feste Grenzen verträgt WebKit nicht) und 16000 Pixel Höhe.
   Geht es nicht, zeigt das Fenster den Text und sagt es.
 - Bringt eine Mail eigene Farben mit, steht sie auf einem weißen Blatt, sonst nimmt sie die des Fensters.
-- Bilder, die in der Mail stecken, werden gezeigt (PNG, JPEG, GIF, WebP; zusammen 12 MB). Bilder aus dem Netz nicht: Der
-  Absender sähe, wann und wo gelesen wird.
+- Bilder, die in der Mail stecken, werden gezeigt (PNG, JPEG, GIF, WebP; zusammen 12 MB). Der
+  Rest von `web/` kennt kein Netz.
+- **Bilder aus dem Netz** (`pictures.rs`) kommen nur, wenn der Nutzer in dieser Mail „Bilder laden“ drückt; gemerkt wird das
+  nicht. Der Absender erfährt dabei, dass und wann sie geöffnet wurde, darum steht das neben dem Knopf. `curl` holt sie:
+  nur HTTPS auf Port 443 (`http://` wird umgeschrieben), mit nichtssagender Kennung, ohne Cookies und Proxy, höchstens 5 MB und 10 Sekunden je
+  Bild, 100 Bilder, 25 Sekunden für alle. Den Namen lösen wir selbst auf und geben nur öffentliche Adressen weiter, auch
+  bei jeder Umleitung: Eine Mail darf nicht an den Router oder ein Gerät zu Hause. Was für ein Bild es ist, sagen seine
+  ersten Bytes, nicht der Server. In die Sandbox gelangt es wie ein beigelegtes. Zählpixel werden nie geholt.
 - Unter dem Zeiger steht, wohin ein Verweis führt. Zeigt sein Text eine andere Adresse oder sieht das Ziel nach einer
   Falle aus, steht der Grund dabei, und erst ein zweiter Klick öffnet es.
-- Das Paket braucht `libwebkit2gtk41`; geladen wird es nur in der Sandbox, beim Namen (`web/webkit.rs`).
+- `webkit2gtk-4.1` ist keine Abhängigkeit des Pakets. Es wird nur in der Sandbox geladen, beim Namen (`web/webkit.rs`);
+  fehlt es, zeigt das Fenster ohne weiteren Hinweis den Text (`web::is_there`). Dasselbe gilt für die Baureihe, bei der Void
+  stehen blieb (Bibliothek `0.19`, WebKit 2.50) und jede ältere: Andere Programme bringen sie mit, etwa `wxWidgets-gtk3`.
 
 ## Vorgabe: WebKit nur gepflegt (30.12.2026)
 
-WebKitGTK selbst wird gepflegt (2.54.6 vom Dezember 2026), Voids Paket nicht: `libwebkit2gtk41` steht seit Januar 2026 auf
-2.50.4, und Debian nennt gut 330 seither behobene CVEs. Der Nutzer will nichts auf ein Paket bauen, das liegen bleibt. Darum:
+Arch hält `webkit2gtk-4.1` aktuell; Voids Paket stand seit Januar 2026 bei 2.50.4, mit gut 330 offenen CVEs.
+Der Nutzer will nichts auf ein Paket bauen, das liegen bleibt. Darum:
 
-- `niwoe-mail` kommt nicht ins Metapaket und wird nicht mit diesem WebKit veröffentlicht. Die Sandbox begrenzt den
+- `niwoe-mail` wird nur mit einem gepflegten WebKit veröffentlicht. Die Sandbox begrenzt den
   Schaden, sie ersetzt keine Aktualisierung.
-- Alles muss ohne WebKit gehen: Fehlt `libwebkit2gtk41`, zeigt das Fenster den Text. Es darf keine harte Abhängigkeit
+- Alles muss ohne WebKit gehen: Fehlt `webkit2gtk-4.1`, zeigt das Fenster den Text. Es darf keine harte Abhängigkeit
   des Pakets sein.
 - WebKit bleibt hinter `web/` austauschbar. Kein anderer Teil ruft es auf, und schreiben, senden und Anhänge bauen
   nicht darauf auf.
-- Gestaltete Mails kommen zurück, sobald die Basis ein aktuelles WebKitGTK liefert. `tools/cve` meldet täglich, wie weit
-  Void hinter dem neuesten stabilen Stand liegt (`BEHIND-…`).
+- Auf Arch ist WebKit deshalb wieder erlaubt, aber freiwillig (`optdepends`). `tools/cve` prüft es wie jedes andere Paket.
 
 ## Sicherheit
 

@@ -6,7 +6,8 @@ use niwoe_scene::draw::{line_height, symbol, text};
 use niwoe_scene::format;
 use niwoe_scene::input::{button, ground, inner, strong, top_in, typed};
 use niwoe_scene::kit::{
-    button_ground, clipped, round_fill, scroll_handle, sign_in, state_fill, text_fit, Rect,
+    button_ground, clipped, file_fit, round_fill, scroll_handle, sign_in, state_fill, text_fit,
+    Rect,
 };
 use niwoe_scene::scroll;
 use niwoe_tokens::{Input, Palette};
@@ -119,8 +120,9 @@ fn part(
             let x = M.pad as f32;
             symbol(out, Symbol::Paperclip, p.text_dim, M.icon, x, r.middle());
             let x = x + M.icon as f32 + M.row_pad as f32;
-            let said = format!("{} · {}", file.name, format::size(file.size));
-            text_fit(out, &said, M.text, x, top_in(r, M.text), r.x - x, p.text);
+            let size = format!(" · {}", format::size(file.size));
+            let at = (x, top_in(r, M.text));
+            file_fit(out, &file.name, &size, M.text, at, r.x - x, p.text);
             if let Some(color) = state_fill(p, false, touch.0, touch.1) {
                 round_fill(out, r, M.radius as f32, color);
             }

@@ -14,6 +14,8 @@ pub struct Input {
     pub area_radius: i32,
     /// Between a field's edge and its text.
     pub pad: i32,
+    /// The sign in a field to search with.
+    pub icon: u32,
     /// From the top of a field's name to the field.
     pub caption: i32,
     /// The dots of a password.
@@ -30,6 +32,7 @@ impl Input {
         radius: Radius::DEFAULT.md,
         area_radius: Radius::DEFAULT.lg,
         pad: 10,
+        icon: 16,
         caption: 22,
         dot: 8.0,
         button: 36,

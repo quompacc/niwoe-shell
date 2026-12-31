@@ -1508,6 +1508,7 @@ dependencies = [
 name = "niwoe-client"
 version = "0.30.3"
 dependencies = [
+ "niwoe-app-catalog",
  "niwoe-config",
  "niwoe-mime",
  "niwoe-scene",

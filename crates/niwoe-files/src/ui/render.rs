@@ -4,7 +4,7 @@
 use niwoe_i18n::t;
 use niwoe_scene::draw::{symbol, text, text_centered};
 use niwoe_scene::field::Field;
-use niwoe_scene::input::{strong, top_in, typed};
+use niwoe_scene::input::{inner, strong, top_in, typed};
 use niwoe_scene::kit::{
     clipped, focus_ring, hairline, raised, rim, round_fill, side_ground, state_fill, switch,
     text_fit, Rect,
@@ -176,12 +176,13 @@ fn place(
 fn head(out: &mut PixmapMut, app: &App, p: Palette, open: bool) {
     let l = &app.layout;
     match &app.location {
-        Some(typed) => field(out, p, typed, "", l.path, true, false),
+        Some(typed) => field(out, p, typed, "", l.path, true),
         None => path(out, app, p, open),
     }
     if let Some(search) = &app.search {
         let on = open && app.typing == Some(Typing::Search);
-        field(out, p, search, t!("Search##field"), l.search, on, true);
+        let r = (l.search, M.radius as f32);
+        niwoe_scene::input::search(out, search, r, on, t!("Search##field"), p);
     }
 }
 
@@ -257,25 +258,12 @@ fn path(out: &mut PixmapMut, app: &App, p: Palette, open: bool) {
 }
 
 /// A field with its text, caret and selection while it has the keyboard.
-pub fn field(
-    out: &mut PixmapMut,
-    p: Palette,
-    field: &Field,
-    hint: &str,
-    area: Rect,
-    on: bool,
-    search: bool,
-) {
+pub fn field(out: &mut PixmapMut, p: Palette, field: &Field, hint: &str, area: Rect, on: bool) {
     round_fill(out, area, M.radius as f32, FileDialog::fill(p));
     if on {
         focus_ring(out, p, area, M.radius as f32);
     }
-    let r = App::field_text(area, search);
-    if search {
-        let x = area.x + M.place_pad as f32;
-        symbol(out, Symbol::Search, p.text_dim, M.icon, x, r.middle());
-    }
-    typed(out, field, r, on, hint, p);
+    typed(out, field, inner(area), on, hint, p);
 }
 
 // ---- the menu ----

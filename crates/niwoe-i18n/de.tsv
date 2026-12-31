@@ -279,6 +279,8 @@ Copenhagen	Kopenhagen
 Copied to the clipboard	In die Zwischenablage kopiert
 Copy	Kopieren
 Copy here	Hierher kopieren
+Copy the link	Link kopieren
+Copy the whole text	Ganzen Text kopieren
 Copy to	Kopieren nach
 Copy to the other side	Auf die andere Seite kopieren
 Copy to …	Kopieren nach …
@@ -597,6 +599,7 @@ Lisbon	Lissabon
 List	Liste
 Little paper left	Papier geht zur Neige
 Load again	Neu laden
+Load pictures	Bilder laden
 Loading accounts	Konten werden geladen
 Loading preview …	Vorschau wird geladen …
 Loading …	Lädt …
@@ -822,6 +825,7 @@ Not connected	Nicht verbunden
 Not enough free space for the update.	Nicht genug freier Speicher für die Aktualisierung.
 Not enough room: {need} needed, {room} free.	Nicht genug Platz: {need} nötig, {room} frei.
 Not everything could be read, so no archive was made.	Nicht alles ließ sich lesen, darum gibt es kein Archiv.
+Not everything could be searched. Try again	Nicht alles ließ sich durchsuchen. Noch einmal
 Not given	Nicht angegeben
 Not in the file yet, kept here encrypted	Noch nicht in der Datei, hier verschlüsselt gesichert
 Not installed.	Nicht installiert.
@@ -971,7 +975,6 @@ Photo	Foto
 Picture	Bild
 Pictures	Bilder
 Pictures folder	Ordner Bilder
-Pictures from the network are not loaded.	Bilder aus dem Netz werden nicht geladen.
 Pin to taskbar	An die Leiste anheften
 Pin to the Hub	An den Hub anheften
 Pinned	Angeheftet
@@ -1109,6 +1112,7 @@ Save a file	Datei speichern
 Save as	Speichern unter
 Save files	Dateien speichern
 Save or discard first	Erst speichern oder verwerfen
+Save the attachment	Anhang speichern
 Save the changes to “{name}”?	Änderungen an „{name}“ speichern?
 Saved	Gespeichert
 Saved as UTF-8, for the new characters.	Als UTF-8 gespeichert, wegen der neuen Zeichen.
@@ -1138,10 +1142,12 @@ Search YouTube	YouTube durchsuchen
 Search again	Neu suchen
 Search apps	Programme suchen
 Search apps, windows and settings	Programme, Fenster und Einstellungen suchen
+Search at the provider, too	Auch beim Anbieter suchen
 Search by name	Suche nach Namen
 Search for devices	Geräte suchen
 Search for “{query}”	Suche nach „{query}“
 Search in “{name}”	In „{name}“ suchen
+Search results	Suchergebnisse
 Search settings	Einstellungen suchen
 Search the home folder	Im persönlichen Ordner suchen
 Search the store	Im Store suchen
@@ -1160,6 +1166,7 @@ Search##field	Suchen
 Searched in	Gesucht in
 Searched names {place}.{hidden}	Gesucht in Namen {place}.{hidden}
 Searching	Suche läuft
+Searching at the provider …	Suche beim Anbieter …
 Searching for Wi-Fi networks …	WLAN-Netzwerke werden gesucht …
 Searching …	Sucht …
 Secured	Gesichert
@@ -1234,6 +1241,7 @@ Snapshot not restored	Snapshot nicht wiederhergestellt
 Snapshot restored	Snapshot wiederhergestellt
 Snapshots	Snapshots
 Snapshots cannot be read	Snapshots nicht lesbar
+Some pictures could not be loaded.	Einige Bilder ließen sich nicht laden.
 Something in it changed meanwhile. That is still at the old place.	Darin hat sich inzwischen etwas geändert. Das liegt noch am alten Ort.
 Something went wrong. It is tried again later.	Etwas ist schiefgegangen. NIWOE versucht es später noch einmal.
 Songs	Titel
@@ -1315,6 +1323,7 @@ Text · {count} lines	Text · {count} Zeilen
 That could not be saved	Das konnte nicht gespeichert werden
 That did not work	Das hat nicht geklappt
 That did not work for {count} items	Bei {count} Objekten hat das nicht geklappt
+That is all, at the provider, too.	Das ist alles, auch beim Anbieter.
 The CUPS print service is not running.	Der CUPS-Druckdienst läuft nicht.
 The USB stick is gone	Der USB-Stick ist nicht mehr da
 The YubiKey did not answer. Plug it in again.	Der YubiKey antwortet nicht. Stecke ihn neu ein.
@@ -1365,6 +1374,7 @@ The drive or the folder it is in	Die Platte oder der Ordner, in dem sie liegt
 The entry and its earlier versions go.	Der Eintrag und seine früheren Stände verschwinden.
 The file cannot be read: {error}	Die Datei lässt sich nicht lesen: {error}
 The file could not be read.	Die Datei konnte nicht gelesen werden.
+The file could not be saved.	Die Datei konnte nicht gespeichert werden.
 The file dialog does not open.	Der Dateidialog öffnet sich nicht.
 The file gets the strongest encryption phones can open.	Die Datei bekommt die stärkste, die auch Handys öffnen.
 The file is no longer in its place.	Die Datei ist nicht mehr an ihrem Platz.
@@ -1447,6 +1457,7 @@ The repositories respond too slowly.	Die Paketquellen antworten zu langsam.
 The sandbox for PDF files could not be started.	Die Abschottung für PDF-Dateien ließ sich nicht starten.
 The saved connections could not be read.	Die gespeicherten Verbindungen konnten nicht gelesen werden.
 The secret of your other YubiKey: 40 characters,	Das Geheimnis deines anderen YubiKeys: 40 Zeichen,
+The sender sees that you read this mail when you load them.	Beim Laden sieht der Absender, dass du die Mail liest.
 The server for receiving cannot be reached	Der Server für den Empfang ist nicht erreichbar
 The server for receiving refused	Der Server für den Empfang hat abgelehnt
 The server for sending cannot be reached	Der Server zum Senden ist nicht erreichbar

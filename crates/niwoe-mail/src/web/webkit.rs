@@ -35,7 +35,7 @@ macro_rules! functions {
     };
 }
 
-const LIBRARY: &std::ffi::CStr = c"libwebkit2gtk-4.1.so.0";
+pub const LIBRARY: &std::ffi::CStr = c"libwebkit2gtk-4.1.so.0";
 
 // What the libraries below WebKit offer is found through it as well.
 functions! {

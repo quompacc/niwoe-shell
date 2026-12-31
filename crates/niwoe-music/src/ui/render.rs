@@ -79,29 +79,13 @@ fn side(out: &mut PixmapMut, app: &App, p: Palette) {
     side_ground(out, p, l.side);
 
     let radius = l.search.h / 2.0;
-    round_fill(out, l.search, radius, FileDialog::fill(p));
-    if app.typing && app.naming.is_none() {
-        focus_ring(out, p, l.search, radius);
-    }
-    let pad = M.row_pad as f32;
-    let icon = M.icon_small;
-    symbol(
-        out,
-        Symbol::Search,
-        p.text_dim,
-        icon,
-        l.search.x + pad,
-        l.search.middle(),
-    );
-    let (x, room) = app.search_text();
     let hint = if app.view == View::YouTube {
         t!("Search YouTube")
     } else {
         t!("Search##field")
     };
     let typing = app.typing && app.naming.is_none();
-    let r = Rect::new(x, l.search.y, room, l.search.h);
-    typed(out, &app.search, r, typing, hint, p);
+    niwoe_scene::input::search(out, &app.search, (l.search, radius), typing, hint, p);
 
     heading(out, p, t!("COLLECTION"), l.search.x, l.collection);
     let names = [

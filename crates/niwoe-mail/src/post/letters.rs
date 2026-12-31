@@ -307,3 +307,7 @@ pub fn sender(address: &str, name: &str) -> Person {
         address: whole,
     }
 }
+
+#[cfg(test)]
+#[path = "letters_tests.rs"]
+mod tests;

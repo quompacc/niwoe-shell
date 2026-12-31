@@ -26,8 +26,7 @@ das Rechnen (`2+4`, Prozent, Klammern, Einheiten). Später Mails, Termine und Ko
   Anbieters, sonst von Hand. Ein Passwort geht nur an Server, die der Nutzer gesehen hat, und nie unverschlüsselt.
 - **Microsoft** nimmt nur die Anmeldung im Browser (OAuth2): eigener Schritt, NIWOE muss dort angemeldet werden.
 
-## Basis Arch statt Void (zu prüfen, Nutzer 30.12.2026)
+## Basis Arch statt Void (entschieden, Nutzer 30.12.2026)
 
-Void liefert Korrekturen teils zu spät (WebKitGTK, Samba, gdk-pixbuf). Erst nach der Überwachung und den offenen Punkten
-daraus prüfen, dann entscheiden. Vorgaben: offizielle Arch-Repos, Flathub nur nach Zustimmung wie heute, AUR höchstens als
-Schalter, der aus ist.
+Void liefert Korrekturen teils zu spät (WebKitGTK, Samba, gdk-pixbuf). NIWOE ist umgezogen ([pflege.md](pflege.md)). Vorgaben: offizielle Arch-Repos, Flathub nur nach Zustimmung wie heute,
+AUR höchstens als Schalter, der aus ist.

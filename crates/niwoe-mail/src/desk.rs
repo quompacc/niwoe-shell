@@ -2,10 +2,14 @@
 //! mail. Everything in it is cleaned; nothing here asks the network.
 
 use std::cell::{Cell, RefCell};
+use std::ops::Range;
 
-use crate::clean::{self, Dmarc, Html, SenderWarning};
+use crate::clean::{self, Dmarc, Html, Link, SenderWarning, Source};
+use crate::letter::file_name;
 use crate::mime::{self, BodyText};
 use crate::net::Role;
+use crate::pictures::Loaded;
+use crate::post::Query;
 use crate::store::{Broken, ListScope, MessageRow, Store};
 use crate::sync::{parse_address_lines, warnings_from_bits};
 
@@ -95,7 +99,40 @@ pub struct Lines {
 
 pub fn lines(store: &Store, scope: ListScope, count: u32) -> Result<Lines, Broken> {
     let folders = in_scope(store, scope)?;
-    let mut rows = store.list_messages(scope, None, count.saturating_add(1))?;
+    let rows = store.list_messages(scope, None, count.saturating_add(1))?;
+    let older = !unfinished(store, &folders)?.is_empty();
+    Ok(list(scope, &folders, rows, count, older))
+}
+
+/// Where a search looks: everywhere but in spam and trash, unless it begins
+/// there.
+pub fn looked_through(store: &Store, scope: ListScope) -> Result<Folders, Broken> {
+    let odd = |f: &crate::store::Folder| matches!(f.role, Some(Role::Spam | Role::Trash));
+    let here = in_scope(store, scope)?;
+    if here.iter().any(odd) {
+        return Ok(here);
+    }
+    let mut all = store.all_folders()?;
+    all.retain(|f| !odd(f));
+    Ok(all)
+}
+
+/// What is looked for, as far as it is here; `also` was found elsewhere.
+pub fn find(store: &Store, query: &Query, also: &[i64], count: u32) -> Result<Lines, Broken> {
+    let folders = looked_through(store, query.scope)?;
+    let ids: Vec<i64> = folders.iter().map(|f| f.id).collect();
+    let rows = store.find(&query.text, &ids, also, count.saturating_add(1))?;
+    Ok(list(query.scope, &folders, rows, count, false))
+}
+
+/// One row more than `count` was asked for.
+fn list(
+    scope: ListScope,
+    folders: &[crate::store::Folder],
+    mut rows: Vec<MessageRow>,
+    count: u32,
+    older: bool,
+) -> Lines {
     let more = rows.len() > count as usize;
     rows.truncate(count as usize);
     let own = |row: &MessageRow| {
@@ -106,12 +143,12 @@ pub fn lines(store: &Store, scope: ListScope, count: u32) -> Result<Lines, Broke
         let own = own(&row);
         line(row, own)
     });
-    Ok(Lines {
+    Lines {
         scope,
         lines: lines.collect(),
         more,
-        older: !unfinished(store, &folders)?.is_empty(),
-    })
+        older,
+    }
 }
 
 fn line(row: MessageRow, own: bool) -> Line {
@@ -173,6 +210,8 @@ pub fn with_older(store: &Store, scope: ListScope) -> Result<Folders, Broken> {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Attachment {
+    /// Which part of the mail it is.
+    pub part: u32,
     /// Empty when it has none.
     pub name: String,
     pub size: u64,
@@ -193,7 +232,11 @@ pub struct Reading {
     pub web: Option<Html>,
     /// It has one, but could not be drawn.
     pub undrawn: bool,
+    /// The pictures from the network were asked for.
+    pub loaded: bool,
     pub text: String,
+    /// The links in `text`, in order, and where they are.
+    pub links: Vec<(Range<usize>, Link)>,
     /// It goes on, but is too long.
     pub cut: bool,
     pub attachments: Vec<Attachment>,
@@ -201,40 +244,66 @@ pub struct Reading {
 
 /// The text of a mail, and whether it is longer than that.
 pub fn text(raw: &[u8]) -> (String, bool) {
-    text_of(&mime::parse_body(raw))
+    let (text, _, cut) = text_of(&mime::parse_body(raw));
+    (text, cut)
 }
 
-fn text_of(body: &mime::ParsedBody) -> (String, bool) {
-    let mut text = String::new();
-    let mut cut = false;
+type Links = Vec<(Range<usize>, Link)>;
+
+fn text_of(body: &mime::ParsedBody) -> (String, Links, bool) {
+    let (mut text, mut links) = (String::new(), Links::new());
     // One by one: what one block opens must not swallow the next.
     for block in &body.blocks {
-        let clean = match block {
-            BodyText::Plain(plain) => clean::clean_lines(plain, MOST_TEXT + 1),
-            BodyText::Html(html) => clean::clean_lines(&clean::html_to_text(html), MOST_TEXT + 1),
+        let (words, own) = match block {
+            BodyText::Plain(plain) => {
+                // As wide as it shows.
+                let lines = clean::clean_lines(plain, MOST_TEXT + 1).replace('\t', "    ");
+                (thin(lines.trim_matches('\n')), Links::new())
+            }
+            BodyText::Html(html) => clean::html_to_linked_text(html),
         };
+        if words.is_empty() {
+            continue;
+        }
         if !text.is_empty() {
             text.push_str("\n\n");
         }
-        text.push_str(clean.trim_matches('\n'));
+        // An address that is written out may be the words of another link.
+        let mut all = clean::links_in_text(&words);
+        all.retain(|(r, _)| {
+            let next = own.partition_point(|(o, _)| o.end <= r.start);
+            own.get(next).is_none_or(|(o, _)| o.start >= r.end)
+        });
+        all.extend(own);
+        all.sort_by_key(|(r, _)| r.start);
+        let from = text.len();
+        links.extend(
+            all.into_iter()
+                .map(|(r, l)| (r.start + from..r.end + from, l)),
+        );
+        text.push_str(&words);
     }
-    if let Some((end, _)) = text.char_indices().nth(MOST_TEXT) {
+    let end = text.char_indices().nth(MOST_TEXT).map(|(end, _)| end);
+    if let Some(end) = end {
         text.truncate(end);
-        cut = true;
+        links.retain(|(r, _)| r.end <= end);
     }
-    (thin(&text), cut)
+    (text, links, end.is_some())
 }
 
-pub fn reading(row: &MessageRow, raw: &[u8]) -> Reading {
+/// `pictures`: those from the network, once the user asked for them.
+pub fn reading(row: &MessageRow, raw: &[u8], pictures: Option<&Loaded>) -> Reading {
     let body = mime::parse_body(raw);
-    let (text, cut) = text_of(&body);
-    let (web, shown) = design(raw, &body);
+    let (text, links, cut) = text_of(&body);
+    let (web, shown) = design(raw, &body, pictures);
     let left = body
         .attachments
         .iter()
         .filter(|p| !shown.contains(&p.index));
     let attachments = left.map(|part| Attachment {
-        name: clean::clean_text(part.name.as_deref().unwrap_or_default(), 200),
+        part: part.index,
+        // As it is called when it is kept.
+        name: part.name.as_deref().map(file_name).unwrap_or_default(),
         size: part.size as u64,
     });
     let m = &row.message;
@@ -248,7 +317,9 @@ pub fn reading(row: &MessageRow, raw: &[u8]) -> Reading {
         forged: m.dmarc == Dmarc::Fail,
         web,
         undrawn: false,
+        loaded: pictures.is_some(),
         text,
+        links,
         cut,
         attachments: attachments.collect(),
     }
@@ -258,14 +329,26 @@ pub fn reading(row: &MessageRow, raw: &[u8]) -> Reading {
 const MOST_PICTURES: usize = 12 << 20;
 
 /// The mail with its design, and the parts of it that show in there.
-fn design(raw: &[u8], body: &mime::ParsedBody) -> (Option<Html>, Vec<u32>) {
+fn design(
+    raw: &[u8],
+    body: &mime::ParsedBody,
+    pictures: Option<&Loaded>,
+) -> (Option<Html>, Vec<u32>) {
     let is_html = |block: &BodyText| matches!(block, BodyText::Html(_));
     if !body.blocks.iter().any(is_html) {
         return (None, Vec::new());
     }
     let shown = RefCell::new(Vec::new());
     let room = Cell::new(MOST_PICTURES);
-    let picture = |cid: &str| {
+    let picture = |from: Source| {
+        let cid = match from {
+            Source::Enclosed(cid) => cid,
+            Source::Web(address) => {
+                let (kind, data) = pictures?.get(address)?;
+                room.set(room.get().checked_sub(data.len())?);
+                return Some(format!("data:{kind};base64,{}", base64(data)));
+            }
+        };
         let mut all = body.inline_images.iter();
         let part = all.find(|p| p.content_id.as_deref() == Some(cid))?;
         let left = room.get().checked_sub(part.size)?;

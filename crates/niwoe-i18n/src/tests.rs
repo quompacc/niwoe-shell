@@ -160,3 +160,11 @@ fn the_source_reader_finds_wrapped_and_escaped_texts_only() {
         "B \"q\" {n}", n = 1) format!("C") mark!("D") print!("E")"#;
     assert_eq!(texts(source), ["A", "B \"q\" {n}", "D"]);
 }
+
+#[test]
+fn a_text_is_the_same_however_it_is_written() {
+    assert_eq!(plain("Älteste STRASSE, Zoë"), "alteste strasse, zoe");
+    assert_eq!(plain("Straße"), plain("STRASSE"));
+    // One letter, or a letter and its dots.
+    assert_eq!(plain("Mu\u{308}ller"), plain("Müller"));
+}

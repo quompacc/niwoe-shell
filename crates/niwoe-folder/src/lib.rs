@@ -14,7 +14,6 @@ pub use niwoe_scene::format;
 pub mod held;
 pub mod icons;
 pub mod install;
-pub mod launch;
 pub mod md5;
 pub mod name;
 pub mod outside;

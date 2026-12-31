@@ -10,9 +10,10 @@ mod folders;
 mod key;
 mod letters;
 mod messages;
+mod search;
 mod tasks;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 #[cfg(test)]
 mod tests_letters;
 #[cfg(test)]
@@ -25,6 +26,7 @@ pub use folders::Folder;
 pub use key::{key, KeyTrouble, NAME as KEY_NAME};
 pub use letters::{LetterLine, Outgoing, Stage};
 pub use messages::{FolderSync, ListScope, MessageFlags, MessageRow, NewMessage, ToFetch};
+pub use search::MOST_WORDS;
 pub use tasks::{Change, Task};
 
 use rusqlite::{Connection, ErrorCode};
@@ -44,7 +46,9 @@ const STEPS: &[&str] = &[
     // while the rest stays. `inbox` repeats the folder's role so that all
     // inboxes together have an index. Numbers are never used twice: the
     // window may still name a mail that is gone. `unread_older` counts below
-    // `lowest_uid`, at the server.
+    // `lowest_uid`, at the server. A message that is `apart` was found by a
+    // search at the server and lies below that: no list shows it.
+    // `message_text` is what a search here looks through.
     "CREATE TABLE folder (
         id             INTEGER PRIMARY KEY AUTOINCREMENT,
         account_id     INTEGER NOT NULL,
@@ -87,6 +91,7 @@ const STEPS: &[&str] = &[
         sender_warnings INTEGER NOT NULL,
         dmarc           TEXT NOT NULL,
         snippet         TEXT NOT NULL DEFAULT '',
+        apart           INTEGER NOT NULL DEFAULT 0,
         UNIQUE (folder_id, uid)
     ) STRICT;
     CREATE INDEX message_folder_date ON message (folder_id, date DESC, id DESC);
@@ -98,6 +103,11 @@ const STEPS: &[&str] = &[
         raw        BLOB NOT NULL,
         size       INTEGER NOT NULL,
         last_used  INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE message_text (
+        message_id INTEGER PRIMARY KEY REFERENCES message (id) ON DELETE CASCADE,
+        head       TEXT NOT NULL,
+        body       TEXT NOT NULL DEFAULT ''
     ) STRICT;
     CREATE INDEX message_body_used ON message_body (last_used);
     CREATE TABLE task (
@@ -186,6 +196,7 @@ impl Store {
         step_up(&mut conn, STEPS)?;
         let mut store = Store { conn };
         store.letters_after_break()?;
+        store.forget_apart()?;
         Ok(store)
     }
 }

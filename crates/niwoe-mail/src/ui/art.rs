@@ -97,6 +97,7 @@ impl Mails {
             None => {
                 mail.web = None;
                 mail.undrawn = true;
+                self.marked = None;
             }
         }
         *page = Page::new(mail, page.width, self.art.drawn.as_ref());
@@ -104,6 +105,9 @@ impl Mails {
 
     /// The link under this point of the window.
     pub fn link_at(&self, x: f64, y: f64, pane: Rect) -> Option<usize> {
+        if let Some(link) = self.text_link_at(x, y, pane) {
+            return Some(link);
+        }
         let (Some(Open::Here(_, page)), Some((drawn, scale))) = (&self.open, &self.art.drawn)
         else {
             return None;
@@ -120,7 +124,10 @@ impl Mails {
 
     pub fn link(&self, number: usize) -> Option<&Link> {
         match &self.open {
-            Some(Open::Here(mail, _)) => mail.web.as_ref()?.links.get(number),
+            Some(Open::Here(mail, _)) => match &mail.web {
+                Some(web) => web.links.get(number),
+                None => mail.links.get(number).map(|(_, link)| link),
+            },
             _ => None,
         }
     }

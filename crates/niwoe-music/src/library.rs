@@ -8,6 +8,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 use crate::tags::Tags;
+use niwoe_i18n::plain;
 
 /// One song: a file of the collection, or a stream.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -76,25 +77,6 @@ pub struct Library {
     words: Vec<String>,
 }
 
-/// Compare names as people sort them: without case, and "Ä" beside "A".
-pub fn sort_key(name: &str) -> String {
-    let mut key = String::with_capacity(name.len());
-    for c in name.chars().flat_map(char::to_lowercase) {
-        match c {
-            'ä' | 'à' | 'á' | 'â' | 'ã' | 'å' => key.push('a'),
-            'ö' | 'ò' | 'ó' | 'ô' | 'õ' | 'ø' => key.push('o'),
-            'ü' | 'ù' | 'ú' | 'û' => key.push('u'),
-            'è' | 'é' | 'ê' | 'ë' => key.push('e'),
-            'ì' | 'í' | 'î' | 'ï' => key.push('i'),
-            'ß' => key.push_str("ss"),
-            'ç' => key.push('c'),
-            'ñ' => key.push('n'),
-            c => key.push(c),
-        }
-    }
-    key
-}
-
 impl Library {
     pub fn new(songs: Vec<Arc<Song>>) -> Library {
         let mut by_album: HashMap<(String, String), Vec<usize>> = HashMap::new();
@@ -108,9 +90,9 @@ impl Library {
                     .to_string_lossy()
                     .into_owned()
             } else {
-                sort_key(&song.tags.album_artist)
+                plain(&song.tags.album_artist)
             };
-            let key = (who, sort_key(&song.tags.album));
+            let key = (who, plain(&song.tags.album));
             by_album.entry(key).or_default().push(i);
         }
         let mut albums: Vec<Album> = by_album
@@ -123,11 +105,11 @@ impl Library {
                 album(&songs, list)
             })
             .collect();
-        albums.sort_by_cached_key(|a| (std::cmp::Reverse(a.added), sort_key(&a.name)));
+        albums.sort_by_cached_key(|a| (std::cmp::Reverse(a.added), plain(&a.name)));
 
         let mut by_artist: HashMap<String, Artist> = HashMap::new();
         for (i, a) in albums.iter().enumerate() {
-            let entry = by_artist.entry(sort_key(&a.artist));
+            let entry = by_artist.entry(plain(&a.artist));
             let artist = entry.or_insert_with(|| Artist {
                 name: a.artist.clone(),
                 albums: Vec::new(),
@@ -135,7 +117,7 @@ impl Library {
             artist.albums.push(i);
         }
         let mut artists: Vec<Artist> = by_artist.into_values().collect();
-        artists.sort_by_cached_key(|a| sort_key(&a.name));
+        artists.sort_by_cached_key(|a| plain(&a.name));
         for artist in &mut artists {
             artist
                 .albums
@@ -143,12 +125,12 @@ impl Library {
         }
 
         let mut by_title: Vec<usize> = (0..songs.len()).collect();
-        by_title.sort_by_cached_key(|&i| sort_key(&songs[i].tags.title));
+        by_title.sort_by_cached_key(|&i| plain(&songs[i].tags.title));
         let words = songs
             .iter()
             .map(|s| {
                 let t = &s.tags;
-                sort_key(&format!(
+                plain(&format!(
                     "{}\n{}\n{}\n{}",
                     t.title, t.artist, t.album, t.album_artist
                 ))
@@ -165,7 +147,7 @@ impl Library {
 
     /// The songs with every word of `query`, by title.
     pub fn find(&self, query: &str) -> Vec<usize> {
-        let query = sort_key(query);
+        let query = plain(query);
         let words: Vec<&str> = query.split_whitespace().collect();
         let fits = |&i: &usize| words.iter().all(|w| self.words[i].contains(w));
         self.by_title.iter().copied().filter(fits).collect()
@@ -173,9 +155,9 @@ impl Library {
 
     /// The albums with every word of `query` in their name or artist.
     pub fn find_albums(&self, query: &str) -> Vec<usize> {
-        let query = sort_key(query);
+        let query = plain(query);
         let fits = |a: &Album| {
-            let text = sort_key(&format!("{}\n{}", a.name, a.artist));
+            let text = plain(&format!("{}\n{}", a.name, a.artist));
             query.split_whitespace().all(|w| text.contains(w))
         };
         (0..self.albums.len())
@@ -184,10 +166,10 @@ impl Library {
     }
 
     pub fn find_artists(&self, query: &str) -> Vec<usize> {
-        let query = sort_key(query);
+        let query = plain(query);
         (0..self.artists.len())
             .filter(|&i| {
-                let name = sort_key(&self.artists[i].name);
+                let name = plain(&self.artists[i].name);
                 query.split_whitespace().all(|w| name.contains(w))
             })
             .collect()

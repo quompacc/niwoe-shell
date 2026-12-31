@@ -15,12 +15,12 @@ mod shape;
 mod text;
 
 pub use dmarc::{dmarc, Dmarc};
-pub use html::{Html, MAX_LINKS};
+pub use html::{Html, Pictures, Source, MAX_LINKS};
 pub(crate) use link::percent_decode;
 pub use link::{
     check_url, display_host, link_from_html, links_in_text, CheckedUrl, Link, LinkVerdict,
     LinkWarning, UrlRefused,
 };
-pub use plain::html_to_text;
+pub use plain::{html_to_linked_text, html_to_text};
 pub use sender::{sender, Sender, SenderWarning};
 pub use text::{clean_lines, clean_text};

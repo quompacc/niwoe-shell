@@ -48,8 +48,18 @@ pub enum Target {
     Name,
     /// A mail in the list.
     Mail(i64),
+    /// The field over the list, and the way to the providers under it.
+    Search,
+    Further,
+    /// The text of the open mail.
+    Text,
     /// A link in the open mail.
     Link(usize),
+    /// A file of the open mail: opens it, or keeps it.
+    File(usize),
+    KeepFile(usize),
+    /// Loads the pictures from the network.
+    Pictures,
     /// A button over the open mail.
     Tool(Tool),
     /// An entry of the open menu.
@@ -196,6 +206,8 @@ impl App {
             News::NotKept(id) => self.not_kept(id),
             News::Changed(changes) => self.mails.changed(&changes),
             News::Lines(lines) => self.mails.listed(lines),
+            News::Found(query, lines) => self.mails.found(&query, lines),
+            News::Further(query, ids, whole) => self.mails.found_further(&query, ids, whole),
             News::Older(scope, came) => {
                 self.mails.older(scope, came);
                 if came {
@@ -210,6 +222,7 @@ impl App {
                     self.mails.changed(&changes);
                 }
             }
+            News::Taken(taken) => self.taken(taken),
             News::Read(id, got) => {
                 let pane = self.mails.panes(self.width, self.height).read;
                 self.mails.came(id, got, pane.map_or(0.0, |r| r.w));
@@ -448,6 +461,28 @@ impl App {
             if let Some(link) = link {
                 return Target::Link(link);
             }
+            if panes.read.is_some_and(|r| self.mails.pictures_at(x, y, r)) {
+                return Target::Pictures;
+            }
+            let file = panes.read.and_then(|r| self.mails.file_at(x, y, r));
+            if let Some((i, keeps)) = file {
+                return match keeps {
+                    true => Target::KeepFile(i),
+                    false => Target::File(i),
+                };
+            }
+            if panes.read.is_some_and(|r| self.mails.text_at(x, y, r)) {
+                return Target::Text;
+            }
+            let search = self.mails.search_place(self.width, self.height);
+            if search.is_some_and(|r| r.contains(x, y)) {
+                return Target::Search;
+            }
+            let further = panes.list.filter(|r| r.contains(x, y));
+            let further = further.and_then(|r| self.mails.further_place(r));
+            if self.mails.goes_further() && further.is_some_and(|r| r.contains(x, y)) {
+                return Target::Further;
+            }
             let mail = panes.list.and_then(|r| self.mails.line_at(x, y, r));
             return mail.map_or(Target::Ground, Target::Mail);
         }
@@ -471,7 +506,7 @@ impl App {
         match self.touch.over {
             Target::Setup(part) => writes(part),
             Target::Write(spot) => fields.contains(&spot),
-            Target::Name => true,
+            Target::Name | Target::Search | Target::Text => true,
             _ => false,
         }
     }

@@ -134,7 +134,7 @@ impl Engine {
             .copied()
             .filter(|u| !cached.contains(u))
             .collect();
-        self.fetch_headers(conn, folder, &missing).await?;
+        self.fetch_headers(conn, folder, &missing, false).await?;
 
         state.lowest_uid = uids.last().copied();
         let above = mailbox.uid_next.map_or(0, |n| n.saturating_sub(1));
@@ -176,7 +176,7 @@ impl Engine {
         }
         new.sort_unstable_by(|a, b| b.cmp(a));
         if let Some(&newest) = new.first() {
-            self.fetch_headers(conn, folder, &new).await?;
+            self.fetch_headers(conn, folder, &new, false).await?;
             state.highest_uid = newest;
             if state.lowest_uid.is_none() {
                 state.lowest_uid = new.last().copied();
@@ -236,12 +236,14 @@ impl Engine {
     }
 
     /// Fetches and stores headers, `uids` in the order given (newest
-    /// first), in batches. Requests are served between batches.
+    /// first), in batches; `apart` from the lists when a search found them.
+    /// Requests are served between batches.
     pub(super) async fn fetch_headers<S: Io>(
         &mut self,
         conn: &mut Conn<S>,
         folder: &Folder,
         uids: &[u32],
+        apart: bool,
     ) -> Result<(), Stop> {
         for chunk in uids.chunks(BATCH) {
             self.poll_commands(conn).await?;
@@ -274,7 +276,10 @@ impl Engine {
                 .filter(|f| f.uid.is_some_and(|uid| chunk.contains(&uid)))
                 .filter_map(|f| header_message(f, self.verdicts))
                 .collect();
-            let new = self.db(|s| s.save_messages(self.account, folder.id, &messages))?;
+            let new = self.db(|s| match apart {
+                true => s.save_apart(self.account, folder.id, &messages),
+                false => s.save_messages(self.account, folder.id, &messages),
+            })?;
             if let Some(count) = self.first_sync.as_mut() {
                 *count = count.saturating_add(u32::try_from(new).unwrap_or(u32::MAX));
                 self.status(Connection::Connected);
@@ -337,7 +342,7 @@ impl Engine {
     }
 
     /// EXAMINE (read-only). `None` if the server refuses the folder.
-    async fn examine<S: Io>(
+    pub(super) async fn examine<S: Io>(
         &mut self,
         conn: &mut Conn<S>,
         folder: &Folder,

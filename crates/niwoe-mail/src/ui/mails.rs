@@ -2,11 +2,13 @@
 //! is, and what has to be asked for.
 
 use std::collections::HashMap;
+use std::path::PathBuf;
 
 use niwoe_i18n::t;
 use niwoe_mail::desk::{Line, Lines, Reading, Shelf};
 use niwoe_mail::letter::{Answer, Letter, Person};
 use niwoe_mail::net::Role;
+use niwoe_mail::post::Query;
 use niwoe_mail::store::{Change, ListScope};
 use niwoe_mail::sync::{Changes, FetchError};
 use niwoe_scene::keys::Key;
@@ -17,16 +19,22 @@ use niwoe_ui::effect::Symbol;
 use super::app::M;
 use super::art::Art;
 use super::page::Page;
+use super::search::Search;
 
 /// So many lines are asked for at once.
-const PAGE: u32 = 100;
+pub const PAGE: u32 = 100;
 
 /// What the mail service is asked for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Want {
     List(ListScope, u32),
     Older(ListScope),
+    /// Look for this, with what the providers found; then at them, too.
+    Find(Query, Vec<i64>, u32),
+    Further(Query),
     Read(i64),
+    /// Once more, with the pictures from the network.
+    Pictures(i64),
     Change(i64, Change),
     /// Keep, go on with, throw away a letter.
     Save(Letter),
@@ -38,8 +46,16 @@ pub enum Want {
     /// The user chooses a file to go along with this letter.
     Attach(i64),
     Detach(i64, i64),
+    /// A file of a mail is to be opened.
+    Show(i64, u32),
+    /// It lies here now, for its program.
+    Start(PathBuf),
+    /// The user chooses where it is kept; its name to begin with.
+    Keep(i64, u32, String),
     /// The accounts are to be written down.
     Accounts,
+    /// Into the clipboard.
+    Copy(String),
     /// A page or an address, with the program for it.
     Open(String),
 }
@@ -61,12 +77,17 @@ pub struct Mails {
     pub listed: bool,
     more: bool,
     older: bool,
-    count: u32,
+    pub count: u32,
     waits_older: bool,
     pub list: Scroll,
+    pub search: Search,
     pub chosen: Option<i64>,
     pub open: Option<Open>,
     pub read: Scroll,
+    /// What is marked of its text: from where the pointer went down.
+    pub marked: Option<(usize, usize)>,
+    /// The pictures of the open mail are on their way.
+    pub loading: bool,
     pub art: Art,
     pub wants: Vec<Want>,
     /// The place in the list where one just went.
@@ -113,6 +134,7 @@ impl Mails {
     /// The name of the list that shows.
     pub fn title(&self) -> &str {
         match self.scope {
+            _ if self.search.finds() => t!("Search results"),
             Some(ListScope::Folder(id)) => self.shelf(id).map_or("", |s| shelf_word(s).0),
             Some(ListScope::Unified) => t!("All inboxes"),
             None => "",
@@ -125,8 +147,13 @@ impl Mails {
         let (side, top) = (M.side as f32, M.head as f32);
         let (w, h) = (width as f32 - side, height as f32 - top);
         let whole = Rect::new(side, top, w, h);
+        // Over the list is the field to search with.
+        let under = |r: Rect| {
+            let field = Search::HEIGHT as f32;
+            Rect::new(r.x, r.y + field, r.w, r.h - field)
+        };
         if width >= M.side + M.list + M.read_min {
-            let list = Rect::new(side, top, M.list as f32, h);
+            let list = under(Rect::new(side, top, M.list as f32, h));
             let read = Rect::new(list.right(), top, w - list.w, h);
             return Panes {
                 list: Some(list),
@@ -139,7 +166,7 @@ impl Mails {
                 read: Some(whole),
             },
             None => Panes {
-                list: Some(whole),
+                list: Some(under(whole)),
                 read: None,
             },
         }
@@ -158,7 +185,11 @@ impl Mails {
     }
 
     pub fn list_height(&self) -> f32 {
-        let end = if self.waits_older { M.row } else { 0 };
+        let end = match (self.waits_older, self.search.finds()) {
+            (true, _) => M.row,
+            (_, true) => 2 * M.row,
+            _ => 0,
+        };
         (self.lines.len() as i32 * M.mail + M.side_pad + end) as f32
     }
 
@@ -190,7 +221,7 @@ impl Mails {
     // ---- what comes ----
 
     pub fn show(&mut self, scope: ListScope) {
-        if self.scope == Some(scope) {
+        if self.scope == Some(scope) && !self.search.finds() {
             // Once more on the folder: up to the newest.
             self.list = Scroll::default();
             return;
@@ -202,7 +233,7 @@ impl Mails {
             count: PAGE,
             ..Mails::default()
         };
-        self.wants.push(Want::List(scope, PAGE));
+        self.ask_list();
     }
 
     /// Back to no list at all.
@@ -216,22 +247,34 @@ impl Mails {
 
     pub fn changed(&mut self, changes: &Changes) {
         let touched = match self.scope {
+            // They can come from everywhere.
+            _ if self.search.finds() => !changes.folders.is_empty(),
             Some(ListScope::Folder(id)) => changes.folders.contains(&id),
             Some(ListScope::Unified) => changes.inbox,
             None => false,
         };
-        if let (true, Some(scope)) = (touched, self.scope) {
-            let want = Want::List(scope, self.count);
-            if !self.wants.contains(&want) {
-                self.wants.push(want);
-            }
+        if touched {
+            self.ask_list();
         }
     }
 
     pub fn listed(&mut self, got: Lines) {
-        if self.scope != Some(got.scope) {
-            return;
+        if self.scope == Some(got.scope) && !self.search.finds() {
+            self.take_lines(got);
         }
+    }
+
+    /// There are more of them on this computer.
+    pub fn more(&self) -> bool {
+        self.more
+    }
+
+    /// Nothing more is to come at the end of the list.
+    pub fn stop_older(&mut self) {
+        (self.more, self.older, self.waits_older) = (false, false, false);
+    }
+
+    pub fn take_lines(&mut self, got: Lines) {
         // What was at the top stays there when mail comes in above it.
         let top = (self.list.0 / M.mail as f32) as usize;
         let anchor = self
@@ -271,7 +314,7 @@ impl Mails {
         if self.more {
             self.more = false;
             self.count += PAGE;
-            self.wants.push(Want::List(scope, self.count));
+            self.ask_list();
         } else if self.older && !self.waits_older {
             self.waits_older = true;
             self.count += PAGE;
@@ -286,6 +329,8 @@ impl Mails {
         self.chosen = Some(id);
         self.open = Some(Open::Waits);
         self.art = Art::default();
+        self.loading = false;
+        self.marked = None;
         self.read = Scroll::default();
         self.wants.push(Want::Read(id));
     }
@@ -293,7 +338,16 @@ impl Mails {
     pub fn close(&mut self) {
         self.chosen = None;
         self.open = None;
+        self.marked = None;
         self.art = Art::default();
+    }
+
+    /// The user wants the pictures from the network.
+    pub fn load_pictures(&mut self) {
+        if let (Some(id), false) = (self.chosen, self.loading) {
+            self.loading = true;
+            self.wants.push(Want::Pictures(id));
+        }
     }
 
     pub fn came(&mut self, id: i64, got: Result<Box<Reading>, FetchError>, width: f32) {
@@ -305,6 +359,8 @@ impl Mails {
                 if self.known(id).is_some_and(|l| l.unread) {
                     self.change(id, Change::Seen(true));
                 }
+                // It may be the same one, with its pictures.
+                (self.art, self.loading) = (Art::default(), false);
                 let page = Page::new(&reading, width, None);
                 Open::Here(reading, page)
             }

@@ -2,6 +2,7 @@
 
 use std::time::{Duration, Instant};
 
+use niwoe_scene::input::{inner, search_text};
 use niwoe_scene::keys::Mods;
 use niwoe_scene::window::Button;
 use niwoe_tokens::Files;
@@ -143,7 +144,10 @@ impl App {
         let Some((typing, r)) = self.field_rect() else {
             return;
         };
-        let text = App::field_text(r, typing == Typing::Search);
+        let text = match typing {
+            Typing::Search => search_text(r),
+            _ => inner(r),
+        };
         if let Some(field) = self.field_mut() {
             field.click(x as f32 - text.x, M.text, mods.shift);
         }
@@ -180,7 +184,7 @@ impl App {
         };
         card.on = i;
         if let Some(input) = card.input() {
-            let text = App::field_text(input.rect, false);
+            let text = inner(input.rect);
             if input.secret {
                 // Dots tell no places: to the end, or all with a second click.
                 input.field.select_all();

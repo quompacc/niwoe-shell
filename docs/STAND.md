@@ -12,7 +12,7 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 Der Nutzer will keine großen neuen Funktionen mehr; wichtig sind Aktualität und bekannte Lücken binnen 72 Stunden, soweit
 es an uns liegt. Pakete von Void flicken wir nicht selbst. Die tägliche Prüfung umfasst jetzt Shell, Kompositor, Stralar und
 Installer (`SECURITY.md`). Ein roter Lauf wird am selben Tag angesehen, sonst gehen neue Funde darin unter. Regel zu WebKit:
-[mail.md](mail.md). Danach wird ein Umzug der Basis auf Arch geprüft ([VORHABEN.md](VORHABEN.md)).
+[mail.md](mail.md). Die Basis zieht auf Arch um, der Nutzer bereitet es vor ([VORHABEN.md](VORHABEN.md)).
 
 ## Passwortmanager (begonnen 29.12.2026)
 
@@ -41,11 +41,16 @@ Probe mit echter Anbietersuche gesehen; in der VM an einem eigenen Testserver an
 Es holt die Mails ab und speichert sie verschlüsselt (Voids SQLCipher, Schlüssel im Schlüsselbund), hält sich mit IDLE
 aktuell. Gelesen, markieren, verschieben und löschen gehen über Aufträge in der Datenbank zum Server. Das Fenster zeigt
 Ordner, Liste und Mail; gestaltete Mails zeichnet WebKit in einer Sandbox ohne Netz und Bildschirm. Es schreibt,
-beantwortet und sendet Mails, nie von selbst doppelt; Entwürfe liegen verschlüsselt auf dem Rechner. Als Nächstes: Bilder
-aus dem Netz auf Wunsch, Anhänge speichern und öffnen. Text über viele Zeilen zeichnet `niwoe-scene/src/area.rs` für
+beantwortet und sendet Mails, nie von selbst doppelt; Entwürfe liegen verschlüsselt auf dem Rechner. Anhänge
+lassen sich öffnen und speichern (in der VM gesehen). Bilder aus dem Netz kommen auf Knopfdruck, in der VM gesehen
+(`pictures.rs`). Die Suche findet beim Tippen, was hier liegt, und auf Wunsch, was nur beim Anbieter ist
+(`store/search.rs`, `sync/find.rs`), ebenfalls in der VM gesehen, auch ohne WebKit. Verweise in Textmails führen weiter, Text lässt
+sich markieren und kopieren. Als Nächstes: Probe mit einem echten Konto, gemeinsam mit dem Nutzer. Nicht
+ausliefern, solange WebKit so alt ist ([mail.md](mail.md)). Dateien startet für Dateimanager und Mail
+`niwoe-client/src/launch.rs`. Text über viele Zeilen zeichnet `niwoe-scene/src/area.rs` für
 Passwörter und Mail, Kopieren von Text macht `niwoe-client/src/clip.rs`. Das Menü der rechten Maustaste
 zeichnen Dateien, Musik und Mail mit `niwoe-scene/src/menu.rs`. Zum Bauen braucht es `sqlcipher-devel`. Felder, Knöpfe
-mit Wort und Zeilenumbruch zeichnet jetzt `niwoe-scene/src/input.rs` für alle (Maße: `niwoe_tokens::Input`).
+mit Wort und Zeilenumbruch und das Suchfeld zeichnet jetzt `niwoe-scene/src/input.rs` für alle (Maße: `niwoe_tokens::Input`).
 
 Nach 0.30.3 (30.12.2026): Die Menüs der Shell (Schreibtisch, Programm im Hub und Startmenü, Leiste) zeichnet nur noch
 `menu_card.rs`: Symbol und Schrift mittig, ringsum gleicher Abstand, Breite nach dem Text. Schrifthöhen folgen überall aus

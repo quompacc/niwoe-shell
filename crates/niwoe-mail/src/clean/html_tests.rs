@@ -2,7 +2,9 @@ use super::*;
 
 fn cleaned(html: &str) -> Html {
     let mut out = Html::default();
-    let picture = |cid: &str| (cid == "logo@x").then(|| "data:image/png;base64,AAAA".to_owned());
+    let picture = |from: Source| {
+        (from == Source::Enclosed("logo@x")).then(|| "data:image/png;base64,AAAA".to_owned())
+    };
     assert!(out.add(html, &picture));
     out
 }
@@ -79,7 +81,18 @@ fn pictures_come_from_the_mail_or_are_counted() {
         out.body,
         "<div><img width=\"600\" src=\"data:image/png;base64,AAAA\"></div>"
     );
-    assert_eq!(out.remote, 2);
+    assert_eq!(
+        out.remote,
+        ["https://a.example/1.png", "http://a.example/2.png"]
+    );
+    // One that is there now, and a name in the mail that looks like it.
+    let mut out = Html::default();
+    let picture = |from: Source| {
+        (from == Source::Web("https://a.example/1.png")).then(|| "data:x".to_owned())
+    };
+    let html = "<img src=https://a.example/1.png><img src=cid:https://a.example/1.png>";
+    assert!(out.add(html, &picture) && out.remote.is_empty());
+    assert_eq!(out.body, "<div><img src=\"data:x\"></div>");
 }
 
 #[test]

@@ -52,3 +52,12 @@ fn a_mail_without_colours_takes_those_of_the_window() {
     assert!(page.contains("background:white") && page.contains("color:#090909"));
     assert!(page.contains("default-src 'none'"));
 }
+
+#[test]
+fn an_engine_that_was_left_behind_does_not_count() {
+    let file = |numbers: &str| format!("/usr/lib/libwebkit2gtk-4.1.so.0{numbers}");
+    assert!(is_maintained(&file(".20.0")));
+    for old in [".19.7", ".9.1", "", ".x.1", "."] {
+        assert!(!is_maintained(&file(old)), "{old:?}");
+    }
+}

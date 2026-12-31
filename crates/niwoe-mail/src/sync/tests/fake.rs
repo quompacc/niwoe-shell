@@ -107,6 +107,8 @@ pub(super) struct State {
     pub reject_login: bool,
     /// Say no to every change.
     pub refuse_changes: bool,
+    /// It does not look for words.
+    pub refuse_words: bool,
     /// What was sent, and how that goes.
     pub sent: Vec<crate::letter::Built>,
     pub went: Option<crate::net::Went>,
@@ -219,6 +221,37 @@ impl Fake {
                 let _ = write
                     .write_all(format!("{tag} OK done\r\n").as_bytes())
                     .await;
+                continue;
+            }
+
+            if upper.starts_with("UID SEARCH ") && upper.ends_with('}') {
+                let mut words = Vec::new();
+                let mut left = rest.to_owned();
+                if self.get(|s| s.refuse_words) {
+                    let _ = write.write_all(format!("{tag} NO no\r\n").as_bytes()).await;
+                    continue;
+                }
+                while let Some(size) = left.strip_suffix('}').and_then(|l| l.rsplit('{').next()) {
+                    let _ = write.write_all(b"+ go on\r\n").await;
+                    let mut word = vec![0; size.parse().unwrap()];
+                    lines.read_exact(&mut word).await.unwrap();
+                    words.push(String::from_utf8(word).unwrap().to_lowercase());
+                    left.clear();
+                    lines.read_line(&mut left).await.unwrap();
+                    left = left.trim_end().to_owned();
+                }
+                assert_eq!(left, "");
+                let all = |m: &&Msg| {
+                    let raw = m.raw().to_lowercase();
+                    words.iter().all(|w| raw.contains(w))
+                };
+                let folder = selected.unwrap();
+                let uids: Vec<_> = self.get(|s| {
+                    let found = s.folders[folder].messages.iter().filter(all);
+                    found.map(|m| m.uid.to_string()).collect()
+                });
+                let out = format!("* SEARCH {}\r\n{tag} OK done\r\n", uids.join(" "));
+                let _ = write.write_all(out.as_bytes()).await;
                 continue;
             }
 

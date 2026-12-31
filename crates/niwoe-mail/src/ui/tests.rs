@@ -33,6 +33,11 @@ pub fn click(app: &mut App, target: Target) -> Action {
             places.into_iter().find(|(p, _)| *p == part).unwrap().1
         }
         Target::Add => app.add_row(),
+        Target::Search => app.mails.search_place(app.width, app.height).unwrap(),
+        Target::Further => {
+            let pane = app.mails.panes(app.width, app.height).list.unwrap();
+            app.mails.further_place(pane).unwrap()
+        }
         Target::Name => app.name_place(),
         Target::Write(spot) => {
             let head = app.letter_tools().into_iter().find(|t| t.0 == spot);

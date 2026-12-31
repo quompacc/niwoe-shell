@@ -415,33 +415,32 @@ fn host_in_token(token: &str) -> Option<String> {
     }
 }
 
-/// Finds http/https links in a plain-text body: byte ranges plus the
+/// Finds http/https links in a plain-text body, also without that beginning: byte ranges plus the
 /// checked link.
 pub fn links_in_text(text: &str) -> Vec<(Range<usize>, Link)> {
     let lower = text.to_ascii_lowercase();
     let mut found = Vec::new();
     let mut from = 0;
-    while let Some(offset) = lower[from..].find("http") {
+    // Many leave the first part out; what is meant is safe to add.
+    const BEGINNINGS: [(&str, &str); 3] = [("http://", ""), ("https://", ""), ("www.", "https://")];
+    while let Some(offset) = lower[from..].find(['h', 'w']) {
         let start = from + offset;
-        let rest = &lower[start + 4..];
-        let scheme_end = if rest.starts_with("://") {
-            start + 7
-        } else if rest.starts_with("s://") {
-            start + 8
-        } else {
-            from = start + 4;
+        let begins = |(word, _): &&(&str, &str)| lower[start..].starts_with(word);
+        let Some((word, missing)) = BEGINNINGS.iter().find(begins) else {
+            from = start + 1;
             continue;
         };
+        let scheme_end = start + word.len();
         let boundary = text[..start]
             .chars()
             .next_back()
             .is_none_or(|c| !c.is_alphanumeric());
         let end = url_end(text, scheme_end);
-        from = end.max(start + 4);
+        from = end.max(scheme_end);
         if !boundary || end <= scheme_end {
             continue;
         }
-        if let Ok(checked) = check_url(&text[start..end]) {
+        if let Ok(checked) = check_url(&format!("{missing}{}", &text[start..end])) {
             found.push((
                 start..end,
                 Link {

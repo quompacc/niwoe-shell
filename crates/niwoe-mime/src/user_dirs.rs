@@ -20,3 +20,14 @@ pub fn user_dir(text: &str, key: &str, home: &Path) -> Option<PathBuf> {
     }
     value.starts_with('/').then(|| PathBuf::from(value))
 }
+
+/// The user's folder for `key`, as the file says; else `fallback` in the
+/// home folder.
+pub fn folder(key: &str, fallback: &str) -> PathBuf {
+    let config = crate::XdgDirs::from_env().config_home;
+    let text = std::fs::read_to_string(config.join("user-dirs.dirs")).unwrap_or_default();
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_default();
+    user_dir(&text, key, &home).unwrap_or_else(|| home.join(fallback))
+}

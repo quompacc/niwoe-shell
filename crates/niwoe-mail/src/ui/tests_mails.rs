@@ -2,7 +2,7 @@
 
 use niwoe_mail::desk::{Attachment, Line, Lines, Reading, Shelf};
 use niwoe_mail::net::Role;
-use niwoe_mail::post::News;
+use niwoe_mail::post::{News, Taken};
 use niwoe_mail::store::{Change, ListScope};
 use niwoe_mail::sync::{Changes, FetchError};
 use niwoe_scene::keys::{Key, Mods};
@@ -85,6 +85,7 @@ pub fn mail(id: i64) -> Reading {
     Reading {
         web: None,
         undrawn: false,
+        loaded: false,
         id,
         subject: "Ihre Rechnung für Dezember und eine Frage zum neuen Vertrag im Januar".into(),
         from: ("Stadtwerke Muster".into(), "rechnung@stadtwerke.example".into()),
@@ -97,8 +98,10 @@ pub fn mail(id: i64) -> Reading {
                Mit freundlichen Grüßen\nIhre Stadtwerke\n\n> Am 28. Dezember schrieb Erika Muster:\n\
                > Wann kommt denn die Rechnung?"
             .into(),
+        links: Vec::new(),
         cut: false,
         attachments: vec![Attachment {
+            part: 2,
             name: "Rechnung-12-2026.pdf".into(),
             size: 184_000,
         }],
@@ -333,5 +336,30 @@ fn the_menu_moves_the_mail_it_was_opened_on() {
     // What was open stays open.
     assert_eq!(app.mails.chosen, Some(1));
     app.heard(News::Undone(Change::Move(7)));
+    assert!(app.note.is_some());
+}
+
+#[test]
+fn a_file_opens_by_its_row_and_is_kept_by_its_button() {
+    let mut app = reading(&["erika@gmx.de"]);
+    app.wants();
+    let poke = |app: &mut App, target| {
+        let all = (0..M.height).flat_map(|y| (0..M.width).step_by(5).map(move |x| (x, y)));
+        let mut all = all.map(|(x, y)| (f64::from(x), f64::from(y)));
+        let (x, y) = all.find(|(x, y)| app.at(*x, *y) == target).unwrap();
+        app.press(x, y + 2.0, Mods::default());
+        app.release(x, y + 2.0);
+    };
+    poke(&mut app, Target::File(0));
+    assert_eq!(app.wants(), [Want::Show(1, 2)]);
+    app.heard(News::Taken(Taken::Shown("/run/x/a.pdf".into())));
+    assert_eq!(app.wants(), [Want::Start("/run/x/a.pdf".into())]);
+    let name = "Rechnung-12-2026.pdf".to_owned();
+    poke(&mut app, Target::KeepFile(0));
+    assert_eq!(app.wants(), [Want::Keep(1, 2, name.clone())]);
+    // One that is not opened out of a mail can still be kept.
+    app.heard(News::Taken(Taken::OnlyKept(1, 2, name.clone())));
+    assert_eq!(app.wants(), [Want::Keep(1, 2, name)]);
+    app.heard(News::Taken(Taken::NoRoom));
     assert!(app.note.is_some());
 }

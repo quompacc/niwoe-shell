@@ -8,6 +8,7 @@ edition = "2021"
 # window and its loop, the keyboard, and the questions asked over the
 # desktop's portal.
 [dependencies]
+niwoe-app-catalog = { path = "../niwoe-app-catalog" }
 niwoe-config = { path = "../niwoe-config" }
 niwoe-mime = { path = "../niwoe-mime" }
 niwoe-scene = { path = "../niwoe-scene" }
