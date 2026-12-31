@@ -8,7 +8,7 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
-## Für 0.35.0 (31.12.2026, noch nicht veröffentlicht)
+## 0.35.0 (veröffentlicht am 31.12.2026)
 
 - **Wetter in der Leiste** (Wunsch des Nutzers): unten links, mit Karte für fünf Tage. Open-Meteo, von Haus aus aus, Ort
   von Hand unter „Zeit und Wetter“. Die Ton-Karte, die kein Knopf mehr öffnete, ist dafür weg.
