@@ -36,7 +36,8 @@ Eigene Sicherheitsprüfung erledigt, Funde behoben. Die ISO dazu liegt nur lokal
 
 Mail begonnen (30.12.2026, [mail.md](mail.md), [VORHABEN.md](VORHABEN.md)): `niwoe-mail` hat ein Fenster und richtet
 Konten ein: findet die Server zu einer Adresse, prüft beide mit dem Passwort und legt es in den Schlüsselbund. In der
-Probe mit echter Anbietersuche gesehen; in der VM an einem eigenen Testserver angemeldet, noch nie mit einem echten Konto. Paket
+Probe mit echter Anbietersuche gesehen; in der VM an einem eigenen Testserver angemeldet. Der Nutzer hat am 30.12.2026 sein iCloud-Konto
+auf dem eigenen Rechner eingebunden, das geht; andere Anbieter sind noch nicht mit echtem Konto geprüft. Paket
 `niwoe-mail`, noch nicht im Metapaket, `mailto:` bleibt so lange bei Firefox.
 Es holt die Mails ab und speichert sie verschlüsselt (Voids SQLCipher, Schlüssel im Schlüsselbund), hält sich mit IDLE
 aktuell. Gelesen, markieren, verschieben und löschen gehen über Aufträge in der Datenbank zum Server. Das Fenster zeigt
@@ -45,7 +46,9 @@ beantwortet und sendet Mails, nie von selbst doppelt; Entwürfe liegen verschlü
 lassen sich öffnen und speichern (in der VM gesehen). Bilder aus dem Netz kommen auf Knopfdruck, in der VM gesehen
 (`pictures.rs`). Die Suche findet beim Tippen, was hier liegt, und auf Wunsch, was nur beim Anbieter ist
 (`store/search.rs`, `sync/find.rs`), ebenfalls in der VM gesehen, auch ohne WebKit. Verweise in Textmails führen weiter, Text lässt
-sich markieren und kopieren. Als Nächstes: Probe mit einem echten Konto, gemeinsam mit dem Nutzer. Nicht
+sich markieren und kopieren. Der Nutzer probiert es und wartet
+sonst auf den Umzug nach Arch Linux, den eine andere Sitzung macht. Was danach kommt, steht in
+[VORHABEN.md](VORHABEN.md) („Nach dem Umzug auf Arch“). Nicht
 ausliefern, solange WebKit so alt ist ([mail.md](mail.md)). Dateien startet für Dateimanager und Mail
 `niwoe-client/src/launch.rs`. Text über viele Zeilen zeichnet `niwoe-scene/src/area.rs` für
 Passwörter und Mail, Kopieren von Text macht `niwoe-client/src/clip.rs`. Das Menü der rechten Maustaste
