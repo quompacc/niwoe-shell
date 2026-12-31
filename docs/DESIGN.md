@@ -309,7 +309,8 @@ Wahl unter „Schreibtisch“ neben dem Standard „Schwebend“.
 - Fenster „Nebeneinander“ (Standard) oder „Frei“. Frei: Programme wählen ihre
   Größe selbst, neue rücken 32 px weiter, wenn sie genau auf einem anderen
   lägen. NIWOE zeichnet keine Titelleiste; Programme dürfen ihre zeigen.
-  Maximiert heißt: so groß wie der Platz über der Leiste, weiter frei.
+  Maximiert heißt: so groß wie der Platz neben der Leiste, aber mit runden Ecken und dem Abstand der Leiste zum Rand
+  (Nutzer, 31.12.2026), wie halbe Fenster. Nur Vollbild (Filme, Spiele) reicht bis an den Rand.
 
 ### Programme und Arbeitsflächen
 
