@@ -45,7 +45,7 @@ ALIASES = {
     "mbedtls3": "mbedtls", "neon": "neon27", "pcsclite": "pcsc-lite",
     "qt5-declarative": "qtdeclarative-opensource-src",
     "qt5-svg": "qtsvg-opensource-src", "tcl": "tcl8.6", "zeromq": "zeromq3",
-    "webkit2gtk-4.1": "webkit2gtk", "llvm": "llvm-toolchain-22",
+    "vte3": "vte2.91", "webkit2gtk-4.1": "webkit2gtk", "llvm": "llvm-toolchain-22",
 }
 # Looked at by hand: Debian has no entry that says anything about these.
 ALONE = {"base", "gtk4", "libcbor", "libnghttp3", "libraw1394", "lv2", "nvidia-open",
