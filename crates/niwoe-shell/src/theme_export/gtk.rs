@@ -98,6 +98,7 @@ fn remove_old_theme(dir: &Path) {
 
 /// libadwaita's colour variables for both modes; light is the default.
 pub(super) fn libadwaita_css(modes: &Modes) -> String {
+    let (light, dark) = (variables(&modes.light), variables(&modes.dark));
     format!(
         "/*\n \
          * NIWOE colours for libadwaita, GENERATED from niwoe-tokens by\n \
@@ -107,11 +108,23 @@ pub(super) fn libadwaita_css(modes: &Modes) -> String {
          * libadwaita draws its own widgets and ignores GTK themes, but takes\n \
          * these colour variables from the user's gtk.css.\n \
          */\n\n\
-         :root {{\n{light}}}\n\n\
-         @media (prefers-color-scheme: dark) {{\n  :root {{\n{dark}  }}\n}}\n",
-        light = variables(&modes.light).replace("    --", "  --"),
-        dark = variables(&modes.dark),
+         {light_names}:root {{\n{light}}}\n\n\
+         @media (prefers-color-scheme: dark) {{\n{dark_names}  :root {{\n{dark}  }}\n}}\n",
+        light_names = old_names(&light),
+        dark_names = old_names(&dark),
+        light = light.replace("    --", "  --"),
     )
+}
+
+/// The same colours under the names libadwaita had before its variables
+/// (`@window_bg_color`); the styles of many programs still ask for those.
+fn old_names(variables: &str) -> String {
+    let lines = variables.lines().filter_map(|line| {
+        let (name, value) = line.trim().strip_prefix("--")?.split_once(": ")?;
+        let name = name.ends_with("-color").then(|| name.replace('-', "_"))?;
+        Some(format!("@define-color {name} {value}\n"))
+    });
+    lines.collect()
 }
 
 /// One mode's variables. In high contrast also the opacities libadwaita

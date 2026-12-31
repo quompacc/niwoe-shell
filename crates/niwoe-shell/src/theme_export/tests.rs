@@ -96,6 +96,12 @@ fn libadwaita_gets_both_palettes() {
     assert!(dark.contains("    --accent-bg-color: #6ea8ff;"));
     assert!(!css.contains("@@"));
     assert!(is_niwoe_generated(&css));
+    let (light, dark) = css.split_once("@media").unwrap();
+    for (part, theme) in [(light, &modes().light), (dark, &modes().dark)] {
+        let ground = theme.colors.background.to_hex();
+        assert!(part.contains(&format!("@define-color window_bg_color {ground};\n")));
+        assert!(!part.contains("@define-color border_opacity"));
+    }
 }
 
 #[test]
