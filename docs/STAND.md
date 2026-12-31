@@ -10,7 +10,7 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 
 ## Für die nächste Version (noch nicht veröffentlicht)
 
-- **Fotos der Kontakte** (Wunsch des Nutzers), dazu Chat- und Netzwerknamen, Jahrestage, Angehörige und Spitzname, die die
+- **Fotos der Kontakte** (Wunsch des Nutzers; in der VM gesehen, auch der Umstieg von 0.37.0), dazu Chat- und Netzwerknamen, Jahrestage, Angehörige und Spitzname, die die
   Karte bisher wegließ. Gegen einen eigenen Server geprüft, der Bilder wie iCloud nur mit Passwort herausgibt; mit iCloud
   selbst noch nicht. Beim ersten Start werden die Kontakte einmal neu geholt.
 - Das Öffnen, Zuschneiden und runde Zeichnen kleiner Bilder liegt jetzt einmal in `niwoe-scene::picture` (Musik und Mail).
