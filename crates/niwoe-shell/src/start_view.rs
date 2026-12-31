@@ -35,6 +35,8 @@ pub(crate) struct Input<'a> {
     pub(crate) armed: Option<&'a str>,
     /// Why a restart is due (it finishes an update).
     pub(crate) restart: Option<&'a str>,
+    /// The session action that does it (`RestartNeed::action`).
+    pub(crate) needed: Option<&'static str>,
 }
 
 pub(crate) struct Layout {
@@ -403,7 +405,10 @@ fn draw_footer(
         }
         let color = if armed {
             ink.error
-        } else if session == Session::Restart && input.restart.is_some() {
+        } else if session
+            .action()
+            .is_some_and(|(_, id)| input.needed == Some(id))
+        {
             ink.accent
         } else {
             ink.text

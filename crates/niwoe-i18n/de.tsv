@@ -589,6 +589,7 @@ Keyboard layout	Tastaturbelegung
 Kyiv	Kiew
 Locks after 1 minute	Sperrt nach 1 Minute
 Locks after {minutes} minutes	Sperrt nach {minutes} Minuten
+Logging out and in finishes an update.	Ab- und wieder anmelden schließt ein Update ab.
 LOGIN	ANMELDUNG
 Language	Sprache
 Language of NIWOE	Sprache von NIWOE
@@ -958,6 +959,8 @@ PERSONAL	PERSÖNLICH
 PLACES	ORTE
 PLAYLISTS	WIEDERGABELISTEN
 Please confirm	Bitte bestätigen
+Please log in again	Bitte neu anmelden
+Please restart	Bitte neu starten
 PNG not created: {error}	PNG nicht erzeugt: {error}
 Pacific	Pazifik
 Package	Paket

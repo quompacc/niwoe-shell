@@ -27,6 +27,9 @@ impl NiwoeShell {
         if clock != self.bar.last_clock {
             self.bar.last_clock = clock;
             self.tick_backup(qh);
+            if crate::updates::packages_changed() {
+                self.deck_mutation.read_session();
+            }
             if matches!(
                 self.network.controller.state(),
                 crate::network::NetworkState::Connected { .. }

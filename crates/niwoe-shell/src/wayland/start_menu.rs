@@ -345,6 +345,12 @@ impl NiwoeShell {
             hovered: self.launcher.hub_hovered,
             user: &self.launcher.start.user,
             armed: self.armed_power(),
+            needed: self
+                .power
+                .session
+                .restart
+                .as_ref()
+                .map(|need| need.action()),
             restart: self
                 .power
                 .session

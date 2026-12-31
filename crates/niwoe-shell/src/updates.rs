@@ -211,6 +211,11 @@ pub(crate) fn look() {
     }
 }
 
+/// Whether packages changed since the last call, in a terminal or here.
+pub(crate) fn packages_changed() -> bool {
+    background::packages_changed()
+}
+
 /// A copy for the page (taken when it opens and after each change).
 pub(crate) fn view() -> View {
     state().lock().map(|v| v.clone()).unwrap_or_default()

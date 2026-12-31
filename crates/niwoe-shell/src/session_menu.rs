@@ -44,12 +44,17 @@ thread_local! {
 
 /// The restart note when the marker gave no reason of its own.
 const RESTART_NOTE: &str = mark!("A restart finishes an update.");
+const RELOGIN_NOTE: &str = mark!("Logging out and in finishes an update.");
 
 /// What the marker says about the restart, or the usual note.
 pub(crate) fn restart_note(need: &crate::restart_required::RestartNeed) -> &str {
-    need.reason
-        .as_deref()
-        .unwrap_or_else(|| niwoe_i18n::tr(RESTART_NOTE))
+    need.reason.as_deref().unwrap_or_else(|| {
+        niwoe_i18n::tr(if need.relogin {
+            RELOGIN_NOTE
+        } else {
+            RESTART_NOTE
+        })
+    })
 }
 
 /// The hit for a session action of `SESSION_ACTIONS`.
@@ -144,7 +149,7 @@ pub(crate) fn draw(painter: &mut Painter<'_>, theme: &ThemeConfig, state: &Sessi
             };
             let cell = rect(cell_x, y, width, Q.session_height);
             let text = tile_label(id, label, state.armed);
-            let marked = *id == "power-restart" && state.restart.is_some();
+            let marked = state.restart.is_some_and(|need| need.action() == *id);
             tile(pm, &ink, cell, text != label);
             if marked {
                 outline(pm, cell, ink.accent, TILE_RADIUS, BORDER);

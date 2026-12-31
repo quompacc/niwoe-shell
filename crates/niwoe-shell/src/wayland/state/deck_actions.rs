@@ -52,7 +52,8 @@ impl NiwoeShell {
         }
         if let Some(Some(observed)) = session {
             if self.power.session != observed {
-                self.power.session = observed;
+                let before = std::mem::replace(&mut self.power.session, observed);
+                self.say_update_waits(qh, &before);
                 if self.launcher.state.open {
                     self.draw_launcher(qh, RepaintReason::Clock);
                 }
@@ -66,6 +67,26 @@ impl NiwoeShell {
             self.draw_network_popup(qh, RepaintReason::Clock);
             self.draw_panel(qh, RepaintReason::Clock);
         }
+    }
+
+    /// Once, when an update turns out to need a new login or a restart.
+    fn say_update_waits(
+        &mut self,
+        qh: &QueueHandle<Self>,
+        before: &crate::system_power::SessionAbilities,
+    ) {
+        let Some(need) = self.power.session.restart.as_ref() else {
+            return;
+        };
+        if before.restart.as_ref().map(|old| old.relogin) == Some(need.relogin) {
+            return;
+        }
+        let title = match need.relogin {
+            true => t!("Please log in again"),
+            false => t!("Please restart"),
+        };
+        let body = crate::session_menu::restart_note(need).to_owned();
+        self.shell_notice(qh, (title, &body));
     }
 
     pub(crate) fn launch_default_app(

@@ -138,6 +138,7 @@ fn the_menu_draws_its_selection_and_an_armed_button() {
                     hovered: None,
                     user: "user",
                     armed,
+                    needed: (state == "neustart").then_some("power-restart"),
                     restart: (state == "neustart")
                         .then_some("Ein Neustart schließt ein Update ab."),
                 }),

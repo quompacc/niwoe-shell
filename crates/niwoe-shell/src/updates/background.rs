@@ -44,6 +44,14 @@ fn changed() -> Option<SystemTime> {
     std::fs::metadata(PACKAGES).and_then(|m| m.modified()).ok()
 }
 
+/// Whether the package database is another than at the last call.
+pub(super) fn packages_changed() -> bool {
+    static SEEN: Mutex<Option<SystemTime>> = Mutex::new(None);
+    let now = changed();
+    SEEN.lock()
+        .is_ok_and(|mut seen| std::mem::replace(&mut *seen, now) != now)
+}
+
 /// Once a minute: whether to look for updates now.
 pub(super) fn due(view: &View) -> bool {
     LAST.lock()

@@ -7,8 +7,11 @@
 //!   sets. `/run` is a tmpfs, so the marker goes away with the restart. Its
 //!   optional content is one short line with the reason.
 //!
-//! Read when the shell starts and when the status menu opens, on a worker;
-//! never polled.
+//! Without either, a new login may do: the session still runs programs whose
+//! files an update replaced.
+//!
+//! Read when the shell starts, when the status menu opens and after packages
+//! changed, on a worker; never polled.
 
 use std::cmp::Ordering;
 use std::io::Read;
@@ -22,10 +25,24 @@ const MARKER: &str = "/run/niwoe/restart-required";
 const MARKER_BYTES: u64 = 256;
 const REASON_CHARS: usize = 120;
 
-/// A restart is waiting; `reason` is the marker's line, if it gave one.
+/// A restart or a new login is waiting; `reason` is the marker's line, if it
+/// gave one.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct RestartNeed {
     pub reason: Option<String>,
+    /// Logging out and in is enough.
+    pub relogin: bool,
+}
+
+impl RestartNeed {
+    /// The session action that finishes the update.
+    pub(crate) fn action(&self) -> &'static str {
+        if self.relogin {
+            "power-logout"
+        } else {
+            "power-restart"
+        }
+    }
 }
 
 /// Reads the system's paths.
@@ -37,6 +54,40 @@ pub(crate) fn detect() -> Option<RestartNeed> {
         running.as_deref().map(str::trim),
         Path::new(MARKER),
     )
+    .or_else(|| {
+        old_session(Path::new("/proc"), std::process::id()).then_some(RestartNeed {
+            reason: None,
+            relogin: true,
+        })
+    })
+}
+
+/// Whether the shell or what started it (its watchdog, the compositor) runs
+/// from a file that is gone: the kernel then adds "(deleted)" to its name.
+fn old_session(proc: &Path, shell: u32) -> bool {
+    let mut pid = shell;
+    // The chain is short; the bound only guards against nonsense.
+    for _ in 0..8 {
+        let at = proc.join(pid.to_string());
+        let Ok(program) = std::fs::read_link(at.join("exe")) else {
+            return false;
+        };
+        let program = program.to_string_lossy();
+        let name = program.rsplit('/').next().unwrap_or_default();
+        if !name.starts_with("niwoe-") {
+            return false;
+        }
+        if name.ends_with(" (deleted)") {
+            return true;
+        }
+        let status = std::fs::read_to_string(at.join("status")).unwrap_or_default();
+        let parent = status.lines().find_map(|line| line.strip_prefix("PPid:"));
+        let Some(parent) = parent.and_then(|text| text.trim().parse().ok()) else {
+            return false;
+        };
+        pid = parent;
+    }
+    false
 }
 
 fn detect_in(
@@ -46,12 +97,17 @@ fn detect_in(
     marker: &Path,
 ) -> Option<RestartNeed> {
     if let Some(reason) = read_marker(marker) {
-        return Some(RestartNeed { reason });
+        return Some(RestartNeed {
+            reason,
+            relogin: false,
+        });
     }
     let running = running.filter(|r| !r.is_empty())?;
     let newest = newest_kernel(modules, boot)?;
-    (compare_versions(&newest, running) == Ordering::Greater)
-        .then_some(RestartNeed { reason: None })
+    (compare_versions(&newest, running) == Ordering::Greater).then_some(RestartNeed {
+        reason: None,
+        relogin: false,
+    })
 }
 
 /// `None` without a marker; `Some(None)` for a marker without a reason.
@@ -163,6 +219,31 @@ mod tests {
     }
 
     #[test]
+    fn a_replaced_shell_or_compositor_asks_for_a_new_login() {
+        let root = Root::new("session");
+        let process = |pid: u32, parent: u32, program: &str| {
+            let at = root.0.join(pid.to_string());
+            let _ = std::fs::remove_dir_all(&at);
+            std::fs::create_dir_all(&at).unwrap();
+            std::os::unix::fs::symlink(program, at.join("exe")).unwrap();
+            std::fs::write(at.join("status"), format!("Name:\tx\nPPid:\t{parent}\n")).unwrap();
+        };
+        process(1, 0, "/usr/lib/systemd/systemd (deleted)");
+        process(20, 1, "/usr/bin/bash (deleted)");
+        process(30, 20, "/usr/bin/niwoe-compositor");
+        process(40, 30, "/usr/bin/niwoe-shell");
+        process(50, 40, "/usr/bin/niwoe-shell");
+        // Of what does not belong to the session nothing is said.
+        assert!(!old_session(&root.0, 50));
+        process(30, 20, "/usr/bin/niwoe-compositor (deleted)");
+        assert!(old_session(&root.0, 50));
+        process(30, 20, "/usr/bin/niwoe-compositor");
+        process(50, 40, "/usr/bin/niwoe-shell (deleted)");
+        assert!(old_session(&root.0, 50));
+        assert!(!old_session(&root.0, 99));
+    }
+
+    #[test]
     fn versions_compare_by_number_not_by_text() {
         assert_eq!(compare_versions("6.12.10_1", "6.9.2_1"), Ordering::Greater);
         assert_eq!(compare_versions("6.12.10_1", "6.12.10_2"), Ordering::Less);
@@ -179,7 +260,10 @@ mod tests {
         root.kernel("6.12.10_1", true);
         assert_eq!(
             root.detect(Some("6.9.2_1")),
-            Some(RestartNeed { reason: None })
+            Some(RestartNeed {
+                reason: None,
+                relogin: false
+            })
         );
         assert_eq!(root.detect(Some("6.12.10_1")), None);
         // Unknown running kernel: no claim.
@@ -216,12 +300,16 @@ mod tests {
         std::fs::write(&marker, b"").unwrap();
         assert_eq!(
             root.detect(Some("6.12.10_1")),
-            Some(RestartNeed { reason: None })
+            Some(RestartNeed {
+                reason: None,
+                relogin: false
+            })
         );
         std::fs::write(&marker, b"  glibc 2.41 \t\nsecond line\n").unwrap();
         assert_eq!(
             root.detect(Some("6.12.10_1")),
             Some(RestartNeed {
+                relogin: false,
                 reason: Some("glibc 2.41".into())
             })
         );

@@ -104,7 +104,10 @@ fn the_action_chosen_once_asks_for_confirmation_except_lock() {
 #[test]
 fn five_actions_fit_their_tiles_and_the_card_fits_its_content_in_both_modes() {
     let q = Q;
-    let need = RestartNeed { reason: None };
+    let need = RestartNeed {
+        reason: None,
+        relogin: false,
+    };
     for p in [niwoe_tokens::Palette::DARK, niwoe_tokens::Palette::LIGHT] {
         let theme = theme(p);
         for (armed, can_suspend, restart) in [
@@ -203,7 +206,10 @@ fn a_pending_restart_marks_its_tile_and_adds_the_note() {
     let q = Q;
     let theme = ThemeConfig::default();
     let plain = draw_menu(&theme, None, true, None);
-    let need = RestartNeed { reason: None };
+    let need = RestartNeed {
+        reason: None,
+        relogin: false,
+    };
     let marked = draw_menu(&theme, None, true, Some(&need));
     assert_eq!(
         marked.len() - plain.len(),
@@ -230,6 +236,20 @@ fn a_pending_restart_marks_its_tile_and_adds_the_note() {
     };
     assert!(tile_differs(slot("power-restart")));
     assert!(!tile_differs(slot("power-off")));
+    reset_focus();
+    // Where a new login is enough, that tile is marked instead.
+    let relogin = RestartNeed {
+        reason: None,
+        relogin: true,
+    };
+    let again = draw_menu(&theme, None, true, Some(&relogin));
+    let changed = |r: Rect| {
+        (r.y..r.y + r.h).any(|y| {
+            let span = ((y * q.width + r.x) * 4) as usize..((y * q.width + r.x + r.w) * 4) as usize;
+            plain[span.clone()] != again[span]
+        })
+    };
+    assert!(changed(slot("power-logout")) && !changed(slot("power-restart")));
     reset_focus();
 }
 
@@ -281,7 +301,10 @@ fn session_menu_previews() {
     let Ok(dir) = std::env::var("NIWOE_STATUSMENU_PREVIEW") else {
         return;
     };
-    let need = RestartNeed { reason: None };
+    let need = RestartNeed {
+        reason: None,
+        relogin: false,
+    };
     for (mode, p) in [
         ("dunkel", niwoe_tokens::Palette::DARK),
         ("hell", niwoe_tokens::Palette::LIGHT),

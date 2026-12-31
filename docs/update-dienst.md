@@ -225,7 +225,8 @@ schon entpackt. Darum:
     die in der Sitzung laufen → Abmelden. Bei Neustart schreibt der Dienst
     `/run/niwoe/restart-required` (eine Zeile, z. B. „Neuer Kernel
     installiert“). Die Shell liest die Datei über `restart_required.rs` und
-    markiert die Kachel „Neu starten“.
+    markiert die Kachel „Neu starten“. Genügt neu anmelden, weil Shell oder Kompositor noch aus einer ersetzten Datei
+    laufen, markiert sie „Abmelden“. Beides meldet sie einmal, auch nach einem Update im Terminal (Minutentakt der Uhr).
 12. Alte Snapshots entfernen, nach einem Update auch alte beiseitegelegte
     Systeme, und das Startmenü erneuern.
 
