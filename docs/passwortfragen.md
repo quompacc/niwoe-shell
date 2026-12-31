@@ -17,4 +17,4 @@ Alle Fragen zeigt `niwoe-polkit-agent`, eine nach der anderen.
 - **Neues Passwort:** zweimal eingeben. Ein leeres nimmt der Dialog nicht.
 - **Nicht dabei:** Ein Häkchen wie „beim Anmelden automatisch entsperren“; es bleibt, wie der Schlüsselbund es vorgibt.
 - **Geprüft (31.12.2026)** in der Probe-Sitzung mit echtem gnome-keyring und gpg: neu anlegen, sperren, entsperren,
-  verschiedene Eingaben, falsches Passwort. Nicht geprüft: SSH-Schlüssel, installiertes System.
+  verschiedene Eingaben, falsches Passwort. Ein SSH-Schlüssel über `gcr-ssh-agent` ebenso.
