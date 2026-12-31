@@ -8,7 +8,7 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
-## 0.36.0 (31.12.2026)
+## 0.36.0 (veröffentlicht am 31.12.2026)
 
 - **Kalender im Mailprogramm, erster Teil: ansehen.** Monatsblatt, Tag daneben, Kalender ein- und ausblenden, verbinden
   und trennen. Neue Abhängigkeit `calcard` mit Begleitern (Nutzer, 31.12.2026), GNOME Kalender/Kontakte nicht: eigener
