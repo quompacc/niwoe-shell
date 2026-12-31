@@ -117,6 +117,11 @@ pub(super) fn tree_with_state(
             current_cursor_theme: "",
             idle_timeout_secs: None,
             lock_on_idle: true,
+            power: PowerPage {
+                profile: Some(crate::power_profile::PowerProfile::Standard),
+                can_suspend: true,
+                suspend_after: None,
+            },
             language: None,
             input: &niwoe_config::InputConfig::default(),
             touchpad_present: false,

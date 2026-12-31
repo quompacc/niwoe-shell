@@ -20,6 +20,8 @@ pub struct GeneralConfig {
     pub idle_timeout_secs: Option<u64>,
     /// Lock the session when the idle timeout powers the monitors off.
     pub lock_on_idle: bool,
+    /// Suspend the computer after so many seconds without input. None = never.
+    pub suspend_after_secs: Option<u64>,
     /// Show the user's own wallpaper (blurred) on the login screen too.
     /// Off by default: the copy is readable by every local user.
     pub wallpaper_on_login: bool,
@@ -43,6 +45,7 @@ impl Default for GeneralConfig {
             theme: "dark".to_string(),
             idle_timeout_secs: Some(300),
             lock_on_idle: true,
+            suspend_after_secs: None,
             wallpaper_on_login: false,
             clipboard_history: true,
             language: None,
@@ -175,6 +178,7 @@ impl NiwoeConfig {
                 // 0 is "off"; see set_idle_timeout_in_toml.
                 idle_timeout_secs: toml.general.idle_timeout_secs.filter(|&secs| secs > 0),
                 lock_on_idle: toml.general.lock_on_idle,
+                suspend_after_secs: toml.general.suspend_after_secs.filter(|&secs| secs > 0),
                 wallpaper_on_login: toml.general.wallpaper_on_login,
                 clipboard_history: toml.general.clipboard_history,
                 language: toml.general.language.filter(|l| !l.trim().is_empty()),
@@ -323,6 +327,7 @@ struct GeneralToml {
     // minutes below, not "never lock".
     idle_timeout_secs: Option<u64>,
     lock_on_idle: bool,
+    suspend_after_secs: Option<u64>,
     wallpaper_on_login: bool,
     clipboard_history: bool,
     language: Option<String>,
@@ -341,6 +346,7 @@ impl Default for GeneralToml {
             theme: "dark".to_string(),
             idle_timeout_secs: Some(300),
             lock_on_idle: true,
+            suspend_after_secs: None,
             wallpaper_on_login: false,
             clipboard_history: true,
             language: None,

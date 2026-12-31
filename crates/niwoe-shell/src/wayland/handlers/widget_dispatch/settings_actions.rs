@@ -70,7 +70,7 @@ impl NiwoeShell {
                 if self.power.idle_timeout_secs != secs {
                     self.power.idle_timeout_secs = secs;
                     niwoe_config::NiwoeConfig::save_idle_timeout(secs);
-                    self.power.idle.set(secs, self.power.lock_on_idle);
+                    self.power.follow_idle();
                 }
                 self.draw_settings(qh, RepaintReason::Pointer);
             }
@@ -78,7 +78,22 @@ impl NiwoeShell {
                 if self.power.lock_on_idle != lock {
                     self.power.lock_on_idle = lock;
                     niwoe_config::NiwoeConfig::save_lock_on_idle(lock);
-                    self.power.idle.set(self.power.idle_timeout_secs, lock);
+                    self.power.follow_idle();
+                }
+                self.draw_settings(qh, RepaintReason::Pointer);
+            }
+            WidgetAction::SetSuspendAfter(secs) => {
+                if self.power.suspend_after_secs != secs {
+                    self.power.suspend_after_secs = secs;
+                    niwoe_config::NiwoeConfig::save_suspend_after(secs);
+                    self.power.follow_idle();
+                }
+                self.draw_settings(qh, RepaintReason::Pointer);
+            }
+            // The page follows once the service has done it.
+            WidgetAction::SetPowerProfile(at) => {
+                if let Some(profile) = crate::power_profile::PowerProfile::ALL.get(at) {
+                    self.deck_mutation.power(*profile);
                 }
                 self.draw_settings(qh, RepaintReason::Pointer);
             }

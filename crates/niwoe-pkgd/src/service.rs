@@ -246,6 +246,7 @@ impl Service {
         let spawned = std::thread::Builder::new()
             .name("niwoe-pkgd-job".into())
             .spawn(move || {
+                let _awake = crate::awake::hold();
                 let tools = Tools::system();
                 // A panic in the job must not leave the slot taken for good.
                 let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {

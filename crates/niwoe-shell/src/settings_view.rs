@@ -184,6 +184,28 @@ pub(crate) const IDLE_TIMEOUT_OPTIONS: &[(Option<u64>, &str, &str)] = &[
     (Some(1800), "idle-timeout-1800", "30 min"),
 ];
 
+/// After how much time without input the computer suspends by itself; the ids
+/// are matched like those above (`idle-suspend-`).
+pub(crate) const SUSPEND_OPTIONS: &[(Option<u64>, &str, &str)] = &[
+    (None, "idle-suspend-off", mark!("Never")),
+    (Some(900), "idle-suspend-900", "15 min"),
+    (Some(1800), "idle-suspend-1800", "30 min"),
+    (Some(3600), "idle-suspend-3600", "1 h"),
+    (Some(7200), "idle-suspend-7200", "2 h"),
+];
+
+/// The power profiles on the Power page, as in `PowerProfile::ALL`.
+pub(crate) const PROFILE_IDS: [&str; 3] = ["power-profile-0", "power-profile-1", "power-profile-2"];
+
+/// What the Power page shows beside the screen's own settings.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct PowerPage {
+    /// `None` while the service for it is missing.
+    pub(crate) profile: Option<crate::power_profile::PowerProfile>,
+    pub(crate) can_suspend: bool,
+    pub(crate) suspend_after: Option<u64>,
+}
+
 /// "Sperren im Leerlauf" on the Power page: lock the session before idle
 /// blanking turns the monitors off. The ids are matched by
 /// `widget_action::action_for_id`.

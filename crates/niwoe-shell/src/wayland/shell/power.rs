@@ -14,7 +14,29 @@ pub(crate) struct PowerState {
     pub(crate) idle_timeout_secs: Option<u64>,
     /// Lock the session when idle blanking powers the monitors off.
     pub(crate) lock_on_idle: bool,
+    /// Suspend by itself after so many seconds without input.
+    pub(crate) suspend_after_secs: Option<u64>,
     pub(crate) idle: crate::idle::Idle,
     /// Suspend available, restart pending: shown in the session menus.
     pub(crate) session: crate::system_power::SessionAbilities,
+}
+
+impl PowerState {
+    /// Watch for idle time as the settings say now.
+    pub(crate) fn follow_idle(&mut self) {
+        self.idle.set(crate::idle::Settings {
+            blank_after: self.idle_timeout_secs,
+            lock_on_idle: self.lock_on_idle,
+            suspend_after: self.suspend_after_secs,
+        });
+    }
+
+    /// What the Power page shows beside the screen's own settings.
+    pub(crate) fn page(&self) -> crate::settings_view::PowerPage {
+        crate::settings_view::PowerPage {
+            profile: self.profile,
+            can_suspend: self.session.can_suspend,
+            suspend_after: self.suspend_after_secs,
+        }
+    }
 }

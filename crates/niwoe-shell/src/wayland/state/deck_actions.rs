@@ -59,6 +59,10 @@ impl NiwoeShell {
             }
         }
         if changed {
+            let power = crate::settings_view::SettingsCategory::Power;
+            if self.page.settings.is_open() && self.effective_settings_category() == power {
+                self.draw_settings(qh, RepaintReason::Clock);
+            }
             self.draw_network_popup(qh, RepaintReason::Clock);
             self.draw_panel(qh, RepaintReason::Clock);
         }

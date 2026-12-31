@@ -147,6 +147,15 @@ impl NiwoeConfig {
         Self::rewrite_config("lock_on_idle", |raw| set_lock_on_idle_in_toml(raw, lock));
     }
 
+    /// Write (or update) the `suspend_after_secs` key in the [general]
+    /// section; `None` is stored as `0`.
+    pub fn save_suspend_after(secs: Option<u64>) {
+        let secs = secs.unwrap_or(0).to_string();
+        Self::rewrite_config("suspend_after_secs", |raw| {
+            set_general_key_in_toml(raw, "suspend_after_secs", &secs)
+        });
+    }
+
     /// Write (or update) the `clipboard_history` key in the [general]
     /// section.
     pub fn save_clipboard_history(on: bool) {

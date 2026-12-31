@@ -395,3 +395,17 @@ fn the_language_is_the_systems_until_chosen_and_round_trips() {
     assert_eq!(language(&system), None);
     assert!(system.contains("theme = \"dark\""));
 }
+
+#[test]
+fn the_computer_suspends_by_itself_only_when_asked_to() {
+    let after = |raw: &str| {
+        let config = NiwoeConfig::parse(raw).expect("parses");
+        config.general.suspend_after_secs
+    };
+    assert_eq!(after(""), None);
+    assert_eq!(after("[general]\nsuspend_after_secs = 0\n"), None);
+    assert_eq!(after("[general]\nsuspend_after_secs = 1800\n"), Some(1800));
+    let raw = "[general]\ntheme = \"dark\"\n";
+    let written = super::set_general_key_in_toml(raw, "suspend_after_secs", "3600");
+    assert_eq!(after(&written), Some(3600));
+}

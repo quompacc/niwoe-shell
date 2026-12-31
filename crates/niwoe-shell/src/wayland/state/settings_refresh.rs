@@ -40,6 +40,7 @@ impl NiwoeShell {
         if category == crate::settings_view::SettingsCategory::Power {
             // Suspend and a pending restart, on a worker like the menu's.
             self.deck_mutation.read_session();
+            self.deck_mutation.read_power();
         }
         if category == crate::settings_view::SettingsCategory::Restore {
             // The package service answers on its own worker.

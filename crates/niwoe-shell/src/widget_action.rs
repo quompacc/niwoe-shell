@@ -3,6 +3,8 @@ const SETTINGS_WALLPAPER_PREFIX: &str = "settings-wallpaper-";
 const CURSOR_SIZE_PREFIX: &str = "cursor-size-";
 const CURSOR_THEME_PREFIX: &str = "cursor-theme-";
 const IDLE_TIMEOUT_PREFIX: &str = "idle-timeout-";
+const SUSPEND_PREFIX: &str = "idle-suspend-";
+const PROFILE_PREFIX: &str = "power-profile-";
 const AUDIO_DEFAULT_OUT_PREFIX: &str = "audio-default-out-";
 const AUDIO_DEFAULT_IN_PREFIX: &str = "audio-default-in-";
 const NET_CONNECT_PREFIX: &str = "net-connect-";
@@ -53,6 +55,9 @@ pub(crate) enum WidgetAction {
     ApplyCursorThemeByIndex(usize),
     SetIdleTimeout(Option<u64>),
     SetLockOnIdle(bool),
+    SetSuspendAfter(Option<u64>),
+    /// By its place in `PowerProfile::ALL`.
+    SetPowerProfile(usize),
     Access(crate::access_settings::AccessAction),
     SetLayout(DesktopLayout),
     /// Windows on top of each other, or side by side.
@@ -180,6 +185,12 @@ pub(crate) fn action_for_id(id: &str) -> Option<WidgetAction> {
             })
         })
         .or_else(|| {
+            parse_indexed_action(id, SUSPEND_PREFIX, |n| {
+                WidgetAction::SetSuspendAfter(Some(n as u64))
+            })
+        })
+        .or_else(|| parse_indexed_action(id, PROFILE_PREFIX, WidgetAction::SetPowerProfile))
+        .or_else(|| {
             parse_indexed_action(
                 id,
                 AUDIO_DEFAULT_OUT_PREFIX,
@@ -293,6 +304,7 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
         "pinned-add-open" => Some(WidgetAction::PinnedOpenAdd),
         "pinned-add-close" => Some(WidgetAction::PinnedCloseAdd),
         "idle-timeout-off" => Some(WidgetAction::SetIdleTimeout(None)),
+        "idle-suspend-off" => Some(WidgetAction::SetSuspendAfter(None)),
         "language-system" => Some(WidgetAction::SetLanguage(None)),
         "language-de" => Some(WidgetAction::SetLanguage(Some(
             niwoe_i18n::Language::German,
@@ -546,5 +558,18 @@ mod tests {
     fn action_for_id_unknown() {
         assert_eq!(action_for_id("unknown-id"), None);
         assert_eq!(action_for_id(""), None);
+    }
+
+    #[test]
+    fn every_choice_of_the_power_page_does_something() {
+        for (secs, id, _) in crate::settings_view::SUSPEND_OPTIONS {
+            assert_eq!(
+                action_for_id(id),
+                Some(WidgetAction::SetSuspendAfter(*secs))
+            );
+        }
+        for (i, id) in crate::settings_view::PROFILE_IDS.into_iter().enumerate() {
+            assert_eq!(action_for_id(id), Some(WidgetAction::SetPowerProfile(i)));
+        }
     }
 }

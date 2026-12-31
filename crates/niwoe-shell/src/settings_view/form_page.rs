@@ -7,9 +7,10 @@ pub(crate) struct FormView {
 }
 
 /// The lists of the pages, by the id of what opens them.
-const LISTS: [&str; 13] = [
+const LISTS: [&str; 14] = [
     LIST_LANGUAGE,
     LIST_IDLE,
+    LIST_SUSPEND,
     LIST_KEYBOARD,
     LIST_CURSOR_SIZE,
     LIST_DISPLAY,
@@ -51,6 +52,7 @@ const LIST_DISPLAY_MODE: &str = "list-display-mode";
 const LIST_DISPLAY_SCALE: &str = "list-display-scale";
 const LIST_LANGUAGE: &str = "list-language";
 const LIST_IDLE: &str = "list-idle";
+const LIST_SUSPEND: &str = "list-suspend";
 const LIST_KEYBOARD: &str = "list-keyboard-layout";
 const LIST_CURSOR_SIZE: &str = "list-cursor-size";
 

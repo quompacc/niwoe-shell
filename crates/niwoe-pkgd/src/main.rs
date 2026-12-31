@@ -8,6 +8,7 @@
 //! `docs/update-dienst.md`.
 
 mod activity;
+mod awake;
 mod follow;
 mod job;
 mod marker;

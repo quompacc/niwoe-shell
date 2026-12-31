@@ -97,6 +97,7 @@ NiwoeShell {
             profile: power_profile_init,
             idle_timeout_secs: niwoe_config.general.idle_timeout_secs,
             lock_on_idle: niwoe_config.general.lock_on_idle,
+            suspend_after_secs: niwoe_config.general.suspend_after_secs,
             idle: Default::default(),
             session: Default::default(),
         },

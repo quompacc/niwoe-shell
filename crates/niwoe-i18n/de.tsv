@@ -382,6 +382,7 @@ Every week	Wöchentlich
 Everything	Alles
 Everything is backed up	Alles gesichert
 Everything is up to date	Alles ist aktuell
+Everything stays open. A key wakes the computer.	Alles bleibt offen. Eine Taste weckt den Rechner.
 Expand window to the free width	Fenster auf freie Breite ziehen
 Expires in {days} days	Läuft in {days} Tagen ab
 Expires today	Läuft heute ab
@@ -397,6 +398,7 @@ Extracting	Wird entpackt
 F2	F2
 FALSE	FALSCH
 FILES · {count}	DATEIEN · {count}
+Films and running updates keep it awake.	Filme und laufende Updates halten den Rechner wach.
 FOLDERS	ORDNER
 FREE	FREI
 FROM THE STORE · SIGNED	AUS DEM STORE · SIGNIERT
@@ -1030,6 +1032,7 @@ Put music into your music folder, or choose another one at the bottom left	Lege 
 Question from “{name}”	Rückfrage von „{name}“
 Queue disabled	Warteschlange deaktiviert
 Quick settings and notifications	Schnelleinstellungen und Benachrichtigungen
+Quiet and frugal, or as fast as it can.	Leise und sparsam oder so schnell wie möglich.
 RECOMMENDED	EMPFOHLEN
 Read again	Neu einlesen
 Read and change	Lesen und ändern
@@ -1105,6 +1108,8 @@ Run command	Befehl ausführen
 Run programs outside its sandbox	Programme außerhalb der Abschottung starten
 S##key	S
 SAVE IN	SPEICHERN IN
+Sleep after	Bereitschaft nach
+Sleep now	Jetzt in Bereitschaft
 SPEED	TEMPO
 SSH server	SSH-Server
 SUBTITLES	UNTERTITEL

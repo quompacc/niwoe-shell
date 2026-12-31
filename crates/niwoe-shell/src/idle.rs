@@ -35,10 +35,16 @@ const QUICK: Duration = Duration::from_secs(10);
 /// Quick ends in a row after which swayidle is not started again.
 const MAX_QUICK_EXITS: u32 = 3;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-struct Settings {
-    blank_after: Option<u64>,
-    lock_on_idle: bool,
+/// Asks logind like the menu does, but gives way to whatever keeps the
+/// computer awake, such as a running update.
+const SUSPEND: &str = "systemctl suspend --check-inhibitors=yes";
+
+/// What happens without input, and after how many seconds.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Settings {
+    pub(crate) blank_after: Option<u64>,
+    pub(crate) lock_on_idle: bool,
+    pub(crate) suspend_after: Option<u64>,
 }
 
 struct Running {
@@ -61,13 +67,9 @@ impl Idle {
         self.handle = Some(handle);
     }
 
-    /// Blank after `secs`, or never with `None`; lock first if `lock_on_idle`.
-    /// (Re)starts swayidle.
-    pub(crate) fn set(&mut self, secs: Option<u64>, lock_on_idle: bool) {
-        self.settings = Some(Settings {
-            blank_after: secs.filter(|&s| s > 0),
-            lock_on_idle,
-        });
+    /// (Re)starts swayidle with these settings.
+    pub(crate) fn set(&mut self, settings: Settings) {
+        self.settings = Some(settings);
         self.quick_exits = 0;
         self.start();
     }
@@ -80,9 +82,7 @@ impl Idle {
         let mut command = Command::new("swayidle");
         // stdout and stderr stay the shell's: niwoe-lock started by swayidle
         // logs there.
-        command
-            .args(arguments(settings.blank_after, settings.lock_on_idle))
-            .stdin(Stdio::null());
+        command.args(arguments(settings)).stdin(Stdio::null());
         // SAFETY: prctl is async-signal-safe; it only ties swayidle's life
         // to the shell's.
         unsafe {
@@ -178,15 +178,18 @@ impl Drop for Idle {
     }
 }
 
-fn arguments(blank_after: Option<u64>, lock_on_idle: bool) -> Vec<String> {
+fn arguments(settings: Settings) -> Vec<String> {
     let mut args = vec!["-w".to_string()];
-    if let Some(secs) = blank_after {
-        let on_idle = if lock_on_idle {
+    if let Some(secs) = settings.blank_after {
+        let on_idle = if settings.lock_on_idle {
             format!("{LOCK}; {BLANK}")
         } else {
             BLANK.to_string()
         };
         args.extend(["timeout".into(), secs.to_string(), on_idle]);
+    }
+    if let Some(secs) = settings.suspend_after {
+        args.extend(["timeout".into(), secs.to_string(), SUSPEND.into()]);
     }
     args.extend([
         "before-sleep".into(),
@@ -199,7 +202,27 @@ fn arguments(blank_after: Option<u64>, lock_on_idle: bool) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::arguments;
+    use super::Settings;
+
+    fn arguments(blank_after: Option<u64>, lock_on_idle: bool) -> Vec<String> {
+        super::arguments(Settings {
+            blank_after,
+            lock_on_idle,
+            suspend_after: None,
+        })
+    }
+
+    #[test]
+    fn it_suspends_after_its_own_time_and_locks_before() {
+        let args = super::arguments(Settings {
+            blank_after: None,
+            lock_on_idle: false,
+            suspend_after: Some(1800),
+        });
+        assert_eq!(args[1..3], ["timeout", "1800"]);
+        assert!(args[3].starts_with("systemctl suspend"));
+        assert_eq!(args[4..6], ["before-sleep", "niwoe-lock -f"]);
+    }
 
     #[test]
     fn idle_locks_then_powers_off_the_monitors() {

@@ -302,10 +302,7 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
     shell.sync_outputs_kdl();
     shell.power.idle.install(event_loop.handle());
     shell.capture.install(event_loop.handle(), qh.clone());
-    shell
-        .power
-        .idle
-        .set(shell.power.idle_timeout_secs, shell.power.lock_on_idle);
+    shell.power.follow_idle();
     theme_export::export_theme(&shell.theme, shell.cursor());
     shell.export_terminal();
     if niwoe_guard::restarted() {
