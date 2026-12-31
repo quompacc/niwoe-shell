@@ -137,10 +137,6 @@ impl Followed {
         }
     }
 
-    pub fn has_settings(&self) -> bool {
-        self.settings.is_some()
-    }
-
     /// Follow no folder any more.
     pub fn none(&mut self) {
         self.leave();

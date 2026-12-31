@@ -93,12 +93,6 @@ impl NiwoeShell {
             | WidgetAction::PowerSleep
             | WidgetAction::PowerLock
             | WidgetAction::PowerLogout => self.dispatch_power_action(qh, action),
-            WidgetAction::PinnedMoveUp(_)
-            | WidgetAction::PinnedMoveDown(_)
-            | WidgetAction::PinnedRemove(_)
-            | WidgetAction::PinnedOpenAdd
-            | WidgetAction::PinnedCloseAdd
-            | WidgetAction::PinnedAddApp(_) => self.dispatch_pinned_action(qh, action),
             WidgetAction::Workspace(action) => self.dispatch_workspace_action(qh, action),
             WidgetAction::Backup(action) => self.backup_action(qh, action),
             WidgetAction::User(action) => self.user_action(qh, action),

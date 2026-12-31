@@ -309,7 +309,6 @@ fn test_tree_with_config(
     let system = SystemInfo::default();
     let network = NetworkState::Disconnected;
     let bluetooth = BluetoothSnapshot::default();
-    let icons = IconCache::new();
     let board = crate::default_apps::fixture::board();
     let apps = apps.unwrap_or(&board);
     let theme = crate::ui::tokens::theme_from_config(config);
@@ -350,7 +349,6 @@ fn test_tree_with_config(
             touchpad_present: false,
             display_trial_seconds: display_pages.trial_in_tests,
             mirrored: display_pages.mirrored_in_tests,
-            pinned_apps: &[],
             output_workspaces: outputs,
             display_pages,
             printer_snapshot: &printer,
@@ -366,9 +364,6 @@ fn test_tree_with_config(
             network_list_status: crate::network::ListStatus::default(),
             bluetooth_snapshot: &bluetooth,
             wifi_networks: &[],
-            pinned_adding: false,
-            all_apps: &[],
-            icon_cache: &icons,
             armed_power: None,
             default_apps: apps,
             workspaces: Default::default(),

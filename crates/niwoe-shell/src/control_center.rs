@@ -151,7 +151,7 @@ impl Page {
                 Category::Cursor => Symbol::Pointer,
                 Category::Layout => Symbol::Window,
                 Category::Accessibility => Symbol::Eye,
-                Category::DefaultApps | Category::PinnedApps => Symbol::Grid,
+                Category::DefaultApps => Symbol::Grid,
                 Category::Workspaces => Symbol::Workspace,
                 Category::Display => Symbol::Monitor,
                 Category::Network => Symbol::NetworkWired,
@@ -184,11 +184,7 @@ impl Page {
         links.find(|(page, _)| *page == self).map(|(_, id)| *id)
     }
     pub(crate) fn for_settings(category: Category) -> Self {
-        // Old requests for the pinned apps land on the apps page.
-        match category {
-            Category::PinnedApps => Self::Settings(Category::DefaultApps),
-            category => Self::Settings(category),
-        }
+        Self::Settings(category)
     }
 }
 
@@ -571,10 +567,6 @@ mod tests {
                 "Snapshots",
                 "Über dieses Gerät",
             ]
-        );
-        assert_eq!(
-            Page::for_settings(Category::PinnedApps),
-            Page::Settings(Category::DefaultApps)
         );
     }
 }

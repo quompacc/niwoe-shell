@@ -23,8 +23,6 @@ pub struct Boot {
     pub bar_piece: i32,
     /// The track: the text colour at this cover.
     pub bar_track_alpha: u8,
-    /// One run of the piece from left to right, in milliseconds.
-    pub bar_period_ms: u32,
 }
 
 impl Boot {
@@ -35,7 +33,6 @@ impl Boot {
         bar_height: 4,
         bar_piece: 48,
         bar_track_alpha: 31,
-        bar_period_ms: 1400,
     };
 
     /// Always the dark mode: Plymouth does not know the user's mode, and a

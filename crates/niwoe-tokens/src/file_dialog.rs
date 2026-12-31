@@ -37,7 +37,6 @@ pub struct FileDialog {
     pub button_height: i32,
     pub button_pad: i32,
     pub button_gap: i32,
-    pub footer_pad: i32,
 
     /// The sidebar: width, room inside, a place's row (height, radius,
     /// inner pad, gap, symbol), caps headings (size, room above and below)
@@ -164,7 +163,6 @@ impl FileDialog {
         button_height: 32,
         button_pad: S.lg - S.xs,
         button_gap: S.md,
-        footer_pad: S.lg,
 
         sidebar_width: crate::Settings::DEFAULT.sidebar_width,
         sidebar_pad_y: S.lg + S.xs,

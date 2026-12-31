@@ -11,8 +11,6 @@ use crate::Color;
 
 const WHITE: Color = Color::rgb(0xff, 0xff, 0xff);
 const BLACK: Color = Color::rgb(0x00, 0x00, 0x00);
-/// Near-black used to darken accents while keeping a touch of warmth (vs pure black).
-const NEAR_BLACK: Color = Color::rgb(0x10, 0x10, 0x10);
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Interaction {
@@ -23,8 +21,6 @@ pub struct Interaction {
     /// Translucent hover overlay for neutral controls drawn over glass
     /// (no opaque base to lighten — the overlay floats on the blur).
     pub neutral_hover: Color,
-    /// Translucent pressed overlay for the same neutral controls.
-    pub neutral_pressed: Color,
     /// Accent cushion alpha for an active / focused control at rest.
     pub accent_idle_alpha: u8,
     /// Accent cushion alpha for an active / focused control on hover.
@@ -36,7 +32,6 @@ impl Interaction {
         hover_lighten: 0.10,
         pressed_darken: 0.12,
         neutral_hover: Color::rgba(0xff, 0xff, 0xff, 30),
-        neutral_pressed: Color::rgba(0x00, 0x00, 0x00, 56),
         accent_idle_alpha: 54,
         accent_hover_alpha: 80,
     };
@@ -73,28 +68,9 @@ impl Interaction {
         Color::rgba(accent.r, accent.g, accent.b, self.accent_hover_alpha)
     }
 
-    /// Selection-cushion factors: blend a base surface toward the accent for a
-    /// control drawn over glass. Naming the level keeps every selected look in
-    /// ONE place — replaces the scattered `surface.lerp(accent, 0.08..0.16)`
-    /// that used to live in `settings_view`/`app_view`.
-    pub const SELECTION_FOCUSED: f32 = 0.08;
-    pub const SELECTION_EXPANDED: f32 = 0.10;
-    pub const SELECTION_ACTIVE: f32 = 0.12;
-    pub const SELECTION_SELECTED: f32 = 0.14;
-    pub const SELECTION_HOVER: f32 = 0.16;
-
-    /// Blend `base` toward `accent` by one of the `SELECTION_*` levels.
-    pub fn selection(&self, base: Color, accent: Color, level: f32) -> Color {
-        base.lerp(accent, level)
-    }
-
     /// Strong darken for an "armed" control (e.g. a two-step commit button):
     /// shift the accent toward near-black so the hot state reads with contrast.
     pub const ARMED_DARKEN: f32 = 0.40;
-    pub fn armed(&self, accent: Color) -> Color {
-        accent.lerp(NEAR_BLACK, Self::ARMED_DARKEN)
-    }
-
     /// Subtle lighten for a "selected" neutral row/card (toward white). Kept
     /// distinct from `hover_lighten` so a selected element does not read exactly
     /// like a hovered one.
@@ -102,12 +78,6 @@ impl Interaction {
     pub fn selected_tint(&self, base: Color) -> Color {
         Self::glass(base, Self::GLASS_SELECTED_ALPHA)
             .unwrap_or_else(|| base.lerp(WHITE, Self::SELECTED_LIGHTEN))
-    }
-
-    /// Darken `base` toward black by `level` (0..1). Central black so call sites
-    /// never hand-roll `Color::rgb(0, 0, 0)` as a lerp target.
-    pub fn darken(&self, base: Color, level: f32) -> Color {
-        base.lerp(BLACK, level)
     }
 }
 
@@ -138,25 +108,6 @@ mod tests {
     }
 
     #[test]
-    fn selection_blends_base_toward_accent() {
-        let base = Color::rgb(0x20, 0x25, 0x2b);
-        let accent = Color::rgb(0x4e, 0x99, 0xf3);
-        let weak = Interaction::DEFAULT.selection(base, accent, Interaction::SELECTION_FOCUSED);
-        let strong = Interaction::DEFAULT.selection(base, accent, Interaction::SELECTION_HOVER);
-        // Moves toward the (brighter) accent but is not the accent itself.
-        assert!(weak.b > base.b && strong.b < accent.b);
-        // A stronger level lands closer to the accent than a weaker one.
-        assert!(strong.b > weak.b);
-    }
-
-    #[test]
-    fn armed_darkens_the_accent() {
-        let accent = Color::rgb(0x4e, 0x99, 0xf3);
-        let armed = Interaction::DEFAULT.armed(accent);
-        assert!(armed.r < accent.r && armed.g < accent.g && armed.b < accent.b);
-    }
-
-    #[test]
     fn glass_fills_show_states_by_opacity() {
         let glass = Color::rgba(0xe8, 0xec, 0xf3, 14);
         let i = Interaction::DEFAULT;
@@ -167,12 +118,10 @@ mod tests {
     }
 
     #[test]
-    fn selected_tint_lightens_and_darken_darkens() {
+    fn selected_tint_lightens() {
         let base = Color::rgb(0x20, 0x25, 0x2b);
         let lit = Interaction::DEFAULT.selected_tint(base);
         assert!(lit.r > base.r && lit.g > base.g && lit.b > base.b);
-        let dark = Interaction::DEFAULT.darken(base, 0.5);
-        assert!(dark.r < base.r && dark.g < base.g && dark.b < base.b);
     }
 
     #[test]
@@ -183,7 +132,6 @@ mod tests {
         assert_eq!(i.hover_lighten, 0.10);
         assert_eq!(i.pressed_darken, 0.12);
         assert_eq!(i.neutral_hover, Color::rgba(0xff, 0xff, 0xff, 30));
-        assert_eq!(i.neutral_pressed, Color::rgba(0x00, 0x00, 0x00, 56));
         assert_eq!(i.accent_idle_alpha, 54);
         assert_eq!(i.accent_hover_alpha, 80);
     }

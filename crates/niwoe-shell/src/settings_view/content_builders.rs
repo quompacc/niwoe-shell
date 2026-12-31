@@ -5,7 +5,6 @@ include!("content/accessibility.rs");
 include!("content/layout.rs");
 include!("content/wallpaper.rs");
 include!("content/display.rs");
-include!("content/pinned_apps.rs");
 include!("content/default_apps.rs");
 include!("content/workspaces.rs");
 include!("content/system_overview.rs");
@@ -65,7 +64,6 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) display_trial_seconds: Option<u64>,
     /// `None` while the program for mirroring is missing.
     pub(crate) mirrored: Option<bool>,
-    pub(crate) pinned_apps: &'a [PinnedApp],
     pub(crate) output_workspaces: &'a [OutputWorkspaceState],
     pub(crate) display_pages: DisplayPages,
     pub(crate) printer_snapshot: &'a PrinterSnapshot,
@@ -82,9 +80,6 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) network_list_status: crate::network::ListStatus,
     pub(crate) bluetooth_snapshot: &'a BluetoothSnapshot,
     pub(crate) wifi_networks: &'a [WifiNetwork],
-    pub(crate) pinned_adding: bool,
-    pub(crate) all_apps: &'a [DesktopApp],
-    pub(crate) icon_cache: &'a IconCache,
     pub(crate) default_apps: &'a crate::default_apps::PageState,
     pub(crate) workspaces: WorkspacesView<'a>,
     pub(crate) shortcuts: &'a crate::shortcuts::ShortcutList,
@@ -156,7 +151,6 @@ pub(crate) fn build_settings_widget_tree(
         SettingsCategory::Layout => build_layout_content(&content_ctx),
         SettingsCategory::Accessibility => build_accessibility_content(&content_ctx),
         SettingsCategory::Display => build_display_content(&content_ctx),
-        SettingsCategory::PinnedApps => build_pinned_apps_content(&content_ctx),
         SettingsCategory::DefaultApps => build_default_apps_content(&content_ctx),
         SettingsCategory::Workspaces => build_workspaces_content(&content_ctx),
         SettingsCategory::SystemOverview => build_system_overview_content(&content_ctx),

@@ -40,9 +40,6 @@ pub struct Taskbar {
     pub preview_padding: i32,
     /// The pointer moves this far before a press becomes a drag.
     pub drag_threshold: i32,
-    /// Between windows side by side and around them: a breath, so each is
-    /// told from the next.
-    pub window_gap: i32,
     /// Between free windows that would open exactly on each other.
     pub cascade: i32,
 }
@@ -71,7 +68,6 @@ impl Taskbar {
         preview_close: 24,
         preview_padding: 8,
         drag_threshold: 8,
-        window_gap: 4,
         cascade: 32,
     };
 

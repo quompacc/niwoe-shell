@@ -3,7 +3,6 @@
  · Minimized	 · Minimiert
  · minimized	 · minimiert
 (no subject)	(kein Betreff)
-+ Add app	+ Anwendung hinzufügen
 --cancel-label=Cancel	--cancel-label=Abbrechen
 --file-filter=Pictures | *.jpg *.jpeg *.png *.webp	--file-filter=Bilder | *.jpg *.jpeg *.png *.webp
 --ok-label=Choose	--ok-label=Auswählen
@@ -730,7 +729,6 @@ No password has to be changed	Kein Passwort muss geändert werden
 No picture of any screen	Kein Bild eines Bildschirms
 No picture of the screen	Kein Bild des Bildschirms
 No pictures in “{name}”	Keine Bilder in „{name}“
-No pinned apps.	Keine angehefteten Anwendungen.
 No place to save	Kein Ablageort
 No preview	Keine Vorschau
 No safe connection to the server	Keine sichere Verbindung zum Server
@@ -807,7 +805,6 @@ Off	Aus
 Off##date	Aus
 Off##subtitles	Aus
 Office	Büro
-Old quick-launch assignments from earlier configurations.	Historische Schnellstartzuordnungen aus früheren Konfigurationen.
 Older backups stay as they are	Ältere Stände bleiben, wie sie sind
 On	An
 On a second drive, for example	Zum Beispiel auf einer zweiten Festplatte
@@ -911,7 +908,6 @@ Pictures folder	Ordner Bilder
 Pin to taskbar	An die Leiste anheften
 Pin to the Hub	An den Hub anheften
 Pinned	Angeheftet
-Pinned apps	Angeheftete Anwendungen
 Place	Ziel
 Placement	Anordnung
 Planning the update …	Aktualisierung wird geplant …
@@ -1733,4 +1729,3 @@ yes	ja
 “{place}” cannot be written to.	Auf „{place}“ kann nicht geschrieben werden.
 “{text}”	„{text}“
 ‹ Previous	‹ Zurück
-← Back	← Zurück

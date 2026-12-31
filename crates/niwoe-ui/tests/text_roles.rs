@@ -1,4 +1,4 @@
-use niwoe_tokens::{Controls, Palette, Radius, Spacing, Typography};
+use niwoe_tokens::{Palette, Radius, Spacing, Typography};
 use niwoe_ui::{
     effect::{paint_text_pair, text_pair_layout, ui_line_metrics},
     Rect,
@@ -7,7 +7,7 @@ use tiny_skia::Pixmap;
 
 #[test]
 fn two_line_roles_separate_complete_font_boxes_and_stay_inside_rows() {
-    for height in [Controls::TEXT_ROW_HEIGHT, 52, 64] {
+    for height in [48, 52, 64] {
         let area = Rect {
             x: 16,
             y: 8,
@@ -32,7 +32,7 @@ fn accented_long_labels_are_truncated_to_their_own_text_column() {
         x: 16,
         y: 8,
         width: 180,
-        height: Controls::TEXT_ROW_HEIGHT,
+        height: 48,
     };
     paint_text_pair(
         &mut image.as_mut(),

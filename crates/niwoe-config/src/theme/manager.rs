@@ -39,14 +39,6 @@ impl Theme {
         })
     }
 
-    pub fn css_path(&self) -> Option<PathBuf> {
-        if self.dir.as_os_str().is_empty() {
-            return None;
-        }
-        let p = self.dir.join("style.css");
-        p.exists().then_some(p)
-    }
-
     pub fn asset_path(&self, name: &str) -> Option<PathBuf> {
         if self.dir.as_os_str().is_empty() {
             return None;
@@ -76,39 +68,29 @@ impl Theme {
     }
 }
 
-type ThemeChangedCallback = Box<dyn Fn(&Theme) + 'static>;
-
 pub struct ThemeManager {
     current: Theme,
-    user_themes_dir: PathBuf,
     theme_dirs: Vec<PathBuf>,
-    observers: Vec<ThemeChangedCallback>,
     access: Access,
 }
 
 impl ThemeManager {
     pub fn new() -> Self {
         let theme_dirs = theme_directories();
-        let user_themes_dir = user_theme_directory();
         let current = load_or_default(&theme_dirs);
         Self {
             current,
-            user_themes_dir,
             theme_dirs,
-            observers: Vec::new(),
             access: Access::default(),
         }
     }
 
     #[cfg(test)]
     fn new_with_dirs_for_tests(theme_dirs: Vec<PathBuf>) -> Self {
-        let user_themes_dir = theme_dirs.first().cloned().unwrap_or_default();
         let current = load_or_default(&theme_dirs);
         Self {
             current,
-            user_themes_dir,
             theme_dirs,
-            observers: Vec::new(),
             access: Access::default(),
         }
     }
@@ -124,14 +106,6 @@ impl ThemeManager {
         &self.current
     }
 
-    pub fn current_mut(&mut self) -> &mut Theme {
-        &mut self.current
-    }
-
-    pub fn themes_dir(&self) -> &Path {
-        &self.user_themes_dir
-    }
-
     pub fn theme_dirs(&self) -> &[PathBuf] {
         &self.theme_dirs
     }
@@ -142,7 +116,6 @@ impl ThemeManager {
         self.access.apply_to(&mut theme.config);
         info!("Theme: {} -> {}", self.current.name, theme.name);
         self.current = theme;
-        self.notify_observers();
         Ok(())
     }
 
@@ -153,16 +126,6 @@ impl ThemeManager {
 
     pub fn available_themes(&self) -> Vec<String> {
         available_theme_names(&self.theme_dirs)
-    }
-
-    pub fn register_observer(&mut self, f: impl Fn(&Theme) + 'static) {
-        self.observers.push(Box::new(f));
-    }
-
-    fn notify_observers(&self) {
-        for cb in &self.observers {
-            cb(&self.current);
-        }
     }
 }
 
@@ -176,9 +139,7 @@ impl fmt::Debug for ThemeManager {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("ThemeManager")
             .field("current", &self.current.name)
-            .field("user_themes_dir", &self.user_themes_dir)
             .field("theme_dirs", &self.theme_dirs)
-            .field("observers", &self.observers.len())
             .finish()
     }
 }

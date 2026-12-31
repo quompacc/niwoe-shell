@@ -63,15 +63,6 @@ impl SettingsCategory {
                 "zoom",
                 "sehen",
             ],
-            SettingsCategory::PinnedApps => &[
-                "pinned",
-                "angeheftet",
-                "favoriten",
-                "panel",
-                "dock",
-                "verknüpfung",
-                "apps",
-            ],
             SettingsCategory::DefaultApps => &[
                 "standard",
                 "default",

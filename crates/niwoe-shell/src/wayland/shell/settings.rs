@@ -3,7 +3,6 @@
 
 pub(crate) struct SettingsUi {
     pub(crate) category: crate::settings_view::SettingsCategory,
-    pub(crate) pinned_adding: bool,
     pub(crate) system_info: crate::sysinfo::SystemInfo,
     pub(crate) user_accounts: crate::users::UserState,
     /// The detail being typed on the page "Benutzer".

@@ -26,9 +26,6 @@ pub struct Controls;
 impl Controls {
     pub const MIN_HEIGHT: i32 = 40;
     pub const FORM_HEIGHT: i32 = 44;
-    pub const TEXT_ROW_HEIGHT: i32 = 48;
-    /// Two text roles plus the shared keyboard-focus inset fit without overlap.
-    pub const TEXT_PAIR_HEIGHT: i32 = 56;
     pub const SYMBOL_SIZE: u32 = 16;
     pub const SYMBOL_CACHE_ENTRIES: usize = 32;
     pub const SYMBOL_MAX_SIZE: u32 = 96;
@@ -37,19 +34,6 @@ impl Controls {
     pub const FOCUS_INSET: i32 = 4;
     pub const TRACK_HEIGHT: i32 = 4;
     pub const THUMB_SIZE: i32 = 14;
-    pub const CARD_HEIGHT: i32 = 72;
-    /// Existing icon footer geometry; retained while the panel/launcher layout
-    /// is migrated in later phases.
-    pub const ICON_BUTTON_SIZE: i32 = 48;
-    pub const ICON_LABEL_PADDING: i32 = Spacing::DEFAULT.sm;
-    pub const ICON_LABEL_BASELINE: i32 = Spacing::DEFAULT.sm;
-    pub const ARMED_LABEL_BASELINE_OFFSET: i32 = 2;
-    pub const TILE_BASE_SIZE: i32 = 96;
-    pub const TILE_LABEL_BASELINE: i32 = Spacing::DEFAULT.md;
-    pub const TILE_ICON_CENTER_FRACTION: f32 = 0.35;
-    pub const PROGRESS_RING_INSET: i32 = 3;
-    pub const PROGRESS_RING_WIDTH: f32 = 3.0;
-    pub const PROGRESS_RING_SEGMENTS: usize = 64;
 }
 /// The menus of the shell, with the rows of those in the programs
 /// ([`crate::Menu`]); painting and hit testing use it.

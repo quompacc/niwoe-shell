@@ -3,14 +3,14 @@
 use niwoe_i18n::{mark, t, Language};
 use niwoe_tokens::{Interaction, Settings, Typography, WindowBar};
 use niwoe_ui::{
-    effect::{paint_border, paint_fill, paint_text, rounded_rect_path},
+    effect::{paint_border, paint_fill, rounded_rect_path},
     style::Color,
     ui_length,
     widget::form::{FormButton, FormCard, FormRow, FormValue, Segments, Switch},
     widget::form_list::{DropDown, ListOption},
     widget::form_scroll::ScrollArea,
     widget::form_slider::{Grip, Slider},
-    widget::{Button, Container, Widget},
+    widget::{Container, Widget},
     FlexDirection, Rect, TaffyRect, Theme, UiSize, WidgetState, WidgetStyle,
 };
 use tiny_skia::{Pixmap, PixmapMut};
@@ -19,9 +19,6 @@ use niwoe_ui::window::{Button as WindowButton, Buttons};
 
 use crate::audio::{mic_test::MicTest, AudioDevice, AudioServiceState, AudioSnapshot, Flow};
 use crate::control_center::Area;
-use crate::icons::IconCache;
-use crate::launcher::DesktopApp;
-use crate::panel::PinnedApp;
 
 use crate::bluetooth::BluetoothSnapshot;
 use crate::network::{ConnectionProfile, NetworkState, WifiNetwork};
@@ -42,7 +39,6 @@ pub enum SettingsCategory {
     #[default]
     Cursor,
     Display,
-    PinnedApps,
     DefaultApps,
     Workspaces,
     SystemOverview,
@@ -107,7 +103,6 @@ impl SettingsCategory {
             SettingsCategory::Layout => t!("Desktop##page"),
             SettingsCategory::Accessibility => t!("Accessibility"),
             SettingsCategory::Display => t!("Displays"),
-            SettingsCategory::PinnedApps => t!("Pinned"),
             SettingsCategory::DefaultApps => t!("Default apps"),
             SettingsCategory::Workspaces => t!("Workspaces"),
             SettingsCategory::SystemOverview => t!("About this device"),
@@ -134,7 +129,6 @@ impl SettingsCategory {
             SettingsCategory::Layout => "settings-cat-layout",
             SettingsCategory::Accessibility => "settings-cat-accessibility",
             SettingsCategory::Display => "settings-cat-display",
-            SettingsCategory::PinnedApps => "settings-cat-pinned",
             SettingsCategory::DefaultApps => "settings-cat-default-apps",
             SettingsCategory::Workspaces => "settings-cat-workspaces",
             SettingsCategory::SystemOverview => "settings-cat-system-overview",
@@ -162,11 +156,6 @@ impl SettingsCategory {
 // ─── Widget-based launcher sub-page ─────────────────────────────────────────
 
 const SETTINGS_CHROME: Settings = Settings::DEFAULT;
-const PINNED_ROW_H: i32 = 44;
-/// Edge of the program icon in such a row.
-const PINNED_ICON: i32 = 24;
-const PINNED_BTN_W: i32 = 30;
-const PINNED_MAX: usize = 16;
 const DISPLAY_MODE_OPTION_MAX: usize = 256;
 const DISPLAY_OUTPUT_MAX: usize = 16;
 
@@ -502,7 +491,6 @@ mod tests {
 
         assert_eq!(categories.len(), 20);
         assert!(categories.contains(&SettingsCategory::Theme));
-        assert!(!categories.contains(&SettingsCategory::PinnedApps));
         assert!(categories.contains(&SettingsCategory::Cursor));
         assert_eq!(unique.len(), categories.len());
     }

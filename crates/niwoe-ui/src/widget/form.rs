@@ -334,12 +334,6 @@ impl FormRow {
         self.follows = follows && !self.title.is_empty();
         self
     }
-
-    /// The whole explanation is readable, in the width it has.
-    pub fn note_fits(&self) -> bool {
-        let size = Typography::DEFAULT.caption_size as f32;
-        measure_text(&self.note, size).0 <= self.text_width
-    }
 }
 
 impl Widget for FormRow {

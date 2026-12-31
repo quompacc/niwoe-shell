@@ -9,7 +9,6 @@ pub struct ControlCenter {
     pub canvas_min_width: u32,
     pub canvas_min_height: u32,
     pub sidebar_width: i32,
-    pub outer_pad: i32,
     pub card_gap: i32,
     pub card_pad: i32,
     /// The navigation on the window's left: groups with a
@@ -34,7 +33,6 @@ impl ControlCenter {
         canvas_min_width: 1040,
         canvas_min_height: 700,
         sidebar_width: 216,
-        outer_pad: 24,
         card_gap: 16,
         card_pad: 20,
         nav_pad_x: S.sm,

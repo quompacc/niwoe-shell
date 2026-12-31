@@ -107,9 +107,34 @@ mod tests {
     use crate::{
         event::WidgetState,
         paint::{compute_layout, render, render_idle, PixelSize},
-        style::{Palette, Theme},
-        widget::{Button, Container, Tile, TileSize, Widget},
+        style::Theme,
+        widget::{Container, Widget},
     };
+
+    /// So wide and high, filled.
+    struct Block(i32, i32);
+
+    impl Widget for Block {
+        fn style(&self) -> Style {
+            Style {
+                size: Size {
+                    width: length(self.0 as f32),
+                    height: length(self.1 as f32),
+                },
+                ..Default::default()
+            }
+        }
+
+        fn paint(
+            &self,
+            area: crate::Rect,
+            canvas: &mut tiny_skia::PixmapMut<'_>,
+            theme: &Theme,
+            _: WidgetState,
+        ) {
+            crate::paint_capsule(canvas, area, theme.palette.accent);
+        }
+    }
 
     // ── Pre-existing tests adapted to render_idle ──────────────────────────
 
@@ -155,7 +180,7 @@ mod tests {
             },
             ..Default::default()
         }));
-        let button = Box::new(Button::new("p", Palette::DARK.accent, 100, 40)) as Box<dyn Widget>;
+        let button = Box::new(Block(100, 40)) as Box<dyn Widget>;
         let root = Container::column(0, vec![spacer, button]);
 
         let layout = compute_layout(
@@ -193,137 +218,6 @@ mod tests {
         assert_eq!(WidgetState::Pressed, WidgetState::Pressed);
         assert_ne!(WidgetState::Idle, WidgetState::Hovered);
         assert_ne!(WidgetState::Hovered, WidgetState::Pressed);
-    }
-
-    // ── New tests: tile/button paint state variants ────────────────────────
-
-    #[test]
-    fn tile_paint_hovered_differs_from_idle() {
-        let tile = Tile::new("test", Palette::DARK.accent, TileSize::Wide);
-        let (w, h) = TileSize::Wide.dimensions();
-
-        let mut idle_pix = Pixmap::new(w as u32, h as u32).expect("pixmap");
-        tile.paint(
-            crate::paint::Rect {
-                x: 0,
-                y: 0,
-                width: w,
-                height: h,
-            },
-            &mut idle_pix.as_mut(),
-            &Theme::DARK,
-            WidgetState::Idle,
-        );
-        let mut hover_pix = Pixmap::new(w as u32, h as u32).expect("pixmap");
-        tile.paint(
-            crate::paint::Rect {
-                x: 0,
-                y: 0,
-                width: w,
-                height: h,
-            },
-            &mut hover_pix.as_mut(),
-            &Theme::DARK,
-            WidgetState::Hovered,
-        );
-        let body_x = (w / 2) as u32;
-        let body_y = (h / 2) as u32;
-        assert_ne!(
-            idle_pix.pixel(body_x, body_y),
-            hover_pix.pixel(body_x, body_y),
-            "hovered body pixel must differ from idle"
-        );
-
-        let stripe_x = (w / 2) as u32;
-        let stripe_y = 1_u32;
-        assert_eq!(
-            idle_pix.pixel(stripe_x, stripe_y),
-            hover_pix.pixel(stripe_x, stripe_y),
-            "stripe must be identical across idle/hovered"
-        );
-    }
-
-    #[test]
-    fn tile_paint_pressed_differs_from_idle() {
-        let tile = Tile::new("test", Palette::DARK.accent, TileSize::Wide);
-        let (w, h) = TileSize::Wide.dimensions();
-
-        let mut idle_pix = Pixmap::new(w as u32, h as u32).expect("pixmap");
-        tile.paint(
-            crate::paint::Rect {
-                x: 0,
-                y: 0,
-                width: w,
-                height: h,
-            },
-            &mut idle_pix.as_mut(),
-            &Theme::DARK,
-            WidgetState::Idle,
-        );
-        let mut pressed_pix = Pixmap::new(w as u32, h as u32).expect("pixmap");
-        tile.paint(
-            crate::paint::Rect {
-                x: 0,
-                y: 0,
-                width: w,
-                height: h,
-            },
-            &mut pressed_pix.as_mut(),
-            &Theme::DARK,
-            WidgetState::Pressed,
-        );
-        let body_x = (w / 2) as u32;
-        let body_y = (h / 2) as u32;
-        assert_ne!(
-            idle_pix.pixel(body_x, body_y),
-            pressed_pix.pixel(body_x, body_y),
-            "pressed body pixel must differ from idle"
-        );
-
-        let stripe_x = (w / 2) as u32;
-        let stripe_y = 1_u32;
-        assert_eq!(
-            idle_pix.pixel(stripe_x, stripe_y),
-            pressed_pix.pixel(stripe_x, stripe_y),
-            "stripe must be identical across idle/pressed"
-        );
-    }
-
-    #[test]
-    fn button_paint_hovered_differs_from_idle() {
-        let button = Button::new("p", Palette::DARK.accent, 72, 40);
-
-        let mut idle_pix = Pixmap::new(72, 40).expect("pixmap");
-        button.paint(
-            crate::paint::Rect {
-                x: 0,
-                y: 0,
-                width: 72,
-                height: 40,
-            },
-            &mut idle_pix.as_mut(),
-            &Theme::DARK,
-            WidgetState::Idle,
-        );
-        let mut hover_pix = Pixmap::new(72, 40).expect("pixmap");
-        button.paint(
-            crate::paint::Rect {
-                x: 0,
-                y: 0,
-                width: 72,
-                height: 40,
-            },
-            &mut hover_pix.as_mut(),
-            &Theme::DARK,
-            WidgetState::Hovered,
-        );
-        let body_x = 36_u32;
-        let body_y = 20_u32;
-        assert_ne!(
-            idle_pix.pixel(body_x, body_y),
-            hover_pix.pixel(body_x, body_y),
-            "hovered button body pixel must differ from idle"
-        );
     }
 
     // ── New tests: render path tracking ────────────────────────────────────
@@ -410,9 +304,8 @@ mod tests {
     fn render_with_idle_state_matches_legacy() {
         use taffy::prelude::FlexDirection;
 
-        let tile =
-            Box::new(Tile::new("idle", Palette::DARK.accent, TileSize::Medium)) as Box<dyn Widget>;
-        let button = Box::new(Button::new("b", Palette::DARK.warning, 48, 48)) as Box<dyn Widget>;
+        let tile = Box::new(Block(96, 96)) as Box<dyn Widget>;
+        let button = Box::new(Block(48, 48)) as Box<dyn Widget>;
         let root = Container::new(
             Style {
                 flex_direction: FlexDirection::Row,

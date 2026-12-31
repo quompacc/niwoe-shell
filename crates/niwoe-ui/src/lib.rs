@@ -18,16 +18,16 @@ pub mod zoom;
 pub use effect::{
     blend_text_sample, cast_shadow, clear_ui_font, composite_card_onto_surface, font_supports_text,
     measure_strong, measure_text, paint_border, paint_button_ground, paint_capsule,
-    paint_capsule_edge, paint_edge, paint_fill, paint_metro_surface, paint_strong, paint_text,
-    paint_with_face, rounded_rect_path, set_strong_font, set_ui_font, truncate_to_fit, ui_font,
-    ui_line_metrics, with_ui_face, TextInk,
+    paint_capsule_edge, paint_edge, paint_fill, paint_strong, paint_text, paint_with_face,
+    rounded_rect_path, set_strong_font, set_ui_font, truncate_to_fit, ui_font, ui_line_metrics,
+    with_ui_face, TextInk,
 };
 pub use event::{hit_test, Event, PointerButton, PointerPosition, WidgetPath, WidgetState};
 pub use paint::{compute_layout, render, render_idle, PixelSize, Rect};
 pub use scale::Scale;
 pub use shape::rounded_rects;
 pub use style::Theme;
-pub use widget::{Button, Tile, TileSize, Widget};
+pub use widget::Widget;
 pub use zoom::Zoom;
 
 pub use taffy::prelude::length as ui_length;

@@ -9,7 +9,6 @@
 //! per-surface elevation (drop-shadow) scale; phase 6 the shared embedded UI
 //! font. Later phases move typography sizing here too (refactor plan).
 
-pub mod artwork;
 pub mod auth_dialog;
 pub mod brand;
 pub mod chrome;
@@ -53,7 +52,6 @@ pub mod window_bar;
 pub mod window_picker;
 pub mod world;
 
-pub use artwork::Artwork;
 pub use auth_dialog::AuthDialog;
 pub use brand::{Brand, BrandColors, Mark};
 pub use chrome::{

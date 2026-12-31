@@ -268,13 +268,6 @@ impl Browser {
         self.begin()
     }
 
-    /// Read again and choose `names`, which are new.
-    pub fn reload_to(&mut self, names: Vec<Box<str>>) -> u64 {
-        self.keep_focus = names.first().cloned();
-        self.keep = names;
-        self.begin()
-    }
-
     /// A chunk of the listing `generation`; false if it is an old one.
     pub fn receive(
         &mut self,

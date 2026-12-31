@@ -14,10 +14,6 @@ const PRINTER_DEFAULT_PREFIX: &str = "printer-default-";
 const PRINTER_REMOVE_PREFIX: &str = "printer-remove-";
 const PRINTER_SET_UP_PREFIX: &str = "printer-setup-";
 const RESTORE_ASK_PREFIX: &str = "restore-ask-";
-const PINNED_MOVE_UP_PREFIX: &str = "pinned-move-up-";
-const PINNED_MOVE_DOWN_PREFIX: &str = "pinned-move-dn-";
-const PINNED_REMOVE_PREFIX: &str = "pinned-remove-";
-const PINNED_ADD_APP_PREFIX: &str = "pinned-add-app-";
 const DISPLAY_PRIMARY_PREFIX: &str = "display-primary-";
 const DISPLAY_SELECT_PREFIX: &str = "display-select-";
 const DISPLAY_MODE_SELECT_PREFIX: &str = "display-mode-select-";
@@ -88,12 +84,6 @@ pub(crate) enum WidgetAction {
     /// Set up an old printer with a driver, in its own program.
     PrinterWithDriver,
     BrowseWallpaper,
-    PinnedMoveUp(usize),
-    PinnedMoveDown(usize),
-    PinnedRemove(usize),
-    PinnedOpenAdd,
-    PinnedCloseAdd,
-    PinnedAddApp(usize),
     Workspace(crate::workspace_settings::PageAction),
     SetPrimaryOutput(usize),
     SetDisplayUse(niwoe_config::DisplayUse),
@@ -226,10 +216,6 @@ pub(crate) fn action_for_id(id: &str) -> Option<WidgetAction> {
         })
         .or_else(|| parse_indexed_action(id, PRINTER_SET_UP_PREFIX, WidgetAction::SetUpPrinter))
         .or_else(|| parse_indexed_action(id, PRINTER_REMOVE_PREFIX, WidgetAction::RemovePrinter))
-        .or_else(|| parse_indexed_action(id, PINNED_MOVE_UP_PREFIX, WidgetAction::PinnedMoveUp))
-        .or_else(|| parse_indexed_action(id, PINNED_MOVE_DOWN_PREFIX, WidgetAction::PinnedMoveDown))
-        .or_else(|| parse_indexed_action(id, PINNED_REMOVE_PREFIX, WidgetAction::PinnedRemove))
-        .or_else(|| parse_indexed_action(id, PINNED_ADD_APP_PREFIX, WidgetAction::PinnedAddApp))
         .or_else(|| {
             parse_indexed_action(id, DISPLAY_PRIMARY_PREFIX, WidgetAction::SetPrimaryOutput)
         })
@@ -309,8 +295,6 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
         "wallpaper-browse" => Some(WidgetAction::BrowseWallpaper),
         "wallpaper-login-on" => Some(WidgetAction::SetWallpaperOnLogin(true)),
         "wallpaper-login-off" => Some(WidgetAction::SetWallpaperOnLogin(false)),
-        "pinned-add-open" => Some(WidgetAction::PinnedOpenAdd),
-        "pinned-add-close" => Some(WidgetAction::PinnedCloseAdd),
         "idle-timeout-off" => Some(WidgetAction::SetIdleTimeout(None)),
         "idle-suspend-off" => Some(WidgetAction::SetSuspendAfter(None)),
         "language-system" => Some(WidgetAction::SetLanguage(None)),
@@ -422,10 +406,6 @@ mod tests {
         assert_eq!(
             action_for_id("look-world-3"),
             Some(WidgetAction::SetWorld(3))
-        );
-        assert_eq!(
-            action_for_id("pinned-remove-8"),
-            Some(WidgetAction::PinnedRemove(8))
         );
         assert_eq!(
             action_for_id("display-mode-select-1-3"),

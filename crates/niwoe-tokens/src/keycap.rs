@@ -19,9 +19,6 @@ pub struct Keycap {
     pub heading_height: i32,
     /// Between the title and the caps, at least.
     pub title_gap: i32,
-    /// Two columns of shortcuts once each gets this much width.
-    pub column_min_width: i32,
-    pub column_gap: i32,
     /// The caps' fill: the text colour at this opacity (the Hub's tiles).
     pub fill_alpha: u8,
 }
@@ -37,8 +34,6 @@ impl Keycap {
         row_height: 36,
         heading_height: 32,
         title_gap: crate::Spacing::DEFAULT.lg,
-        column_min_width: 400,
-        column_gap: crate::Spacing::DEFAULT.xl,
         fill_alpha: crate::Hub::DEFAULT.fill_alpha,
     };
 }

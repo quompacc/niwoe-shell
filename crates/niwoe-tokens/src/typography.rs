@@ -9,9 +9,6 @@ pub struct Typography {
     pub body_size: u16,
     pub title_size: u16,
     pub display_size: u16,
-    pub regular_weight: u16,
-    pub medium_weight: u16,
-    pub strong_weight: u16,
 }
 
 impl Typography {
@@ -20,9 +17,6 @@ impl Typography {
         body_size: 13,
         title_size: 16,
         display_size: 21,
-        regular_weight: 400,
-        medium_weight: 500,
-        strong_weight: 600,
     };
 }
 
@@ -37,12 +31,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn scale_and_weights_are_ordered() {
+    fn sizes_are_ordered() {
         let typography = Typography::DEFAULT;
         assert!(typography.caption_size < typography.body_size);
         assert!(typography.body_size < typography.title_size);
         assert!(typography.title_size < typography.display_size);
-        assert!(typography.regular_weight < typography.medium_weight);
-        assert!(typography.medium_weight < typography.strong_weight);
     }
 }

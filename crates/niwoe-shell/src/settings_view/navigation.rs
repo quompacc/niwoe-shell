@@ -4,13 +4,6 @@ pub(crate) fn effective_settings_category(
     search: &str,
     wallpapers: &[WallpaperEntry],
 ) -> SettingsCategory {
-    // Historical pinning data stays intact, but the current panel has no app
-    // shortcuts. Old category requests use the active Apps page instead.
-    let selected = if selected == SettingsCategory::PinnedApps {
-        SettingsCategory::DefaultApps
-    } else {
-        selected
-    };
     let query = search.trim().to_lowercase();
     if query.is_empty() || settings_category_matches(selected, &query, wallpapers) {
         selected
@@ -62,13 +55,6 @@ mod navigation_tests {
     fn programs_are_found_on_path() {
         assert!(super::program_on_path("sh"));
         assert!(!super::program_on_path("niwoe-no-such-program"));
-    }
-    #[test]
-    fn historical_pinning_requests_use_the_active_apps_page() {
-        assert_eq!(
-            super::effective_settings_category(super::SettingsCategory::PinnedApps, "", &[]),
-            super::SettingsCategory::DefaultApps
-        );
     }
     use super::*;
     #[test]

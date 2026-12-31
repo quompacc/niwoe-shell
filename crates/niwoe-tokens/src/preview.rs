@@ -22,7 +22,6 @@ pub struct Preview {
     /// the last button.
     pub bar: i32,
     pub bar_start: i32,
-    pub bar_end: i32,
     pub button: i32,
     pub button_radius: i32,
     pub icon: u32,
@@ -137,7 +136,6 @@ impl Preview {
         radius: Radius::DEFAULT.lg,
         bar: B.height,
         bar_start: B.start,
-        bar_end: B.end,
         button: B.button,
         button_radius: B.radius,
         icon: B.icon,

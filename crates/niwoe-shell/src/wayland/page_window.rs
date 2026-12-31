@@ -321,7 +321,6 @@ impl NiwoeShell {
     pub(crate) fn close_page(&mut self, area: Area) {
         self.page[area] = PageState::default();
         if area == Area::Settings {
-            self.settings.pinned_adding = false;
             self.settings.volume_drag = None;
             self.settings.panel_drag = None;
             self.settings.display_pages = Default::default();

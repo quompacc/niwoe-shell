@@ -10,10 +10,8 @@ mod border;
 mod fill;
 mod icon;
 mod image_contain;
-mod image_cover;
 pub use icon::paint_icon;
 pub use image_contain::paint_image_contain;
-mod metro_surface;
 mod radius;
 mod shadow;
 mod symbol;
@@ -22,8 +20,6 @@ mod text_roles;
 
 pub use border::paint_border;
 pub use fill::paint_fill;
-pub use image_cover::{image_cover_transform, paint_image_cover};
-pub use metro_surface::paint_metro_surface;
 pub use radius::{
     capsule_path, paint_button_ground, paint_capsule, paint_capsule_edge, paint_edge,
     rounded_rect_path,

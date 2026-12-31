@@ -25,17 +25,11 @@ pub struct Notifications {
     /// Steps of the remaining-time bar over a toast's lifetime; the bar is
     /// redrawn once per step, not per frame.
     pub progress_steps: u32,
-    /// The history: card padding, entry radius and padding, the height of
-    /// an entry and of the "Nicht stören" row, the switch, and the tallest
-    /// the card may grow.
-    pub history_padding: i32,
     pub entry_radius: i32,
     pub entry_padding: i32,
-    pub entry_height: i32,
     /// Unread entries and the "Nicht stören" row are backed by the text
     /// colour at this opacity: lighter in the dark mode, darker in the light.
     pub entry_fill_alpha: u8,
-    pub dnd_row_height: i32,
     pub switch_width: i32,
     pub switch_height: i32,
     pub history_max_height: i32,
@@ -70,12 +64,9 @@ impl Notifications {
         close_size: 28,
         progress_height: 3,
         progress_steps: 24,
-        history_padding: 18,
         entry_radius: 14,
         entry_padding: 12,
-        entry_height: 76,
         entry_fill_alpha: 18,
-        dnd_row_height: 44,
         switch_width: 36,
         switch_height: 20,
         history_max_height: 560,

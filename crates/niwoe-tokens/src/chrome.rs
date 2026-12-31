@@ -12,18 +12,10 @@ pub const SURFACE_ALPHA: u8 = 235;
 
 /// Scrollbar track/thumb opacity (drawn over glass).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Scrollbar {
-    /// Track (the groove) — uses `Palette::text`.
-    pub track_alpha: u8,
-    /// Thumb (the draggable bar) — uses `Palette::accent`.
-    pub thumb_alpha: u8,
-}
+pub struct Scrollbar {}
 
 impl Scrollbar {
-    pub const DEFAULT: Scrollbar = Scrollbar {
-        track_alpha: 25,
-        thumb_alpha: 180,
-    };
+    pub const DEFAULT: Scrollbar = Scrollbar {};
 }
 
 impl Default for Scrollbar {
@@ -210,26 +202,14 @@ impl Default for WorkspaceSwitcher {
 /// Geometry for compositor-owned server-side window decorations.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct WindowChrome {
-    pub titlebar_height: i32,
     pub button_width: i32,
     pub button_icon_size: u32,
-    pub button_icon_stroke: f32,
-    pub button_hover_inset: i32,
-    pub button_hover_radius: f32,
-    pub separator_height: i32,
-    pub resize_handle: i32,
 }
 
 impl WindowChrome {
     pub const DEFAULT: WindowChrome = WindowChrome {
-        titlebar_height: 0,
         button_width: 38,
         button_icon_size: 13,
-        button_icon_stroke: 1.25,
-        button_hover_inset: 3,
-        button_hover_radius: crate::Radius::DEFAULT.sm as f32,
-        separator_height: 1,
-        resize_handle: 8,
     };
 }
 
@@ -248,7 +228,6 @@ pub struct QuickSettings {
     /// panel's rows share with it.
     pub width: i32,
     pub height: i32,
-    pub panel_gap: i32,
     pub padding: i32,
     pub section_gap: i32,
     /// A section heading ("TON") and the room below it.
@@ -276,7 +255,6 @@ impl QuickSettings {
         let mut q = QuickSettings {
             width: 380,
             height: 0,
-            panel_gap: 2,
             padding: 20,
             section_gap: 20,
             label_height: 16,
@@ -345,8 +323,6 @@ mod tests {
     fn defaults_locked() {
         // Changing these is fine — but it WILL move the look everywhere they
         // are used, so the change is deliberate and visible in one diff.
-        assert_eq!(Scrollbar::DEFAULT.track_alpha, 25);
-        assert_eq!(Scrollbar::DEFAULT.thumb_alpha, 180);
         assert_eq!(Panel::DEFAULT.surface_height(), 86);
         assert_eq!(Panel::DEFAULT.window_reservation(), 54);
         // The approved draft (Round 7): a bare number keeps the round
@@ -365,12 +341,8 @@ mod tests {
         assert_eq!(WorkspaceSwitcher::DEFAULT.rows, 3);
         assert_eq!(WorkspaceSwitcher::DEFAULT.tile_pad, 10);
         assert_eq!(WorkspaceSwitcher::DEFAULT.occupied_dot_size, 6);
-        assert_eq!(WindowChrome::DEFAULT.titlebar_height, 0);
         assert_eq!(WindowChrome::DEFAULT.button_width, 38);
         assert_eq!(WindowChrome::DEFAULT.button_icon_size, 13);
-        assert_eq!(WindowChrome::DEFAULT.separator_height, 1);
-        assert_eq!(Settings::DEFAULT.display_identity_height, 112);
-        assert_eq!(Settings::DEFAULT.display_control_height, 64);
         assert_eq!(Mask::DEFAULT.dim_alpha, 160);
         assert_eq!(QuickSettings::DEFAULT.width, 380);
         assert_eq!(QuickSettings::DEFAULT.height, 232);

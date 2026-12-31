@@ -158,7 +158,6 @@ impl NiwoeShell {
                 .display_trial
                 .as_ref()
                 .map(|t| t.seconds_left(std::time::Instant::now())),
-            pinned_apps: &self.bar.pinned_apps,
             output_workspaces: &self.compositor.output_workspaces,
             display_pages: self.settings.display_pages,
             printer_snapshot: &self.settings.printers,
@@ -174,9 +173,6 @@ impl NiwoeShell {
             network_list_status: self.network.list_status,
             bluetooth_snapshot: &self.network.bluetooth,
             wifi_networks: &self.network.wifi_networks,
-            pinned_adding: self.settings.pinned_adding,
-            all_apps: &self.launcher.state.apps,
-            icon_cache: &self.icon_cache,
             armed_power: self
                 .power
                 .armed

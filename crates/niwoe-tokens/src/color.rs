@@ -34,16 +34,6 @@ impl Color {
         Self::rgba(r, g, b, 0xff)
     }
 
-    /// Channels as linear-ish 0..1 floats (r, g, b, a) for shader/GL paths.
-    pub fn as_f32_array(self) -> [f32; 4] {
-        [
-            self.r as f32 / 255.0,
-            self.g as f32 / 255.0,
-            self.b as f32 / 255.0,
-            self.a as f32 / 255.0,
-        ]
-    }
-
     /// `#rrggbb` (opaque) or `#rrggbbaa` (translucent) hex string.
     /// The same colour, covering as much as `a` says.
     pub const fn with_alpha(self, a: u8) -> Color {
@@ -248,10 +238,6 @@ impl Palette {
     /// Near-white foreground for placing text/icons on a DARK background/accent.
     pub const TEXT_ON_DARK: Color = Color::rgb(0xff, 0xff, 0xff);
 
-    /// Semantic aliases retain the existing config/wire field names.
-    pub const fn surface_base(self) -> Color {
-        self.background
-    }
     pub const fn surface_raised(self) -> Color {
         self.surface
     }

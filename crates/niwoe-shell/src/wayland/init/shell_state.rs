@@ -110,7 +110,6 @@ NiwoeShell {
         side: Default::default(),
         settings: super::shell::SettingsUi {
             category: crate::settings_view::SettingsCategory::default(),
-            pinned_adding: false,
             system_info,
             user_accounts: Default::default(),
             way: Default::default(),
