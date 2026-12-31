@@ -8,6 +8,13 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
+## Für 0.34.1 (31.12.2026, noch nicht veröffentlicht)
+
+- **Farbwelt in laufenden Programmen:** Firefox und andere GTK3-Programme blieben bei den alten Farben, wenn nur die
+  Farbwelt wechselte (Nutzer). In der VM nachgestellt und behoben. Offene libadwaita-Programme erst nach dem nächsten Start.
+- **Leiste unten:** Hub und Programme in der Mitte, unter der Karte des Hubs. Die Uhr wieder wie in 0.32.1, in beiden Leisten.
+- **Fensterknöpfe:** in Firefox und GNOME-Programmen unsere Zeichen, aus derselben Zeichnung.
+
 ## 0.34.0 (veröffentlicht am 31.12.2026)
 
 - **Dateidialoge:** GNOMEs eigene aus `nautilus` (Entscheidung des Nutzers), weitergereicht von

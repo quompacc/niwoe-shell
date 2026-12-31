@@ -119,5 +119,7 @@ impl NiwoeShell {
         let state = niwoe_ui::WidgetState::Hovered;
         let hover = self.control_at(index, position).map(|path| (path, state));
         self.screens[index].hover = hover;
+        // The name shown belongs to what lay there before.
+        self.drop_hint();
     }
 }
