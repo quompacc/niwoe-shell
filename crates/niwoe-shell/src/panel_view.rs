@@ -92,6 +92,7 @@ fn action_for_id_as_click(id: &str) -> Option<ClickAction> {
         "panel-screenshot" => Some(ClickAction::TakeScreenshot),
         "panel-sharing" => Some(ClickAction::StopSharing),
         "panel-clock" => Some(ClickAction::Clock),
+        "panel-weather" => Some(ClickAction::ToggleWeather),
         _ => None,
     }
 }
@@ -145,6 +146,8 @@ pub(crate) struct PanelInputs<'a> {
     /// Windows per workspace, indexed like `workspace - 1`.
     pub window_counts: &'a [u16; niwoe_config::MAX_WORKSPACES],
     pub clock: &'a str,
+    /// Symbol and temperature, when the weather is on and known.
+    pub weather: Option<&'a (niwoe_ui::effect::Symbol, String)>,
     pub icon_cache: &'a IconCache,
     pub modules: &'a [niwoe_config::panel_preferences::PanelModule],
     /// The bell in the status button: unread entries and "Nicht stören".
@@ -165,6 +168,7 @@ pub(crate) struct PanelInputs<'a> {
 pub(crate) struct OpenButtons {
     pub hub: bool,
     pub clock: bool,
+    pub weather: bool,
     pub status: bool,
     pub session: bool,
     /// A screen recording runs since this many seconds: the camera

@@ -16,14 +16,13 @@ build() {
 package_niwoe-shell() {
 	pkgdesc="NIWOE desktop shell: bar, hub, settings and lock screen"
 	# niri: the compositor of the login and the session's way back.
-	# shadow: usermod for the full name. tzdata: the time zones.
+	# curl: the weather. shadow: usermod for the full name. tzdata: the time zones.
 	depends=(glibc libgcc wayland libxkbcommon freetype2 fontconfig pam
-		bash coreutils grep util-linux niri dbus polkit systemd pipewire
+		bash coreutils curl grep util-linux niri dbus polkit systemd pipewire
 		pipewire-pulse wireplumber shadow tzdata xdg-user-dirs)
 	optdepends=("pam-u2f: a touch of a YubiKey instead of the password (niwoe-yubikey)"
 		"gcr-4: the keyring asks with NIWOE's own dialog")
 	backup=(etc/niwoe/niri/config.kdl
-		etc/niwoe/kitty/kitty.conf
 		etc/xdg-desktop-portal/niri-portals.conf
 		etc/xdg/niwoe-mimeapps.list
 		etc/pam.d/niwoe-lock
@@ -46,8 +45,6 @@ package_niwoe-shell() {
 	# Templates the session copies to a new user, portals, programs, PAM.
 	_put 644 etc/niwoe/niri system/niri/config.kdl
 	install -Dm644 system/niri/config.sums "$pkgdir/usr/share/niwoe/niri-config.sums"
-	_put 644 etc/niwoe/kitty system/kitty/kitty.conf
-	install -Dm644 system/kitty/kitty.sums "$pkgdir/usr/share/niwoe/kitty-conf.sums"
 	_put 644 etc/xdg-desktop-portal system/xdg-desktop-portal/niri-portals.conf
 	_put 644 etc/xdg system/xdg/niwoe-mimeapps.list
 	_put 644 etc/pam.d assets/pam.d/niwoe-lock

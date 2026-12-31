@@ -272,8 +272,8 @@ impl DefaultAppCategory {
             ],
             Self::TextEditor => &[
                 "org.niwoe.Preview.desktop",
-                "featherpad.desktop",
                 "org.gnome.TextEditor.desktop",
+                "featherpad.desktop",
                 "org.gnome.gedit.desktop",
                 "code.desktop",
                 "code-oss.desktop",

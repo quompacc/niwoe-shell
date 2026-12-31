@@ -1,7 +1,7 @@
-//! The page "Date and time": what can be clicked, on both sizes and in every
+//! The page "Time and weather": what can be clicked, on both sizes and in every
 //! language. `NIWOE_SETTINGS_PREVIEW=dir` saves it, dark and light.
 use super::*;
-use crate::clock_settings::{tests::sample, ClockState, Edit, Network, SystemClock};
+use crate::clock_settings::{tests::sample, ClockState, Edit, Network, Search, SystemClock};
 
 fn ids(name: &str, system: SystemClock, edit: Option<&Edit>) -> Vec<&'static str> {
     let dir = std::env::var("NIWOE_SETTINGS_PREVIEW").ok();
@@ -70,10 +70,31 @@ fn zones_found_can_be_taken_but_not_the_one_in_use() {
     let mut edit = Edit::zone();
     "germany".chars().for_each(|c| edit.push(&system.zones, c));
     let found = ids("zone", system.clone(), Some(&edit));
-    assert!(!found.contains(&"clock-zone-0") && found.contains(&"clock-zone-1"));
+    assert!(!found.contains(&"clock-found-0") && found.contains(&"clock-found-1"));
     let mut edit = Edit::time();
     edit.push(&[], 'x');
     assert!(edit.change(&[]).is_none());
     let typing = ids("time", system, Some(&edit));
     assert!(typing.contains(&"clock-save") && typing.contains(&"clock-cancel"));
+}
+
+#[test]
+fn a_place_is_searched_and_one_found_is_taken() {
+    let place = |name: &str, north| crate::weather::Found {
+        place: niwoe_config::WeatherPlace::new(name, north, 999).unwrap(),
+        region: "Deutschland".into(),
+    };
+    let edit = |search| Edit::Place {
+        typed: "Hamb".into(),
+        search,
+    };
+    let on = Network::On { agreed: true };
+    let rest = ids("network", sample(on), None);
+    assert!(rest.contains(&"clock-weather-off") && rest.contains(&"clock-edit-place"));
+    let typing = ids("place", sample(on), Some(&edit(Search::Typing)));
+    assert!(typing.contains(&"clock-save") && !typing.contains(&"clock-edit-place"));
+    // The first one is in use.
+    let found = Search::Found(vec![place("Hamburg", 5355), place("Hambach", 4933)]);
+    let found = ids("place-found", sample(on), Some(&edit(found)));
+    assert!(!found.contains(&"clock-found-0") && found.contains(&"clock-found-1"));
 }

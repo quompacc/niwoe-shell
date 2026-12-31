@@ -86,7 +86,7 @@ fn a_type_finds_its_programs_then_those_of_its_family() {
     // A shell script is text: the text editors.
     assert_eq!(
         names("application/x-shellscript", &["text/plain"])[0],
-        "featherpad"
+        "gnome-text-editor"
     );
     assert!(names("application/x-gibtsnicht", &[]).is_empty());
 }

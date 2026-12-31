@@ -41,7 +41,6 @@ impl NiwoeShell {
             niwoe_config::NiwoeConfig::save_text_size(percent);
             self.theme.fonts.text_percent = percent;
             crate::theme_export::export_theme(&self.theme, self.look(), self.cursor());
-            self.export_terminal();
             self.fit_zoom(qh);
         }
         self.draw_settings(qh, RepaintReason::Pointer);

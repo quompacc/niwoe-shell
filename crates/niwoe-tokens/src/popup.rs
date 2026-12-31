@@ -18,13 +18,6 @@ pub struct Popup {
     pub title_rule: i32,
     pub body: i32,
     pub row_height: i32,
-    pub status_dot: i32,
-    pub link_height: i32,
-    pub volume_bar: i32,
-    /// The card of the sound, and its distance from the screen's edge.
-    pub audio_width: i32,
-    pub audio_height: i32,
-    pub audio_right: i32,
 }
 
 impl Popup {
@@ -36,13 +29,37 @@ impl Popup {
         title_rule: 22,
         body: 38,
         row_height: 26,
-        status_dot: S.sm,
-        link_height: 28,
-        volume_bar: S.xs,
-        audio_width: 280,
-        audio_height: 200,
-        audio_right: 126,
     };
+}
+
+/// The card of the weather; paddings and lines are those of the session's
+/// ([`crate::QuickSettings`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WeatherCard {
+    pub width: i32,
+    /// The row that says how it is now, and its symbol.
+    pub now_height: i32,
+    pub now_symbol: i32,
+}
+
+impl WeatherCard {
+    pub const DEFAULT: WeatherCard = WeatherCard {
+        width: 380,
+        now_height: 48,
+        now_symbol: 40,
+    };
+
+    /// A field for one day: its name, its symbol, two temperatures.
+    pub const fn day_height(self) -> i32 {
+        let q = crate::QuickSettings::DEFAULT;
+        2 * q.tile_padding + 3 * q.label_height + q.icon_size + 3 * (q.tile_gap / 2)
+    }
+
+    pub const fn height(self) -> i32 {
+        let q = crate::QuickSettings::DEFAULT;
+        let lines = 2 * (q.label_height + q.label_gap);
+        2 * q.padding + lines + self.now_height + q.label_gap + self.day_height()
+    }
 }
 
 /// The question for a Wi-Fi password.

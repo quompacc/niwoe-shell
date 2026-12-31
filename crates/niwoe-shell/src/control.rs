@@ -227,7 +227,6 @@ impl NiwoeShell {
         }
         self.audio.snapshot = crate::audio::AudioSnapshot::poll();
         self.audio.osd_pending = true;
-        self.audio.dirty = self.shared_popup.is_audio();
         Ok(())
     }
 }

@@ -285,6 +285,12 @@ impl NiwoeShell {
                 let title = self.tray.items.get(*index)?.title.as_deref()?.trim();
                 return (!title.is_empty()).then(|| title.to_string());
             }
+            ClickAction::ToggleWeather => {
+                let now = niwoe_sys::local_time::unix_now();
+                let place = self.weather.choice.place.as_ref()?;
+                let sky = self.weather.shown(now)?.0.sky.words();
+                return Some(format!("{}: {sky}", place.name));
+            }
             ClickAction::ToggleLauncher => t!("Hub"),
             ClickAction::ToggleNetworkPopup => t!("Quick settings and notifications"),
             ClickAction::ToggleSessionMenu => t!("Session"),

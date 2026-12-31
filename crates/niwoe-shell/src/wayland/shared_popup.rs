@@ -1,6 +1,6 @@
 //! What the one shared popup layer (`network_layer`) shows.
 //!
-//! The status menu, the audio popup, the tray menu and the OSD all live on
+//! The status menu, the weather, the tray menu and the OSD all live on
 //! the same layer surface. One value says which of them is up, so opening
 //! one replaces the other and a reset is a single assignment.
 
@@ -76,8 +76,8 @@ pub(crate) enum SharedPopup {
     None,
     /// The status/session menu: Quick Settings, Wi-Fi and Bluetooth tabs.
     Network,
-    /// The display-only audio popup of the status button.
-    Audio,
+    /// The weather, over its button in the bar.
+    Weather(Along),
     /// A tray item's D-Bus menu, or a program's in the taskbar.
     StatusNotifierMenu(Box<TrayMenu>),
     /// The name of the button under the pointer.
@@ -97,8 +97,8 @@ impl SharedPopup {
         matches!(self, Self::Network)
     }
 
-    pub(crate) fn is_audio(&self) -> bool {
-        matches!(self, Self::Audio)
+    pub(crate) fn is_weather(&self) -> bool {
+        matches!(self, Self::Weather(_))
     }
 
     pub(crate) fn is_hint(&self) -> bool {
@@ -140,10 +140,7 @@ impl SharedPopup {
 
     /// Popups that repaint on frame callbacks; the OSD and a hint draw on demand.
     pub(crate) fn wants_frame_callbacks(&self) -> bool {
-        matches!(
-            self,
-            Self::Network | Self::Audio | Self::StatusNotifierMenu(_)
-        )
+        matches!(self, Self::Network | Self::StatusNotifierMenu(_))
     }
 }
 
@@ -154,7 +151,7 @@ mod tests {
     #[test]
     fn nothing_is_open_by_default() {
         let popup = SharedPopup::default();
-        assert!(!popup.is_network() && !popup.is_audio() && !popup.is_osd());
+        assert!(!popup.is_network() && !popup.is_weather() && !popup.is_osd());
         assert!(!popup.is_status_notifier_menu());
     }
 

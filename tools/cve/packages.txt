@@ -3,11 +3,11 @@
 7zip alsa-ucm-conf amd-ucode avahi base bash bluez bluez-utils boost-libs breeze-icons
 brightnessctl btrfs-progs bubblewrap ca-certificates coreutils cpio cryptsetup cups
 cups-filters cups-pk-helper curl dbus desktop-file-utils diffutils dosfstools dracut
-e2fsprogs efibootmgr exfatprogs featherpad ffmpeg file-roller firefox firefox-i18n-de
-flatpak fontconfig foomatic-db foomatic-db-engine freetype2 fuse2 gawk glibc gnome-keyring
+e2fsprogs efibootmgr exfatprogs ffmpeg file-roller firefox firefox-i18n-de
+flatpak fontconfig foomatic-db foomatic-db-engine freetype2 fuse2 gawk glibc gnome-calculator gnome-keyring gnome-text-editor
 greetd greetd-tuigreet grep grub gutenprint gvfs gvfs-afc gvfs-gphoto2 gvfs-mtp gvfs-smb
 gzip hunspell-de hunspell-en_us hyphen-de icu intel-media-driver intel-ucode inter-font
-ipp-usb jq kcoreaddons kernel-modules-hook ki18n kitty kpmcore kwidgetsaddons less libgcc
+ipp-usb jq kcoreaddons kernel-modules-hook ki18n kpmcore kwidgetsaddons less libgcc
 libfido2 libglvnd libheif libinput libpwquality libreoffice-fresh libreoffice-fresh-de libsecret
 libstdc++ libxcrypt libxkbcommon linux linux-firmware-amd linux-firmware-amdgpu
 linux-firmware-atheros linux-firmware-broadcom linux-firmware-cirrus linux-firmware-intel
@@ -15,7 +15,7 @@ linux-firmware-marvell linux-firmware-mediatek linux-firmware-nvidia linux-firmw
 linux-firmware-radeon linux-firmware-realtek linux-firmware-ti man-db mesa mpv mpv-mpris
 nano networkmanager nftables niri noto-fonts noto-fonts-emoji nss-mdns ntfs-3g ntfsprogs
 nvidia-open nvidia-utils os-prober pacman pacman-contrib pam pam-u2f parted perl pinentry pipewire
-pipewire-alsa pipewire-pulse playerctl plymouth polkit polkit-qt6 poppler
+pipewire-alsa pipewire-pulse playerctl plymouth polkit polkit-qt6 poppler ptyxis resources
 power-profiles-daemon procps-ng python qt6-base qt6-declarative qt6-svg qt6-translations
 qt6ct quickjs-ng restic rsync rtkit sane sane-airscan seatd sed shadow shared-mime-info
 simple-scan sof-firmware sqlcipher squashfs-tools sudo swayidle system-config-printer

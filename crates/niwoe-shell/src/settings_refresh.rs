@@ -150,7 +150,7 @@ fn read_clock(failed: bool) -> crate::clock_settings::ClockState {
     crate::clock_settings::ClockState::Ready(Box::new(clock))
 }
 
-/// A change on the page "Date and time", then the page anew.
+/// A change on the page "Time and weather", then the page anew.
 pub(crate) fn spawn_clock_change(
     change: crate::clock_settings::Change,
     tx: Sender<SettingsRefreshResult>,

@@ -5,7 +5,7 @@ use smithay_client_toolkit::{
 use wayland_client::{protocol::wl_pointer, Connection, QueueHandle};
 
 use crate::{
-    audio_popup, context_menu, status_notifier_popup,
+    context_menu, status_notifier_popup,
     wayland::{RepaintReason, SurfaceKind},
     workspaces,
 };

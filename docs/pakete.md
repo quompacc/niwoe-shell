@@ -113,7 +113,8 @@ Im Metapaket `niwoe-desktop` (was die Funktionen des Desktops brauchen):
 | `brightnessctl`, `playerctl` | Helligkeits- und Medientasten |
 | `wl-mirror` | Zweiter Bildschirm zeigt das Bild des Hauptbildschirms |
 | `wf-recorder`, `ffmpeg` | Bildschirmvideo im Werkzeug |
-| `kitty`, `ttf-dejavu`, `ttf-nerd-fonts-symbols` | Standard-Terminal mit Schrift und Symbolen |
+| `ptyxis`, `ttf-dejavu`, `ttf-nerd-fonts-symbols` | Standard-Terminal mit Schrift und Symbolen |
+| `gnome-text-editor`, `gnome-calculator`, `resources` | Texteditor, Taschenrechner, laufende Programme und Auslastung (Nutzer, 31.12.2026) |
 | `inter-font`, `breeze-icons` | Schrift und Symbole der Shell |
 | `qt6ct` | Qt-Programme im NIWOE-Design |
 | `xdg-utils` | `xdg-open` für Programme |

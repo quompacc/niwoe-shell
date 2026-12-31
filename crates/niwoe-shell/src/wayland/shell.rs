@@ -229,7 +229,7 @@ pub(crate) struct PanelRenderSignature {
     pub(crate) audio_icon: &'static str,
     pub(crate) status_notifier_items: Vec<String>,
     pub(crate) network_popup_open: bool,
-    pub(crate) audio_popup_open: bool,
+    pub(crate) weather: Option<(niwoe_ui::effect::Symbol, String)>,
     /// The control under the pointer and whether it is pressed.
     pub(crate) hover_widget: Option<(Vec<usize>, niwoe_ui::WidgetState)>,
     pub(crate) open: crate::panel_view::OpenButtons,
@@ -313,6 +313,7 @@ pub(crate) struct NiwoeShell {
     pub(crate) icon_cache: IconCache,
     pub(crate) network: NetworkUi,
     pub(crate) bar: BarUi,
+    pub(crate) weather: crate::weather::WeatherUi,
     pub(crate) workspace_popup: WorkspacePopup,
     pub(crate) compositor: CompositorView,
     pub(crate) hub: crate::hub_state::HubState,

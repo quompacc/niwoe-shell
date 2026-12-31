@@ -29,7 +29,7 @@ impl NiwoeShell {
         self.calendar.open
             || self.workspace_popup.open
             || shared.is_network()
-            || shared.is_audio()
+            || shared.is_weather()
             || shared.is_status_notifier_menu()
     }
 

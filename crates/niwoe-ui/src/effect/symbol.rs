@@ -120,6 +120,13 @@ pub enum Symbol {
     Shuffle,
     Queue,
     Menu,
+    /// The weather in the bar.
+    Cloud,
+    SunCloud,
+    Fog,
+    Rain,
+    Snow,
+    Thunder,
 }
 
 type Entry = (Symbol, Color, u32, Arc<Pixmap>);
@@ -139,6 +146,9 @@ use media::media_artwork;
 #[path = "symbol_window.rs"]
 mod window;
 use window::window_artwork;
+#[path = "symbol_weather.rs"]
+mod weather;
+use weather::weather_artwork;
 
 /// A closed rectangle on the 24-unit grid.
 pub(super) fn rect(path: &mut PathBuilder, x0: f32, y0: f32, x1: f32, y1: f32) {
@@ -529,6 +539,8 @@ pub(super) fn artwork(symbol: Symbol) -> Option<Path> {
         | Symbol::Power
         | Symbol::Sleep
         | Symbol::Shortcut
+        | Symbol::Warning
+        | Symbol::Keyboard
         | Symbol::Terminal => settings_artwork(symbol, &mut path),
         Symbol::Compass
         | Symbol::CheckCircle
@@ -558,25 +570,12 @@ pub(super) fn artwork(symbol: Symbol) -> Option<Path> {
         | Symbol::TextLines
         | Symbol::LineWrap
         | Symbol::Archive => files_artwork(symbol, &mut path),
-        Symbol::Warning => {
-            path.move_to(12., 3.5);
-            path.line_to(21.5, 20.);
-            path.line_to(2.5, 20.);
-            path.close();
-            path.move_to(12., 9.5);
-            path.line_to(12., 13.5);
-            path.move_to(12., 16.5);
-            path.line_to(12., 16.6);
-        }
-        Symbol::Keyboard => {
-            rect(&mut path, 2.5, 6., 21.5, 18.);
-            for x in [6.5, 10., 13.5, 17.] {
-                path.move_to(x, 10.);
-                path.line_to(x + 0.1, 10.);
-            }
-            path.move_to(8., 14.);
-            path.line_to(16., 14.);
-        }
+        Symbol::Cloud
+        | Symbol::SunCloud
+        | Symbol::Fog
+        | Symbol::Rain
+        | Symbol::Snow
+        | Symbol::Thunder => weather_artwork(symbol, &mut path),
         Symbol::Check => {
             path.move_to(4., 12.);
             path.line_to(9., 17.);

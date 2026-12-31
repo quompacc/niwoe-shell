@@ -22,6 +22,10 @@ pub(super) const GROUP: &str = "org/gnome/desktop/interface";
 // built-in one, which is white in dark mode too. The contrast reaches
 // programs through the exported colours.
 
+/// The font of the terminal and of the text editor; the text size of the
+/// settings reaches them through `text-scaling-factor`.
+const MONOSPACE: &str = "DejaVu Sans Mono 11";
+
 pub(super) fn keyfile_path(config_home: &Path) -> PathBuf {
     config_home
         .join("glib-2.0")
@@ -29,18 +33,23 @@ pub(super) fn keyfile_path(config_home: &Path) -> PathBuf {
         .join("keyfile")
 }
 
-/// The GTK theme programs have loaded now; empty before the first time.
-pub(super) fn gtk_theme(config_home: &Path) -> String {
-    let text = fs::read_to_string(keyfile_path(config_home)).unwrap_or_default();
-    let header = format!("[{GROUP}]");
+/// The value of `key` in `[group]`, without its quotes.
+pub(super) fn value<'a>(text: &'a str, group: &str, key: &str) -> Option<&'a str> {
+    let header = format!("[{group}]");
     text.lines()
         .map(str::trim)
         .skip_while(|line| *line != header)
         .skip(1)
         .take_while(|line| !line.starts_with('['))
-        .find_map(|line| line.strip_prefix("gtk-theme="))
-        .map(|value| value.trim_matches('\'').to_owned())
-        .unwrap_or_default()
+        .filter_map(|line| line.split_once('='))
+        .find(|(known, _)| known.trim() == key)
+        .map(|(_, value)| value.trim().trim_matches('\''))
+}
+
+/// The GTK theme programs have loaded now; empty before the first time.
+pub(super) fn gtk_theme(config_home: &Path) -> String {
+    let text = fs::read_to_string(keyfile_path(config_home)).unwrap_or_default();
+    value(&text, GROUP, "gtk-theme").unwrap_or_default().into()
 }
 
 /// `gtk` is the name of the GTK theme to use.
@@ -75,6 +84,7 @@ pub(super) fn entries(
         ("gtk-theme", quote(gtk)),
         ("icon-theme", quote(&app_icon_theme(theme))),
         ("font-name", quote(&theme.fonts.ui)),
+        ("monospace-font-name", quote(MONOSPACE)),
         ("cursor-theme", quote(cursor.theme)),
         ("cursor-size", cursor.size.to_string()),
         ("color-scheme", quote(scheme)),

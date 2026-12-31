@@ -4,8 +4,6 @@
 use std::time::Instant;
 
 pub(crate) struct AudioUi {
-    pub(crate) popup_width: u32,
-    pub(crate) popup_height: u32,
     /// True while the pointer is dragging the volume slider in the volume OSD, so
     /// motion events keep updating the level until the button is released.
     pub(crate) volume_dragging: bool,
@@ -27,5 +25,4 @@ pub(crate) struct AudioUi {
     /// Deadline after which the startup audio re-poll gives up, bounding `wpctl`
     /// spawns on machines that never expose a sink (e.g. no audio hardware).
     pub(crate) poll_until: Instant,
-    pub(crate) dirty: bool,
 }

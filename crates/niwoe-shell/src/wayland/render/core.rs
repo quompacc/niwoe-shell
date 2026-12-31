@@ -105,7 +105,7 @@ impl NiwoeShell {
                 })
                 .collect(),
             network_popup_open: self.shared_popup.is_network(),
-            audio_popup_open: self.shared_popup.is_audio(),
+            weather: self.weather_in_bar(),
             hover_widget: screen
                 .hover
                 .as_ref()
@@ -273,6 +273,7 @@ impl NiwoeShell {
         let width = screen.panel.width;
         let window_entries = self.panel_window_entries(self.compositor.view(&screen.name));
         let open = self.open_buttons(screen);
+        let weather = self.weather_in_bar();
         let screen = &mut self.screens[index];
         let view = self.compositor.view(&screen.name);
         let canvas = panel_canvas(
@@ -300,6 +301,7 @@ impl NiwoeShell {
             workspaces: &view.entries,
             window_counts: &view.counts,
             clock,
+            weather: weather.as_ref(),
             icon_cache: &self.icon_cache,
             modules: &self.settings.panel_settings.modules,
             unread: self.notifications.center.unread(),

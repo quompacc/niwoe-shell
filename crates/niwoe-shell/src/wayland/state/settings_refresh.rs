@@ -154,7 +154,7 @@ impl NiwoeShell {
         }
     }
 
-    /// A new sound state: the bar, the sound popup and the volume OSD show
+    /// A new sound state: the bar and the volume OSD show
     /// it; an unchanged one draws nothing.
     fn apply_audio_snapshot(&mut self, qh: &QueueHandle<Self>, value: crate::audio::AudioSnapshot) {
         self.audio.settled = value.is_settled();
@@ -164,7 +164,6 @@ impl NiwoeShell {
         self.audio.snapshot = value;
         // The bar skips the repaint when its picture is unchanged.
         self.draw_panel(qh, RepaintReason::Ipc);
-        self.draw_audio_popup(qh, RepaintReason::Ipc);
         if self.shared_popup.is_osd() {
             self.draw_volume_osd(qh, RepaintReason::Ipc);
         }

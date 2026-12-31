@@ -178,19 +178,9 @@ macro_rules! handle_panel_and_popups_pointer {
                                 Some(crate::wayland::ClickAction::CloseStatusNotifierMenu)
                             }
                         }
-                    } else if $shell.shared_popup.is_audio() {
-                        // The corner audio popup is display-only; the volume
-                        // slider lives in the OSD. Clicking the body keeps it
-                        // open; only the settings link and a click outside act.
-                        let card_w = $shell.audio.popup_width.saturating_sub(pad2);
-                        let card_h = $shell.audio.popup_height.saturating_sub(pad2);
-                        match audio_popup::popup_hit_test(card_w, card_h, px, py) {
-                            Some(audio_popup::AudioPopupHit::SettingsLink) => {
-                                Some(crate::wayland::ClickAction::OpenSoundSettings)
-                            }
-                            Some(_) => None,
-                            None => Some(crate::wayland::ClickAction::ToggleAudioPopup),
-                        }
+                    } else if $shell.shared_popup.is_weather() {
+                        $shell.weather_pressed((px, py));
+                        None
                     } else {
                         if let Some(hit) = crate::session_menu::hit_test(px, py) {
                             $shell.session_action($qh, hit);
@@ -217,8 +207,6 @@ macro_rules! handle_panel_and_popups_pointer {
                         | crate::wayland::ClickAction::ToggleSessionMenu
                 )
             );
-            let keep_audio_popup_open =
-                matches!(action, Some(crate::wayland::ClickAction::ToggleAudioPopup));
             let keep_status_notifier_menu_open = matches!(
                 action,
                 Some(crate::wayland::ClickAction::CloseStatusNotifierMenu)
@@ -237,11 +225,10 @@ macro_rules! handle_panel_and_popups_pointer {
                 $shell.close_network_popup(crate::wayland::CommitReason::Input);
                 $shell.draw_panel($qh, RepaintReason::Pointer);
             }
-            if $shell.shared_popup.is_audio()
-                && $shell.seat.pointer_surface != SurfaceKind::NetworkPopup
-                && !keep_audio_popup_open
+            if $shell.seat.pointer_surface != SurfaceKind::NetworkPopup
+                && !matches!(action, Some(crate::wayland::ClickAction::ToggleWeather))
+                && $shell.close_weather(crate::wayland::CommitReason::Input)
             {
-                $shell.close_audio_popup(crate::wayland::CommitReason::Input);
                 $shell.draw_panel($qh, RepaintReason::Pointer);
             }
             if $shell.shared_popup.is_status_notifier_menu()

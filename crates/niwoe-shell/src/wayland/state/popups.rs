@@ -60,8 +60,8 @@ impl NiwoeShell {
         if !open_before && self.shared_popup.is_network() {
             self.close_network_popup(CommitReason::Input);
         }
-        if !open_before && self.shared_popup.is_audio() {
-            self.close_audio_popup(CommitReason::Input);
+        if !open_before {
+            self.close_weather(CommitReason::Input);
         }
         self.hub = Default::default();
         self.launcher.state.toggle();

@@ -35,8 +35,8 @@ impl NiwoeShell {
         crate::panel_view::OpenButtons {
             hub,
             clock: self.calendar.open && here(&s.calendar.output),
-            status: (menu && !self.bar.session_menu)
-                || (shared && self.shared_popup.is_audio()),
+            status: menu && !self.bar.session_menu,
+            weather: shared && self.shared_popup.is_weather(),
             session: menu && self.bar.session_menu,
             recording: self.capture.recording_seconds(),
             sharing: self.shared().next().is_some(),
@@ -73,16 +73,8 @@ impl NiwoeShell {
             }
             ClickAction::ToggleNetworkPopup => self.toggle_status_menu(qh, false),
             ClickAction::ToggleSessionMenu => self.toggle_status_menu(qh, true),
-            ClickAction::ToggleAudioPopup => {
-                self.toggle_audio_popup(CommitReason::Input);
-                let open = self.shared_popup.is_audio();
-                self.draw_panel_and_popup(qh, open, Self::draw_audio_popup);
-            }
+            ClickAction::ToggleWeather => self.toggle_weather(qh),
             ClickAction::CyclePowerProfile => self.cycle_power_profile(qh),
-            ClickAction::OpenSoundSettings => {
-                let sound = crate::settings_view::SettingsCategory::Sound;
-                self.open_settings_category(qh, sound);
-            }
             ClickAction::CloseStatusNotifierMenu => {
                 self.close_status_notifier_menu(CommitReason::Input);
             }
@@ -160,8 +152,8 @@ impl NiwoeShell {
         if self.shared_popup.is_network() && !click_keeps(action, BarPopup::StatusMenu) {
             self.close_network_popup(CommitReason::Input);
         }
-        if self.shared_popup.is_audio() && !click_keeps(action, BarPopup::Audio) {
-            self.close_audio_popup(CommitReason::Input);
+        if !click_keeps(action, BarPopup::Weather) {
+            self.close_weather(CommitReason::Input);
         }
     }
 
@@ -327,8 +319,7 @@ impl NiwoeShell {
             ClickAction::ToggleWorkspacePopup => {}
             ClickAction::ToggleNetworkPopup => {}
             ClickAction::ToggleSessionMenu => {}
-            ClickAction::ToggleAudioPopup => {}
-            ClickAction::OpenSoundSettings => {}
+            ClickAction::ToggleWeather => {}
             ClickAction::ActivateStatusNotifierItem(_) => {}
             ClickAction::CloseStatusNotifierMenu => {}
             ClickAction::Clock => {}
@@ -451,7 +442,7 @@ enum BarPopup {
     Workspaces,
     /// Side panel and session menu share one surface.
     StatusMenu,
-    Audio,
+    Weather,
 }
 
 /// Whether a click on the bar leaves `popup` open: only the click that
@@ -464,7 +455,7 @@ fn click_keeps(action: &ClickAction, popup: BarPopup) -> bool {
             action,
             ClickAction::ToggleNetworkPopup | ClickAction::ToggleSessionMenu
         ),
-        BarPopup::Audio => matches!(action, ClickAction::ToggleAudioPopup),
+        BarPopup::Weather => matches!(action, ClickAction::ToggleWeather),
     }
 }
 

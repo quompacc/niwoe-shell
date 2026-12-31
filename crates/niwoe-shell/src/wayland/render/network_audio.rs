@@ -55,37 +55,24 @@ impl NiwoeShell {
         self.surfaces.network.configured = false;
     }
 
-    pub(crate) fn draw_audio_popup(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
-        if !self.shared_popup.is_audio() || !self.surfaces.network.configured {
+    /// The weather, while its card is open.
+    pub(crate) fn draw_weather(&mut self, reason: RepaintReason) {
+        if !self.shared_popup.is_weather() || !self.surfaces.network.configured {
             return;
         }
         let _scale = self.surfaces.network.enter();
-        let surface_w = self.audio.popup_width;
-        let surface_h = self.audio.popup_height;
-        let card_w = AUDIO_POPUP_WIDTH;
-        let card_h = AUDIO_POPUP_HEIGHT;
-
-        let mut card_buf = crate::render_scratch::canvas(card_w, card_h);
-        {
-            let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
-            audio_popup::draw_audio_popup(
-                &mut painter,
-                &self.font,
-                &self.theme,
-                &self.audio.snapshot,
-            );
-        }
-        if !self.present_popup_card(
-            CardSurface::Shared,
-            "audio popup",
-            reason,
-            &mut card_buf,
-            (card_w, card_h),
-            (surface_w, surface_h),
-        ) {
-            return;
-        }
-        self.audio.dirty = false;
+        let size = crate::weather::card::SIZE;
+        let mut card = crate::render_scratch::canvas(size.0, size.1);
+        let mut painter = Painter::new(&mut card, size.0 as i32, size.1 as i32);
+        let place = self.weather.choice.place.as_ref();
+        let place = place.map_or("", |place| place.name.as_str());
+        let shown = self.weather.shown(niwoe_sys::local_time::unix_now());
+        crate::weather::card::draw(&mut painter, &self.theme, place, shown);
+        let surface = (
+            crate::popup_surface_w(size.0),
+            crate::popup_surface_h(size.1),
+        );
+        self.present_popup_card(CardSurface::Shared, "weather", reason, &mut card, size, surface);
     }
 
     pub(crate) fn draw_volume_osd(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
@@ -165,18 +152,5 @@ impl NiwoeShell {
             crate::popup_surface_h(size.1),
         );
         self.present_popup_card(CardSurface::Shared, "preview", reason, &mut card, size, surface);
-    }
-
-    pub(crate) fn unmap_audio_popup(&mut self, reason: CommitReason) {
-        debug!(
-            "unmap_audio_popup: reason={:?} open={} configured={} surface=network attach_none=true commit=true",
-            reason, self.shared_popup.is_audio(), self.surfaces.network.configured
-        );
-        crate::wayland::render::unmap_layer_surface(
-            &self.surfaces.network.layer,
-            smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
-        );
-        self.audio.dirty = false;
-        self.surfaces.network.configured = false;
     }
 }

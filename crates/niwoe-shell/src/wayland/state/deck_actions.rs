@@ -42,7 +42,6 @@ impl NiwoeShell {
             if let Some((flow, percent)) = self.deck_mutation.asked_volume() {
                 self.audio.snapshot.show_volume(flow, percent);
             }
-            self.draw_audio_popup(qh, RepaintReason::Clock);
             if self.shared_popup.is_osd() {
                 self.draw_volume_osd(qh, RepaintReason::Clock);
             }

@@ -32,6 +32,13 @@ pub(crate) fn weekday_labels(week_start: WeekStart) -> [&'static str; 7] {
     }
 }
 
+/// The short name of a day's weekday.
+pub(crate) fn weekday_label((year, month, day): (i32, u8, u8)) -> Option<&'static str> {
+    let start = WeekStart::Monday;
+    let column = weekday_col0_from_sunday0(weekday_sunday0(year, month, day)?, start);
+    Some(weekday_labels(start)[usize::from(column)])
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CalendarMonthModel {
     pub(crate) year: i32,
@@ -184,6 +191,12 @@ mod tests {
     fn invalid_month_is_rejected() {
         assert!(CalendarMonthModel::for_month(2025, 0, None, WeekStart::Monday).is_none());
         assert!(CalendarMonthModel::for_month(2025, 13, None, WeekStart::Monday).is_none());
+    }
+
+    #[test]
+    fn a_day_knows_its_name() {
+        assert_eq!(super::weekday_label((2026, 12, 31)), Some("Do"));
+        assert_eq!(super::weekday_label((2026, 13, 1)), None);
     }
 
     #[test]

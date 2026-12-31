@@ -26,6 +26,7 @@ pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> 
         workspaces,
         window_counts,
         clock,
+        weather,
         icon_cache,
         modules,
         unread,
@@ -55,6 +56,7 @@ pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> 
     );
     let (right, _) = right_island(
         side_width,
+        WeatherChip::new(weather, open.weather),
         network_state,
         audio_snapshot,
         status_notifier_items,
@@ -236,6 +238,7 @@ fn updates_icon(color: Color) -> Option<Pixmap> {
 #[allow(clippy::too_many_arguments)]
 fn right_island(
     side_width: i32,
+    weather: Option<WeatherChip>,
     network_state: &NetworkState,
     audio_snapshot: &AudioSnapshot,
     status_notifier_items: &[StatusNotifierItem],
@@ -326,7 +329,12 @@ fn right_island(
         + round * (HUB_BUTTON + ISLAND_ITEM_GAP);
 
     let mut children: Vec<Box<dyn Widget>> = Vec::new();
+    let weather_width = weather.as_ref().map_or(0, WeatherChip::width);
+    if let Some(weather) = weather {
+        children.push(Box::new(weather));
+    }
     let room = side_width
+        - weather_width
         - status_width
         - tokens.island_padding_start
         - tokens.island_padding_start;

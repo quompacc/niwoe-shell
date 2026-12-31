@@ -1,5 +1,5 @@
 mod band;
-mod calendar;
+pub(crate) mod calendar;
 mod catcher;
 pub(crate) mod clipboard;
 pub(crate) mod displays;

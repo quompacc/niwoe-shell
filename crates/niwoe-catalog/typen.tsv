@@ -53,4 +53,4 @@ application/x-gnucash	gnucash
 application/x-musescore	musescore
 application/x-blender	blender
 application/x-scribus	scribus
-text/*	featherpad,gnome-text-editor,mousepad,geany
+text/*	gnome-text-editor,featherpad,mousepad,geany

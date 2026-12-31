@@ -9,7 +9,7 @@ impl NiwoeShell {
                 self.close_hint();
                 true
             }
-            SharedPopup::Audio => self.close_audio_popup(reason),
+            SharedPopup::Weather(_) => self.close_weather(reason),
             SharedPopup::StatusNotifierMenu(_) => self.close_status_notifier_menu(reason),
             SharedPopup::VolumeOsd
             | SharedPopup::MicrophoneOsd
@@ -55,84 +55,11 @@ impl NiwoeShell {
         }
     }
 
-    pub(super) fn toggle_audio_popup(&mut self, reason: CommitReason) {
-        if self.shared_popup.is_audio() {
-            self.close_audio_popup(reason);
-            return;
-        }
-        self.close_shared_popup(reason);
-
-        if self.launcher.state.open {
-            self.launcher.state.close();
-            self.surfaces
-                .launcher
-                .layer
-                .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
-            self.unmap_launcher(reason);
-        }
-        if self.calendar.open {
-            self.close_calendar_popup(reason);
-        }
-        if self.workspace_popup.open {
-            self.close_workspace_popup(reason);
-        }
-
-        self.audio.snapshot = crate::audio::AudioSnapshot::poll();
-        self.place_popup(Popup::Shared);
-        self.shared_popup = SharedPopup::Audio;
-        crate::bar_place::popup(&self.surfaces.network.layer, crate::bar_place::Along::Right(crate::AUDIO_POPUP_RIGHT_MARGIN));
-        self.surfaces.network.layer.set_exclusive_zone(0);
-        self.surfaces.network.layer.set_size(
-            crate::popup_surface_w(crate::AUDIO_POPUP_WIDTH),
-            crate::popup_surface_h(crate::AUDIO_POPUP_HEIGHT),
-        );
-        self.surfaces
-            .network
-            .layer
-            .set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
-        self.audio.popup_width = crate::popup_surface_w(crate::AUDIO_POPUP_WIDTH);
-        self.audio.popup_height = crate::popup_surface_h(crate::AUDIO_POPUP_HEIGHT);
-        self.audio.dirty = true;
-        if !self.surfaces.network.configured {
-            self.surfaces.network.layer.commit();
-        }
-        tracing::debug!(
-            "toggle_audio_popup: open_after={} configured={} size={}x{} keyboard_focus={:?}",
-            self.shared_popup.is_audio(),
-            self.surfaces.network.configured,
-            self.audio.popup_width,
-            self.audio.popup_height,
-            self.seat.keyboard_focus
-        );
-    }
-
-    pub(crate) fn close_audio_popup(&mut self, reason: CommitReason) -> bool {
-        if !self.shared_popup.is_audio() {
-            return false;
-        }
-        self.shared_popup = SharedPopup::None;
-        self.audio.volume_dragging = false;
-        self.surfaces
-            .network
-            .layer
-            .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
-        self.unmap_audio_popup(reason);
-        tracing::debug!(
-            "close_audio_popup: open_after={} configured={} keyboard_focus={:?}",
-            self.shared_popup.is_audio(),
-            self.surfaces.network.configured,
-            self.seat.keyboard_focus
-        );
-        true
-    }
-
     /// Show (or refresh) the volume over the lower edge for a moment; what
     /// shows it already is only drawn anew. Never grabs keyboard focus.
     pub(crate) fn show_volume_osd(&mut self, qh: &QueueHandle<Self>) {
         if self.side_panel_open() {
             self.draw_network_popup(qh, RepaintReason::Ipc);
-        } else if self.shared_popup.is_audio() {
-            self.draw_audio_popup(qh, RepaintReason::Ipc);
         } else if !self.sound_page_open() {
             self.show_osd(qh, SharedPopup::VolumeOsd);
         }
@@ -154,7 +81,7 @@ impl NiwoeShell {
     /// The microphone went off or on, by its key or in a program. Where its
     /// state is in view already, or a menu is open, nothing comes on top.
     pub(crate) fn microphone_switched(&mut self, qh: &QueueHandle<Self>) {
-        let seen = self.side_panel_open() || self.shared_popup.is_audio() || self.sound_page_open();
+        let seen = self.side_panel_open() || self.sound_page_open();
         if !seen && !self.shared_popup.is_status_notifier_menu() && !self.shared_popup.is_network()
         {
             self.show_osd(qh, SharedPopup::MicrophoneOsd);

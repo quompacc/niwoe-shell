@@ -214,7 +214,7 @@ fn centred(start_w: i32, room: i32, end_w: i32) -> i32 {
 }
 
 /// Start button and programs in the middle, under the Hub's card;
-/// workspaces, status and clock on the right.
+/// the weather on the left; workspaces, status and clock on the right.
 fn taskbar_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
     let width = input.width as i32 - 2 * T.edge_gap;
     let pad = PanelTokens::DEFAULT.island_padding_start;
@@ -235,6 +235,8 @@ fn taskbar_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
     };
     let (status, status_w) = right_island(
         width / 2 - tabs.width - clock_w,
+        // At this bar it is at the other end.
+        None,
         input.network_state,
         input.audio_snapshot,
         input.status_notifier_items,
@@ -271,7 +273,16 @@ fn taskbar_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
         start.push(Box::new(MoreTasks { hidden }));
     }
     let start_w = row_width(&start) + (start.len() as i32 - 1) * ISLAND_ITEM_GAP;
-    let lead = centred(start_w, width - 2 * pad, end_w);
+    let mut lead = centred(start_w, width - 2 * pad, end_w);
+    // The weather takes the free left end; when it is short, it goes.
+    let weather = WeatherChip::new(input.weather, input.open.weather);
+    let weather = weather.filter(|chip| chip.width() + T.card_gap <= lead);
+    let mut left: Vec<Box<dyn Widget>> = Vec::with_capacity(2);
+    if let Some(chip) = weather {
+        lead -= chip.width() + ISLAND_ITEM_GAP;
+        left.push(Box::new(chip));
+    }
+    left.push(Box::new(bar_end(start, lead)));
 
     // One island in a track as wide as itself.
     let whole = Container::new(
@@ -291,7 +302,7 @@ fn taskbar_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
             },
             ..Default::default()
         },
-        vec![Box::new(bar_end(start, lead)), Box::new(bar_end(end, 0))],
+        vec![Box::new(bar_end(left, 0)), Box::new(bar_end(end, 0))],
     );
     Box::new(Container::new(
         WidgetStyle {

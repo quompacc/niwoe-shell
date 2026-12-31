@@ -17,6 +17,7 @@ impl NiwoeShell {
             workspaces: &view.entries,
             window_counts: &view.counts,
             clock: &self.bar.last_clock,
+            weather: None,
             icon_cache: &self.icon_cache,
             modules: &self.settings.panel_settings.modules,
             unread: self.notifications.center.unread(),

@@ -17,6 +17,7 @@ pub mod mounts;
 #[cfg(feature = "wayland")]
 pub mod mouse;
 pub mod own;
+pub mod page;
 pub mod panic_log;
 pub mod password;
 pub mod pipe;

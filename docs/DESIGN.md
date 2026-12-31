@@ -116,13 +116,13 @@ grell“); auch das helle Hintergrundbild endet bei 91 % Helligkeit.
   (`LockScreen::clock_family`, `clock_tracking`). Die Schrift wird in einem
   eigenen Faden geladen; braucht das länger als 500 ms oder fehlt Inter,
   zeichnen beide in Adwaita Sans, ohne zu warten.
-- Terminal ist kitty mit DejaVu Sans Mono (siehe „Terminal“).
+- Terminal ist Ptyxis mit DejaVu Sans Mono (siehe „Terminal“).
 
 **Zeiger** (Entscheidung des Nutzers vom 20.12.2026): KDE Breeze, der
 klassische dunkle Satz `breeze_cursors`, in beiden Modi, Größe 24. Gilt
 überall gleich: niri (`generated/cursor.kdl`, daraus `XCURSOR_THEME` für
 alle Programme), Shell-Ebenen und Sperre (niri zeichnet den Zeiger), Login
-(`greeter.kdl`), GTK (gsettings-Keyfile), Qt und kitty (`XCURSOR_*`). Die
+(`greeter.kdl`), GTK (gsettings-Keyfile), Qt (`XCURSOR_*`). Die
 Dateien bringt das eigene Paket `niwoe-cursors` unter den Namen
 `NIWOE_Breeze` und `NIWOE_Breeze_Light`, damit KDEs `breeze-qt6` daneben
 Platz hat. Fehlt das gewählte Thema, nimmt die Shell beim Schreiben erst
@@ -167,7 +167,7 @@ Einstellungen → Barrierefreiheit. Alles gilt sofort und bleibt erhalten
   in der echten Auflösung, also scharf. Reicht der kleinste Monitor nicht,
   bleibt die Shell bei der nächstkleineren Stufe; die Seite sagt das.
 - **Programme** bekommen beides über ihre Wege: GTK `text-scaling-factor`,
-  Qt/KDE und kitty die Schriftgröße, alle die Kontrastfarben. GNOMEs Schalter
+  Qt/KDE die Schriftgröße, alle die Kontrastfarben. GNOMEs Schalter
   `high-contrast` bleibt aus: GTK 3 nähme dann sein eigenes Design, das auch
   im dunklen Modus weiß ist.
 - **Lupe** (Super + Alt + Plus): vergrößert ein angehaltenes Bild. Der
@@ -226,14 +226,15 @@ Einstellungen → Barrierefreiheit. Alles gilt sofort und bleibt erhalten
 
 ## Terminal
 
-kitty ist das einzige Terminal von NIWOE; `$TERMINAL` bleibt die Wahl des Benutzers.
+Ptyxis, das Terminal von GNOME, ist das einzige von NIWOE (Nutzer, 31.12.2026; vorher kitty); `$TERMINAL` bleibt die
+Wahl des Benutzers.
 
-- Deckend wie jedes Fenster (Nutzer, 31.12.2026): Grund ist `WindowBar::ground`, nichts scheint durch, auch nicht beim
-  inaktiven. Vorher war es Glas; gemessen in `messwerte.md`.
+- Die Shell schreibt eine Palette „NIWOE“ mit heller und dunkler Seite (`theme_export/terminal.rs`) und trägt sie ins
+  Profil ein. Wer in Ptyxis eine andere wählt, behält sie.
+- Deckend wie jedes Fenster: Grund ist `WindowBar::ground`, auch für die Kopfleiste.
 - Jede Textfarbe hält auf diesem Grund 4,5:1, die Graustufen 3:1. Wo nötig rückt eine Farbe zur Textfarbe.
-- Schrift DejaVu Sans Mono 11, Zeilenhöhe 108 %, Symbole aus
-  `Symbols Nerd Font Mono`. Inter ist proportional und taugt nicht fürs
-  Terminal; JetBrains Mono hat in Void kein eigenes Paket.
+- Schrift DejaVu Sans Mono 11 (GNOMEs `monospace-font-name`, gilt auch im Texteditor), Symbole aus
+  `Symbols Nerd Font Mono`. Inter ist proportional und taugt nicht fürs Terminal.
 
 ## Leiste
 
@@ -254,6 +255,10 @@ kitty ist das einzige Terminal von NIWOE; `$TERMINAL` bleibt die Wahl des Benutz
 - Gibt es Updates, steht vor dem Status ein Zeichen (dasselbe wie auf der Seite
   „Aktualisierungen“), sonst nichts; keine Zahl. Ein Klick öffnet die Seite, ein
   zweiter schließt sie.
+- Wetter (31.12.2026): Symbol und Temperatur, so hoch und groß wie die Uhr; unten am linken Ende, oben am Anfang der
+  rechten Insel. Brauchen die Programme den Platz, weicht es. Die Karte zeigt jetzt, fünf Tage und die Quelle mit Link
+  (Open-Meteo, CC BY 4.0, nur für nicht kommerzielle Nutzung). Von Haus aus aus; der Ort wird von Hand gewählt und auf
+  einen Kilometer gerundet. Gefragt wird höchstens zweimal je Stunde, nach drei Stunden ohne Antwort verschwindet es.
 
 ## Texte in Dialogen
 
@@ -603,7 +608,7 @@ stehen in `niwoe_ui::window`, die Maße in `WindowBar`; der eigene Kompositor nu
 Beide sind je ein Fenster wie jedes andere (`wayland/page_window.rs`), die Shell zeichnet sie selbst. Sie können
 zugleich offen sein. Der Inhalt liegt direkt auf dem Grund des Fensters, ohne Karte um die ganze Seite.
 
-- Grund: `WindowBar::ground`, dieselbe Fläche wie Dateimanager, Musik und kitty. Seitenleiste mit den Maßen des
+- Grund: `WindowBar::ground`, dieselbe Fläche wie Dateimanager, Musik und Terminal. Seitenleiste mit den Maßen des
   Dateimanagers (`Files`): Breite 216, Zeilen 32, Symbole in Textfarbe.
 - Kopf: `WindowBar`, 52 hoch. Links der Weg zur Seite, der letzte Schritt fett; rechts Suche und die Fensterknöpfe. Die Suche hat
   erst einen Rahmen, wenn etwas darin steht.
@@ -704,7 +709,7 @@ dem Theme erzeugt (`niwoe-shell/src/theme_export`), Mischfaktoren stehen in
 ## Ruhe statt Live-Werte
 
 - Keine Live-Anzeigen von CPU, RAM, Temperatur oder Netzlast, weder in der
-  Leiste noch im Hub. Wer das will, installiert btop.
+  Leiste noch im Hub. Das zeigt das Programm Ressourcen.
 - Leiste und Hub zeigen nur Werte, die sich durch Ereignisse ändern (Netz,
   Ton, Akku). Neu gezeichnet wird nur bei einer Änderung.
 - Hardware-Angaben (Prozessor, Grafik, Speicher, Datenträger) stehen statisch

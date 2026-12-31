@@ -10,7 +10,7 @@ pub(crate) struct SettingsUi {
     pub(crate) way: crate::way::Way<crate::settings_view::SettingsCategory>,
     pub(crate) user_edit: Option<crate::users::Edit>,
     pub(crate) clock_state: crate::clock_settings::ClockState,
-    /// The line being typed on the page "Date and time".
+    /// The line being typed on the page "Time and weather".
     pub(crate) clock_edit: Option<crate::clock_settings::Edit>,
     pub(crate) refresh_tx: std::sync::mpsc::Sender<crate::settings_refresh::SettingsRefreshResult>,
     pub(crate) refresh_rx:

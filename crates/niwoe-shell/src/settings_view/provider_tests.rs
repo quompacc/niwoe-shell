@@ -27,6 +27,15 @@ pub(super) fn tree_with(
 }
 
 pub(super) type UsersOf<'a> = (&'a crate::users::UserState, Option<&'a crate::users::Edit>);
+/// The weather is on, with a place.
+fn weather_chosen() -> &'static niwoe_config::Weather {
+    static CHOSEN: std::sync::OnceLock<niwoe_config::Weather> = std::sync::OnceLock::new();
+    CHOSEN.get_or_init(|| niwoe_config::Weather {
+        on: true,
+        place: niwoe_config::WeatherPlace::new("Hamburg", 5355, 999),
+    })
+}
+
 pub(super) type ClockOf<'a> = (
     &'a crate::clock_settings::ClockState,
     Option<&'a crate::clock_settings::Edit>,
@@ -136,6 +145,7 @@ pub(super) fn tree_with_state(
             clock_state,
             clock_edit,
             clock_style: Default::default(),
+            weather: weather_chosen(),
             network_state: &NetworkState::Connected {
                 kind: crate::network::ConnectionKind::Wifi { signal: Some(99) },
                 connection_name: "Langer aktiver Verbindungsname ".repeat(20),

@@ -1,6 +1,7 @@
 # Meta package: the whole NIWOE desktop with what its own functions use, and
-# which services run. Programs, codecs, printing, drivers and firmware are the
-# package choice of the installer (niwoe-os).
+# which services run. Of GNOME: file manager, terminal, text editor, calculator
+# and the view of what runs. Other programs, codecs, printing, drivers and
+# firmware are the package choice of the installer (niwoe-os).
 source "$NIWOE_PACKAGING/common.sh"
 pkgname=niwoe-desktop
 pkgdesc="NIWOE desktop (meta package)"
@@ -10,9 +11,9 @@ depends=("niwoe-shell=$_v" "niwoe-greeter=$_v" "niwoe-boot=$_v"
 	"niwoe-preview=$_v" "niwoe-player=$_v" "niwoe-music=$_v"
 	"niwoe-passwords=$_v" "niwoe-mail=$_v" "niwoe-cursors=$_v" niwoe-keyring niwoe-catalog
 	xdg-desktop-portal xdg-desktop-portal-gtk
-	nautilus gvfs gvfs-afc gvfs-gphoto2 gvfs-mtp gvfs-smb gnome-keyring avahi udisks2 usbmuxd
+	nautilus gnome-text-editor gnome-calculator resources gvfs gvfs-afc gvfs-gphoto2 gvfs-mtp gvfs-smb gnome-keyring avahi udisks2 usbmuxd
 	xwayland-satellite networkmanager bluez bluez-utils swayidle brightnessctl playerctl
-	wf-recorder wl-mirror wl-clipboard ffmpeg kitty ttf-dejavu
+	wf-recorder wl-mirror wl-clipboard ffmpeg ptyxis ttf-dejavu
 	ttf-nerd-fonts-symbols inter-font breeze-icons qt6ct xdg-utils
 	cups cups-filters cups-pk-helper nss-mdns restic fuse2 flatpak pam-u2f)
 # The file manager of our own until 0.32.1.

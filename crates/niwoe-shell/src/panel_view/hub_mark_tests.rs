@@ -58,6 +58,7 @@ fn bar(
             workspaces: &workspaces,
             window_counts: &counts,
             clock: "18:33  Mo. 21. Dez.",
+            weather: None,
             icon_cache: &icon_cache,
             modules: &DEFAULT_MODULES,
             unread: 0,

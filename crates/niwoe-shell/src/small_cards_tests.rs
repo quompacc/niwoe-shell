@@ -1,20 +1,13 @@
-//! The shell's small cards (sound, a tray icon's menu, the desktop's menu,
+//! The shell's small cards (weather, a tray icon's menu, the desktop's menu,
 //! the question for a Wi-Fi password) are the same glass.
 //! `NIWOE_CARDS_PREVIEW=<folder>` writes them as pictures.
-
-use std::cell::RefCell;
 
 use niwoe_config::{ThemeConfig, ThemeSurface};
 use niwoe_tokens::Palette;
 
-use crate::audio::{AudioServiceState, AudioSnapshot};
 use crate::context_menu::{self, DesktopContextMenuState};
 use crate::status_notifier::DbusMenuEntry;
-use crate::{Painter, TextRenderer};
-
-fn font() -> RefCell<Option<TextRenderer>> {
-    RefCell::new(TextRenderer::new(crate::SHELL_FONT_PX))
-}
+use crate::Painter;
 
 fn painted(size: (u32, u32), draw: impl FnOnce(&mut Painter<'_>)) -> Vec<u8> {
     let mut canvas = vec![0; (size.0 * size.1 * 4) as usize];
@@ -23,23 +16,16 @@ fn painted(size: (u32, u32), draw: impl FnOnce(&mut Painter<'_>)) -> Vec<u8> {
 }
 
 fn cards(theme: &ThemeConfig) -> Vec<(&'static str, (u32, u32), Vec<u8>)> {
-    let font = font();
     let mut out = Vec::new();
 
-    let snapshot = AudioSnapshot {
-        service: AudioServiceState::Running,
-        default_output: None,
-        default_input: None,
-        mic_test: Default::default(),
-        outputs: Vec::new(),
-        inputs: Vec::new(),
-        listening: Vec::new(),
-    };
-    let size = (crate::AUDIO_POPUP_WIDTH, crate::AUDIO_POPUP_HEIGHT);
-    let sound = painted(size, |painter| {
-        crate::audio_popup::draw_audio_popup(painter, &font, theme, &snapshot);
-    });
-    out.push(("ton", size, sound));
+    let report = crate::weather::tests::sample();
+    let size = crate::weather::card::SIZE;
+    for (name, shown) in [("wetter", Some((&report, "14:15"))), ("wetter-leer", None)] {
+        let card = painted(size, |painter| {
+            crate::weather::card::draw(painter, theme, "Hamburg", shown);
+        });
+        out.push((name, size, card));
+    }
 
     let entry = |id: i32, label: &str, separator: bool| DbusMenuEntry {
         id,

@@ -33,7 +33,7 @@ impl NiwoeShell {
     }
 
     /// Keys for the shared popup layer: the side panel and the session menu
-    /// take them all, Escape closes the audio popup. Returns whether the key
+    /// take them all, Escape closes the weather. Returns whether the key
     /// was used.
     pub(super) fn shared_popup_key(&mut self, qh: &QueueHandle<Self>, keysym: Keysym) -> bool {
         let is_escape = keysym == Keysym::Escape;
@@ -50,8 +50,7 @@ impl NiwoeShell {
             }
             return true;
         }
-        if self.shared_popup.is_audio() && is_escape {
-            self.close_audio_popup(CommitReason::Input);
+        if is_escape && self.close_weather(CommitReason::Input) {
             self.draw_panel(qh, RepaintReason::Keyboard);
             return true;
         }

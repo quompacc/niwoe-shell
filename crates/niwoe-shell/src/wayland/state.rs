@@ -147,6 +147,7 @@ pub(crate) mod task_pointer;
 mod task_preview;
 mod tasks;
 mod users;
+mod weather;
 include!("state/launcher_workers.rs");
 include!("state/popups.rs");
 include!("state/audio_and_network_popups.rs");

@@ -204,7 +204,6 @@ impl NiwoeShell {
             self.calendar.dirty = true;
             self.workspace_popup.dirty = true;
             self.network.dirty = true;
-            self.audio.dirty = true;
             self.draw_panel(qh, crate::wayland::RepaintReason::Pointer);
         }
         self.draw_pages(qh, crate::wayland::RepaintReason::Pointer);
@@ -246,14 +245,12 @@ impl NiwoeShell {
         self.reload_launcher_icons();
         niwoe_config::NiwoeConfig::save_theme(&name);
         crate::theme_export::export_theme(&self.theme, self.look(), self.cursor());
-        self.export_terminal();
         crate::niri_settings::sync_appearance(&self.theme);
         tracing::info!("Theme applied: {}", name);
         self.launcher.dirty = true;
         self.calendar.dirty = true;
         self.workspace_popup.dirty = true;
         self.network.dirty = true;
-        self.audio.dirty = true;
         self.draw_panel(qh, crate::wayland::RepaintReason::Pointer);
         self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
         self.draw_pages(qh, crate::wayland::RepaintReason::Pointer);

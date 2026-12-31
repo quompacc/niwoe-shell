@@ -290,9 +290,7 @@ impl NiwoeShell {
         if self.shared_popup.is_network() {
             self.close_network_popup(reason);
         }
-        if self.shared_popup.is_audio() {
-            self.close_audio_popup(reason);
-        }
+        self.close_weather(reason);
         self.close_launcher_after_launch(qh, RepaintReason::Pointer);
         self.draw_panel(qh, RepaintReason::Pointer);
     }

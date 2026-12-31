@@ -1,10 +1,10 @@
-//! The page "Date and time" and the event loop: clicks, typing, and changes
+//! The page "Time and weather" and the event loop: clicks, typing, and changes
 //! of the system on their worker.
 
 use smithay_client_toolkit::seat::keyboard::Keysym;
 
 use super::*;
-use crate::clock_settings::{Action, Change, ClockState, Edit};
+use crate::clock_settings::{Action, Change, ClockState, Edit, Search};
 use crate::settings_view::SettingsCategory;
 
 impl NiwoeShell {
@@ -17,8 +17,20 @@ impl NiwoeShell {
             Action::Network(on) => self.change_clock(Change::Network(on)),
             Action::EditZone => self.settings.clock_edit = Some(Edit::zone()),
             Action::EditTime => self.settings.clock_edit = Some(Edit::time()),
-            Action::Zone(index) => self.take_zone(index),
-            Action::Save => self.save_clock_edit(),
+            Action::Weather(on) => {
+                let mut choice = self.weather.choice.clone();
+                choice.on = on;
+                // Without a place there is nothing to ask for.
+                let search = on && choice.place.is_none();
+                self.settings.clock_edit = search.then(Edit::place);
+                self.choose_weather(qh, choice);
+            }
+            Action::EditPlace => self.settings.clock_edit = Some(Edit::place()),
+            Action::Found(index) => {
+                self.take_zone(index);
+                self.take_place(qh, index);
+            }
+            Action::Save => self.save_clock_edit(qh),
             Action::Cancel => self.settings.clock_edit = None,
         }
         if style != self.appearance.clock {
@@ -62,7 +74,7 @@ impl NiwoeShell {
             ClockState::Loading => &[],
         };
         match (keysym, self.settings.clock_edit.as_mut()) {
-            (Keysym::Return | Keysym::KP_Enter, _) => self.save_clock_edit(),
+            (Keysym::Return | Keysym::KP_Enter, _) => self.save_clock_edit(qh),
             (Keysym::Escape, _) => self.settings.clock_edit = None,
             (Keysym::BackSpace, Some(edit)) => edit.alter(zones, |typed| {
                 typed.pop();
@@ -77,7 +89,15 @@ impl NiwoeShell {
         self.draw_settings(qh, RepaintReason::Keyboard);
     }
 
-    fn save_clock_edit(&mut self) {
+    fn save_clock_edit(&mut self, qh: &QueueHandle<Self>) {
+        match &self.settings.clock_edit {
+            Some(Edit::Place {
+                search: Search::Found(_),
+                ..
+            }) => return self.take_place(qh, 0),
+            Some(Edit::Place { .. }) => return self.search_place(),
+            _ => {}
+        }
         let ClockState::Ready(system) = &self.settings.clock_state else {
             return;
         };

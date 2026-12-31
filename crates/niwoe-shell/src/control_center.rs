@@ -551,7 +551,7 @@ mod tests {
                 "Arbeitsflächen",
                 "Standard-Apps",
                 "Sprache",
-                "Datum und Uhrzeit",
+                "Zeit und Wetter",
                 "Anzeige",
                 "Ton",
                 "Tastatur",

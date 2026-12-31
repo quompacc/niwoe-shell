@@ -19,8 +19,7 @@
 //!   them only with `QT_QPA_PLATFORMTHEME=qt6ct`, which the session sets.
 //! - KDE programs: `kdeglobals` in `~/.config/niwoe/toolkit`, which the
 //!   session puts first in `XDG_CONFIG_DIRS`.
-//! - kitty: `~/.config/kitty/niwoe-theme.conf` for the active mode; running
-//!   kitty windows reload it at once (`kitty.rs`).
+//! - Ptyxis: a palette with both sides, named in its profile (`terminal.rs`).
 //!
 //! Written at start, on a mode switch and when the cursor changes. GTK and
 //! libadwaita programs follow at once (GIO watches the keyfile, see
@@ -29,10 +28,10 @@
 mod gsettings;
 mod gtk;
 mod kde;
-mod kitty;
 mod palette;
 mod qt;
 mod signs;
+mod terminal;
 #[cfg(test)]
 mod tests;
 
@@ -92,20 +91,13 @@ pub(crate) fn export_theme(theme: &ThemeConfig, look: Look, cursor: Cursor) {
     let names = gtk::write(&config, &data, &modes, &in_use);
     let gtk = if look.light { names.light } else { names.dark };
     gsettings::write(&config, theme, gtk, cursor);
+    terminal::write(&config, &data, &modes);
     qt::write(&config, theme);
     kde::write(&toolkit_dir(&config), theme);
     tracing::info!(
         "theme_export: GTK and Qt files written (light={})",
         theme.appearance_is_light()
     );
-}
-
-/// Write the terminal's colours.
-pub(crate) fn export_terminal(theme: &ThemeConfig) {
-    let Some(config) = config_home() else {
-        return;
-    };
-    kitty::write(&config, theme);
 }
 
 /// NIWOE's own folder for toolkit files that only the session points to.

@@ -359,6 +359,7 @@ fn test_tree_with_config(
             clock_state: &Default::default(),
             clock_edit: None,
             clock_style: Default::default(),
+            weather: &Default::default(),
             network_state: &network,
             network_profiles: &[],
             network_list_status: crate::network::ListStatus::default(),

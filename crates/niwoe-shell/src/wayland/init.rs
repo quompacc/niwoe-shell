@@ -16,9 +16,8 @@ use wayland_client::{globals::registry_queue_init, Connection, QueueHandle};
 
 use crate::{
     default_pinned_apps, launcher, network::NetworkController, panel, TextRenderer,
-    AUDIO_POPUP_HEIGHT, AUDIO_POPUP_WIDTH, CALENDAR_POPUP_HEIGHT, CALENDAR_POPUP_WIDTH,
-    LAUNCHER_HEIGHT, LAUNCHER_WIDTH, NETWORK_POPUP_HEIGHT, NETWORK_POPUP_WIDTH,
-    WORKSPACE_POPUP_HEIGHT, WORKSPACE_POPUP_WIDTH,
+    CALENDAR_POPUP_HEIGHT, CALENDAR_POPUP_WIDTH, LAUNCHER_HEIGHT, LAUNCHER_WIDTH,
+    NETWORK_POPUP_HEIGHT, NETWORK_POPUP_WIDTH, WORKSPACE_POPUP_HEIGHT, WORKSPACE_POPUP_WIDTH,
 };
 
 use super::{calendar::CalendarDisplayPolicy, CommitStats, NiwoeShell, SurfaceKind};
@@ -73,7 +72,7 @@ pub(crate) fn initialize(
             .iter()
             .map(|app| panel::PinnedApp {
                 label: app.label.clone(),
-                program: app.program.clone(),
+                program: launcher::pinned_today(app),
                 args: app.args.clone(),
                 terminal: false,
                 icon_name: app.icon.clone(),

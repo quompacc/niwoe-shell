@@ -27,7 +27,7 @@ impl PanelDate {
     }
 }
 
-/// The user's choices on the page "Date and time".
+/// The user's choices on the page "Time and weather".
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ClockStyle {
     /// "3:05 PM" instead of "15:05".

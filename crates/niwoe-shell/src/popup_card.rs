@@ -8,10 +8,9 @@
 use std::cell::RefCell;
 
 use niwoe_config::{Color, ThemeConfig, ThemeSurface};
-use niwoe_i18n::t;
 
 use crate::{
-    ui::tokens::{glass_border_from_config, glass_dim_from_config, glass_foreground_from_config},
+    ui::tokens::{glass_dim_from_config, glass_foreground_from_config},
     Painter, Rect, TextRenderer,
 };
 
@@ -24,9 +23,6 @@ pub const TITLE_RULE_HEIGHT: i32 = niwoe_tokens::Controls::BORDER;
 /// Y position where popup body content (rows) begins.
 pub const BODY_TOP: i32 = T.pad_top + T.body;
 pub const ROW_HEIGHT: i32 = T.row_height;
-pub const STATUS_DOT_SIZE: i32 = T.status_dot;
-pub const FOOTER_LINK_HEIGHT: i32 = T.link_height;
-pub const VOLUME_BAR_HEIGHT: i32 = T.volume_bar;
 
 /// The baseline of the text of a row that starts at `y`.
 fn row_line(y: i32) -> i32 {
@@ -199,191 +195,6 @@ pub fn draw_kv_row(
     );
 }
 
-/// Status row: label on the left, colored dot + status text on the right.
-pub fn draw_status_row(
-    painter: &mut Painter<'_>,
-    font: &RefCell<Option<TextRenderer>>,
-    theme: &ThemeConfig,
-    label: &str,
-    status: &str,
-    dot_color: Color,
-    row_y: i32,
-) {
-    let width = painter.width;
-    let baseline = row_line(row_y);
-    painter.text_clipped(
-        font,
-        label,
-        PAD_X,
-        baseline,
-        width / 2 - PAD_X,
-        glass_dim_from_config(theme),
-    );
-    let status_w = font
-        .borrow_mut()
-        .as_mut()
-        .map(|r| r.measure_text(status))
-        .unwrap_or(status.chars().count() as i32 * 8);
-    let status_x = width - PAD_X - status_w;
-    painter.text_clipped(
-        font,
-        status,
-        status_x,
-        baseline,
-        status_w,
-        glass_foreground_from_config(theme),
-    );
-    let dot_x = status_x - STATUS_DOT_SIZE - 8;
-    let dot_y = row_y + (ROW_HEIGHT - STATUS_DOT_SIZE) / 2;
-    painter.capsule(
-        Rect {
-            x: dot_x,
-            y: dot_y,
-            w: STATUS_DOT_SIZE,
-            h: STATUS_DOT_SIZE,
-        },
-        dot_color,
-    );
-}
-
-/// Volume row: label, slim cyan bar, percent text. `muted=true` greys out the
-/// fill and appends "stumm".
-/// Draws the volume row and returns the clickable bar rectangle (spanning the
-/// full row height for an easy hit target) so the caller can map a click x to a
-/// percent. Returns a zero rect when the bar is too narrow to draw.
-pub fn draw_volume_row(
-    painter: &mut Painter<'_>,
-    font: &RefCell<Option<TextRenderer>>,
-    theme: &ThemeConfig,
-    label: &str,
-    percent: Option<u32>,
-    muted: bool,
-    row_y: i32,
-) -> Rect {
-    let width = painter.width;
-    let value_text = match (percent, muted) {
-        (Some(v), true) => format!("{v} % · {}", t!("Muted")),
-        (Some(v), false) => format!("{v}%"),
-        (None, _) => "\u{2014}".to_string(),
-    };
-    let baseline = row_line(row_y);
-
-    let label_w = font
-        .borrow_mut()
-        .as_mut()
-        .map(|r| r.measure_text(label))
-        .unwrap_or(70);
-    painter.text_clipped(
-        font,
-        label,
-        PAD_X,
-        baseline,
-        label_w,
-        glass_dim_from_config(theme),
-    );
-
-    let value_w = font
-        .borrow_mut()
-        .as_mut()
-        .map(|r| r.measure_text(&value_text))
-        .unwrap_or(40);
-    let value_x = width - PAD_X - value_w;
-
-    let bar_left = PAD_X + label_w + 12;
-    let bar_right = value_x - 12;
-    let bar_w = (bar_right - bar_left).max(0);
-    if bar_w >= 20 {
-        let bar_y = row_y + (ROW_HEIGHT - VOLUME_BAR_HEIGHT) / 2;
-        painter.capsule(
-            Rect {
-                x: bar_left,
-                y: bar_y,
-                w: bar_w,
-                h: VOLUME_BAR_HEIGHT,
-            },
-            glass_border_from_config(theme),
-        );
-        if let Some(pct) = percent {
-            let fill_w = (bar_w * pct.min(100) as i32) / 100;
-            if fill_w > 0 {
-                let fill_color = if muted {
-                    glass_dim_from_config(theme)
-                } else {
-                    theme.colors.accent
-                };
-                painter.capsule(
-                    Rect {
-                        x: bar_left,
-                        y: bar_y,
-                        w: fill_w,
-                        h: VOLUME_BAR_HEIGHT,
-                    },
-                    fill_color,
-                );
-            }
-        }
-    }
-
-    painter.text_clipped(
-        font,
-        &value_text,
-        value_x,
-        baseline,
-        value_w,
-        glass_foreground_from_config(theme),
-    );
-
-    if bar_w >= 20 {
-        Rect {
-            x: bar_left,
-            y: row_y,
-            w: bar_w,
-            h: ROW_HEIGHT,
-        }
-    } else {
-        Rect {
-            x: 0,
-            y: 0,
-            w: 0,
-            h: 0,
-        }
-    }
-}
-
-/// Right-aligned cyan link with a chevron at the bottom of the popup.
-/// Returns the click rectangle so the pointer handler can hit-test it.
-pub fn draw_footer_link(
-    painter: &mut Painter<'_>,
-    font: &RefCell<Option<TextRenderer>>,
-    theme: &ThemeConfig,
-    height: i32,
-    label: &str,
-) -> Rect {
-    let width = painter.width;
-    let text = format!("{label}  \u{203A}");
-    let measured = font
-        .borrow_mut()
-        .as_mut()
-        .map(|r| r.measure_text(&text))
-        .unwrap_or(text.chars().count() as i32 * 8);
-    let y_top = height - PAD_BOTTOM - FOOTER_LINK_HEIGHT;
-    let x = width - PAD_X - measured;
-    let baseline = row_line(y_top);
-    painter.text_clipped(
-        font,
-        &text,
-        x,
-        baseline,
-        measured,
-        glass_foreground_from_config(theme),
-    );
-    Rect {
-        x: x - 10,
-        y: y_top,
-        w: measured + 20,
-        h: FOOTER_LINK_HEIGHT,
-    }
-}
 /// The width of `text`, or `fallback` without a font.
 pub(crate) fn measure(font: &RefCell<Option<TextRenderer>>, text: &str, fallback: i32) -> i32 {
     font.borrow_mut()

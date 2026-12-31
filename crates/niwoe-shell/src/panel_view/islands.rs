@@ -235,6 +235,18 @@ impl Widget for PanelTitle {
     }
 }
 
+/// Where the clock is lit: as tall as the buttons beside it, as far from
+/// each edge.
+fn clock_pill(area: Rect) -> Rect {
+    let inset = (area.height - CHIP_H) / 2;
+    Rect {
+        x: area.x + inset,
+        y: area.y + inset,
+        width: area.width - 2 * inset,
+        height: CHIP_H,
+    }
+}
+
 /// Time and date; the whole middle island is the button for the calendar.
 struct PanelClockChip {
     value: Box<str>,
@@ -275,15 +287,7 @@ impl Widget for PanelClockChip {
     }
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
-        // Lit it is as tall as the buttons beside it, as far from each edge.
-        let inset = (area.height - CHIP_H) / 2;
-        let lit = Rect {
-            x: area.x + inset,
-            y: area.y + inset,
-            width: area.width - 2 * inset,
-            height: CHIP_H,
-        };
-        paint_button_state(lit, canvas, theme, state, self.open);
+        paint_button_state(clock_pill(area), canvas, theme, state, self.open);
         let (time, date) = self.parts();
         let (time_w, time_h) = measure_text(time, CLOCK_TIME_SIZE);
         let (date_w, _) = measure_text(date, TITLE_SIZE);
@@ -292,6 +296,62 @@ impl Widget for PanelClockChip {
         let (text, dim) = (theme.palette.text, theme.palette.text_dim);
         paint_text(canvas, time, x, baseline, CLOCK_TIME_SIZE, text);
         paint_text(canvas, date, x - CLOCK_GAP - date_w, baseline, TITLE_SIZE, dim);
+    }
+}
+
+/// How it is outside; opens the card of the weather. As tall and as large
+/// as the clock at the other end.
+struct WeatherChip {
+    symbol: niwoe_ui::effect::Symbol,
+    value: Box<str>,
+    open: bool,
+}
+
+impl WeatherChip {
+    fn new(shown: Option<&(niwoe_ui::effect::Symbol, String)>, open: bool) -> Option<Self> {
+        shown.map(|(symbol, value)| Self {
+            symbol: *symbol,
+            value: value.as_str().into(),
+            open,
+        })
+    }
+
+    fn width(&self) -> i32 {
+        let text = measure_text(&self.value, CLOCK_TIME_SIZE).0;
+        2 * PanelTokens::DEFAULT.clock_padding + STATUS_ICON_SIZE as i32 + WEATHER_GAP + text
+    }
+}
+
+/// Between symbol and temperature.
+const WEATHER_GAP: i32 = niwoe_tokens::Spacing::DEFAULT.sm;
+
+impl Widget for WeatherChip {
+    fn id(&self) -> Option<&'static str> {
+        Some("panel-weather")
+    }
+
+    fn style(&self) -> WidgetStyle {
+        WidgetStyle {
+            size: UiSize {
+                width: ui_length(self.width() as f32),
+                height: ui_length(PANEL_H as f32),
+            },
+            flex_shrink: 0.0,
+            ..Default::default()
+        }
+    }
+
+    fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
+        paint_button_state(clock_pill(area), canvas, theme, state, self.open);
+        let color = theme.palette.text;
+        let size = STATUS_ICON_SIZE as i32;
+        let x = area.x + PanelTokens::DEFAULT.clock_padding;
+        let y = area.y + (area.height - size) / 2;
+        crate::glass_kit::draw_symbol(canvas, self.symbol, x, y, size, color);
+        let (_, height) = measure_text(&self.value, CLOCK_TIME_SIZE);
+        let baseline = area.y + (area.height + height) / 2;
+        let x = x + size + WEATHER_GAP;
+        paint_text(canvas, &self.value, x, baseline, CLOCK_TIME_SIZE, color);
     }
 }
 

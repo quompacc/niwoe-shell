@@ -73,6 +73,7 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) user_edit: Option<&'a crate::users::Edit>,
     pub(crate) clock_state: &'a crate::clock_settings::ClockState,
     pub(crate) clock_edit: Option<&'a crate::clock_settings::Edit>,
+    pub(crate) weather: &'a niwoe_config::Weather,
     pub(crate) clock_style: niwoe_config::ClockStyle,
     pub(crate) armed_power: Option<(&'a str, f32)>,
     pub(crate) network_state: &'a NetworkState,

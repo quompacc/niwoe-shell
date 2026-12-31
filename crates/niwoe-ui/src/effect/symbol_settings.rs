@@ -108,6 +108,25 @@ pub(super) fn settings_artwork(symbol: Symbol, path: &mut PathBuilder) {
             path.move_to(13., 15.);
             path.line_to(17., 15.);
         }
+        Symbol::Warning => {
+            path.move_to(12., 3.5);
+            path.line_to(21.5, 20.);
+            path.line_to(2.5, 20.);
+            path.close();
+            path.move_to(12., 9.5);
+            path.line_to(12., 13.5);
+            path.move_to(12., 16.5);
+            path.line_to(12., 16.6);
+        }
+        Symbol::Keyboard => {
+            rect(path, 2.5, 6., 21.5, 18.);
+            for x in [6.5, 10., 13.5, 17.] {
+                path.move_to(x, 10.);
+                path.line_to(x + 0.1, 10.);
+            }
+            path.move_to(8., 14.);
+            path.line_to(16., 14.);
+        }
         _ => {}
     }
 }

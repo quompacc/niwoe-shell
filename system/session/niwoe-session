@@ -8,11 +8,9 @@
 #
 # Installed as /usr/bin/niwoe-session. Gives the user NIWOE's templates on
 # the first start: /etc/niwoe/niri/config.kdl becomes
-# ~/.config/niri/config.kdl and /etc/niwoe/kitty/kitty.conf becomes
-# ~/.config/kitty/kitty.conf, each only if no file (or link) is there yet.
-# A copy of niri's that is still exactly one NIWOE once shipped follows the
-# template, so new shortcuts arrive; a file the user changed is never
-# touched.
+# ~/.config/niri/config.kdl if no file (or link) is there yet. A copy that
+# is still exactly one NIWOE once shipped follows the template, so new
+# shortcuts arrive; a file the user changed is never touched.
 # The compositor gets its own session bus (dbus-run-session); its log goes to
 # niri.log or compositor.log in $XDG_STATE_HOME/niwoe (default
 # ~/.local/state/niwoe).
@@ -51,9 +49,6 @@ refresh_copy() {
 install_template /etc/niwoe/niri/config.kdl "$config_home/niri" config.kdl
 refresh_copy /etc/niwoe/niri/config.kdl "$config_home/niri/config.kdl" \
     /usr/share/niwoe/niri-config.sums
-install_template /etc/niwoe/kitty/kitty.conf "$config_home/kitty" kitty.conf
-refresh_copy /etc/niwoe/kitty/kitty.conf "$config_home/kitty/kitty.conf" \
-    /usr/share/niwoe/kitty-conf.sums
 
 # Programs from Flathub (docs/flatpak.md) put their desktop entries and
 # icons here. Named before there are any, so the first one shows at once.

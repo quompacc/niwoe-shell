@@ -14,6 +14,7 @@ pub mod output;
 pub mod panel_preferences;
 pub mod profile;
 pub mod theme;
+mod weather;
 
 pub use config::{
     config_directory, data_directory, BoundPrograms, CursorConfig, GeneralConfig, InputConfig,
@@ -21,6 +22,7 @@ pub use config::{
     DEFAULT_CURSOR_THEME, FALLBACK_CURSOR_THEME, PACKAGED_CURSOR_THEME,
 };
 pub use output::{OutputEntry, OutputModeConfig, OutputPositionConfig};
+pub use weather::{Weather, WeatherPlace};
 /// Upper bound of workspaces the shell tracks per session. niri creates
 /// workspaces dynamically; the shell keeps fixed-size per-workspace tables.
 pub const MAX_WORKSPACES: usize = 64;

@@ -48,7 +48,7 @@ pub(in crate::wayland) fn warm_common(
         icon_cache,
         &[
             "firefox",
-            "kitty",
+            "org.gnome.Ptyxis",
             "org.gnome.Nautilus",
             "org.niwoe.Mail",
             "org.niwoe.Settings",

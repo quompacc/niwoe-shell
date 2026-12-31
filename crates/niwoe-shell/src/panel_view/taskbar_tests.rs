@@ -60,6 +60,8 @@ fn draw_with(
 thread_local! {
     /// The pointer lies on everything.
     static ALL_LIT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// The weather is on.
+    static WEATHER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 fn lit(_path: &[usize]) -> WidgetState {
@@ -89,6 +91,9 @@ fn draw_here(
         .collect();
     let mut counts = [0; niwoe_config::MAX_WORKSPACES];
     counts[0] = 2;
+    let weather = WEATHER
+        .get()
+        .then(|| (niwoe_ui::effect::Symbol::Rain, "6°".to_string()));
     let mut canvas = vec![0; niwoe_ui::scale::canvas_bytes(width, height)];
     let mut clicks = Vec::new();
     let ground = draw_panel_ui(
@@ -105,6 +110,7 @@ fn draw_here(
             workspaces: &workspaces,
             window_counts: &counts,
             clock: "18:33  Mi. 23. Dez.",
+            weather: weather.as_ref(),
             icon_cache: &icons,
             modules: &DEFAULT_MODULES,
             unread: 3,
@@ -171,6 +177,31 @@ fn the_bar_floats_and_its_buttons_reach_to_the_edge() {
             assert!(pair[0].rect.x + pair[0].rect.w <= pair[1].rect.x);
         }
     }
+}
+
+/// The weather takes the left corner, leaves the middle where it is and
+/// goes when the programs need the place.
+#[test]
+fn the_weather_is_at_the_left_end_and_makes_room() {
+    let theme = niwoe_config::ThemeConfig::default();
+    let hub = |clicks: &[ClickZone]| {
+        let mut zones = clicks.iter();
+        let hub = zones.find(|zone| matches!(zone.action, ClickAction::ToggleLauncher));
+        hub.unwrap().rect.x
+    };
+    let (_, without, _) = draw(1280, &programs(), &theme);
+    WEATHER.set(true);
+    let (_, with, _) = draw(1280, &programs(), &theme);
+    let many: Vec<Task> = (0..6).flat_map(|_| programs()).collect();
+    let (_, full, _) = draw(1280, &many, &theme);
+    WEATHER.set(false);
+    assert!(matches!(with[0].action, ClickAction::ToggleWeather));
+    assert_eq!(with[0].rect.x, 0, "the corner itself");
+    assert!(with[0].rect.w < hub(&with));
+    assert!((hub(&with) - hub(&without)).abs() <= 1);
+    assert!(!full
+        .iter()
+        .any(|zone| matches!(zone.action, ClickAction::ToggleWeather)));
 }
 
 /// The Hub has the session, so this bar has no button for it and the
@@ -267,8 +298,10 @@ fn taskbar_previews() {
         manager.set_theme(mode).unwrap();
         let _scale = niwoe_ui::scale::enter(niwoe_ui::scale::Scale::whole(2));
         ALL_LIT.set(mode == "light");
+        WEATHER.set(true);
         let (mut canvas, ..) = draw(1000, &programs(), &manager.current().config);
         ALL_LIT.set(false);
+        WEATHER.set(false);
         for pixel in canvas.as_chunks_mut::<4>().0 {
             pixel.swap(0, 2);
         }

@@ -52,8 +52,9 @@ pub(crate) fn app_command(program: &str, args: &[String], terminal: bool) -> Opt
             warn!("cannot launch {program:?} in a terminal: no terminal emulator found");
             return None;
         };
+        let mark = niwoe_client::launch::terminal_mark(&terminal_program);
         let mut cmd = Command::new(terminal_program);
-        cmd.arg("-e").arg(program);
+        cmd.arg(mark).arg(program);
         cmd
     } else {
         Command::new(program)
@@ -70,8 +71,8 @@ pub(crate) fn app_command(program: &str, args: &[String], terminal: bool) -> Opt
 }
 
 /// The terminal NIWOE starts: `$TERMINAL` when the user chose one, else
-/// kitty, NIWOE's terminal (`system/kitty/`). There is no other fallback:
-/// when kitty is missing the shell says so ([`terminal_missing`]).
+/// Ptyxis, NIWOE's terminal. There is no other fallback: when it is missing
+/// the shell says so ([`terminal_missing`]).
 pub(crate) fn terminal_program() -> Option<String> {
     pick_terminal(
         env::var("TERMINAL").ok(),
@@ -79,14 +80,23 @@ pub(crate) fn terminal_program() -> Option<String> {
     )
 }
 
-/// NIWOE's terminal.
-pub(crate) const TERMINAL: &str = "kitty";
+pub(crate) use niwoe_client::launch::TERMINAL;
+
+/// What a pinned program starts. NIWOE's own pin for the terminal named
+/// kitty until 0.34; one the user set has kitty's icon.
+pub(crate) fn pinned_today(app: &niwoe_config::PinnedAppConfig) -> String {
+    let ours = app.program == "kitty" && app.icon.as_deref() == Some("utilities-terminal");
+    match ours && crate::spawn::is_executable_available(TERMINAL) {
+        true => TERMINAL.into(),
+        false => app.program.clone(),
+    }
+}
 
 /// Title and text of the notice when no terminal can be started.
 pub(crate) fn terminal_missing() -> (&'static str, &'static str) {
     (
         t!("No terminal"),
-        t!("kitty is not installed. Install it with: sudo pacman -S kitty"),
+        t!("Ptyxis is not installed. Install it with: sudo pacman -S ptyxis"),
     )
 }
 
@@ -101,16 +111,16 @@ mod terminal_tests {
     use super::pick_terminal;
 
     #[test]
-    fn terminal_is_the_users_choice_or_kitty_and_nothing_else() {
-        assert_eq!(pick_terminal(None, |_| true).as_deref(), Some("kitty"));
-        assert_eq!(pick_terminal(None, |name| name != "kitty"), None);
+    fn terminal_is_the_users_choice_or_ours_and_nothing_else() {
+        assert_eq!(pick_terminal(None, |_| true).as_deref(), Some("ptyxis"));
+        assert_eq!(pick_terminal(None, |name| name != "ptyxis"), None);
         assert_eq!(
             pick_terminal(Some("alacritty".into()), |_| true).as_deref(),
             Some("alacritty")
         );
         assert_eq!(
             pick_terminal(Some(" ".into()), |_| true).as_deref(),
-            Some("kitty")
+            Some("ptyxis")
         );
         assert_eq!(pick_terminal(None, |_| false), None);
     }

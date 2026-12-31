@@ -1,7 +1,7 @@
 //! The commands that open files with an installed program.
 
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use niwoe_app_catalog::{DesktopEntry, ExecArg};
@@ -58,8 +58,9 @@ pub fn commands(
         let program = argv.next()?;
         let mut command = match entry.is_true("Terminal") {
             true => {
-                let mut command = Command::new(terminal());
-                command.arg(program);
+                let terminal = terminal();
+                let mut command = Command::new(&terminal);
+                command.arg(terminal_mark(&terminal)).arg(program);
                 command
             }
             false => Command::new(program),
@@ -107,16 +108,36 @@ fn filled(args: &[ExecArg], paths: &[PathBuf]) -> Vec<Vec<OsString>> {
     }
 }
 
+/// NIWOE's terminal.
+pub const TERMINAL: &str = "ptyxis";
+
 /// The user's terminal, else NIWOE's.
 pub fn terminal() -> String {
     let own = std::env::var("TERMINAL").ok();
     own.filter(|t| !t.trim().is_empty())
-        .unwrap_or_else(|| "kitty".into())
+        .unwrap_or_else(|| TERMINAL.into())
+}
+
+/// What a terminal wants before the command to run in it.
+pub fn terminal_mark(terminal: &str) -> &'static str {
+    match Path::new(terminal)
+        .file_name()
+        .and_then(|name| name.to_str())
+    {
+        Some(TERMINAL) => "--",
+        _ => "-e",
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_command_reaches_the_terminal_in_its_own_way() {
+        assert_eq!(terminal_mark("/usr/bin/ptyxis"), "--");
+        assert_eq!(terminal_mark("alacritty"), "-e");
+    }
 
     #[test]
     fn files_go_where_the_entry_names_them() {

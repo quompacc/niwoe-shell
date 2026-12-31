@@ -23,7 +23,7 @@ pub struct Toolkit {
     pub qt_shadow: f32,
     /// Selection in a disabled widget: accent towards background.
     pub disabled_highlight: f32,
-    /// Terminal (kitty): the bright ANSI colours, each normal one this far
+    /// Terminal: the bright ANSI colours, each normal one this far
     /// towards `text`.
     pub term_bright: f32,
     /// Terminal cyan and magenta, which the palette lacks: the accent's hue
@@ -33,9 +33,6 @@ pub struct Toolkit {
     /// Terminal "bright black" (comments, hints): `text_dim` this far
     /// towards `background`, kept at 3:1 at least.
     pub term_dim: f32,
-    /// The terminal's font size in points at 100 % text, as in
-    /// `system/kitty/kitty.conf`.
-    pub term_font_size: f32,
     /// The contrast every ANSI text colour keeps on the terminal's
     /// background, and the one of "bright black".
     pub term_text_contrast: f32,
@@ -58,7 +55,6 @@ impl Toolkit {
         term_cyan_hue: -35.0,
         term_magenta_hue: 75.0,
         term_dim: 0.35,
-        term_font_size: 11.0,
         term_text_contrast: 4.5,
         term_dim_contrast: 3.0,
     };

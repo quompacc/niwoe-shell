@@ -93,7 +93,7 @@ impl NiwoeShell {
         } else if s.network.layer.wl_surface() == surface {
             // Each draws only when the shared layer shows it.
             self.draw_network_popup(qh, reason);
-            self.draw_audio_popup(qh, reason);
+            self.draw_weather(reason);
             self.draw_volume_osd(qh, reason);
             self.draw_status_notifier_menu(qh, reason);
         } else if s.notification.layer.wl_surface() == surface {

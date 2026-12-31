@@ -133,6 +133,7 @@ fn layout_panel(
             workspaces: &workspaces,
             window_counts: counts,
             clock: "19:18  Mi. 23. Sep.",
+            weather: None,
             icon_cache: &icons,
             modules,
             unread: 0,
@@ -206,6 +207,7 @@ fn draw_panel_ui_paints_glass_islands_and_fills_clicks() {
             workspaces: &workspaces,
             window_counts: &counts,
             clock: "18:33  Fr. 18. Dez.",
+            weather: None,
             icon_cache: &icon_cache,
             modules: &DEFAULT_MODULES,
             unread: 3,
@@ -464,6 +466,7 @@ fn render_marks(
             workspaces: &workspaces,
             window_counts: &NO_WINDOWS,
             clock: "18:33  Fr. 18. Dez.",
+            weather: Some(&(niwoe_ui::effect::Symbol::Rain, "6°".into())),
             icon_cache: &icon_cache,
             modules: &DEFAULT_MODULES,
             unread: 0,
@@ -503,6 +506,7 @@ fn every_bar_button_shows_hover_press_and_open_alike() {
     let (hover, ..) = render_buttons(OpenButtons::default(), WidgetState::Hovered);
     let (press, ..) = render_buttons(OpenButtons::default(), WidgetState::Pressed);
     let all_open = OpenButtons {
+        weather: true,
         hub: true,
         clock: true,
         status: true,
@@ -520,6 +524,7 @@ fn every_bar_button_shows_hover_press_and_open_alike() {
     };
     for id in [
         "panel-launcher",
+        "panel-weather",
         "panel-clock",
         "panel-status",
         "panel-session",

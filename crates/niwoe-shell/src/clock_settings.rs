@@ -1,5 +1,5 @@
-//! The page "Date and time": the system's zone and time, whether the
-//! network sets it, and how the panel shows it.
+//! The page "Time and weather": the system's zone and time, whether the
+//! network sets it, and how the panel shows it; and the weather there.
 //!
 //! Reading needs no rights. Changes to the system go through a small helper
 //! (`crates/niwoe-clock`) that asks for an administrator's password.
@@ -100,15 +100,15 @@ fn sets_zone(rc: &str) -> bool {
     })
 }
 
-pub(crate) const ZONE_IDS: [&str; 8] = [
-    "clock-zone-0",
-    "clock-zone-1",
-    "clock-zone-2",
-    "clock-zone-3",
-    "clock-zone-4",
-    "clock-zone-5",
-    "clock-zone-6",
-    "clock-zone-7",
+pub(crate) const FOUND_IDS: [&str; 8] = [
+    "clock-found-0",
+    "clock-found-1",
+    "clock-found-2",
+    "clock-found-3",
+    "clock-found-4",
+    "clock-found-5",
+    "clock-found-6",
+    "clock-found-7",
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -117,9 +117,11 @@ pub(crate) enum Action {
     PanelDate(PanelDate),
     Network(bool),
     EditZone,
-    /// One of the zones found.
-    Zone(usize),
+    /// One of the zones or places found.
+    Found(usize),
     EditTime,
+    Weather(bool),
+    EditPlace,
     Save,
     Cancel,
 }
@@ -159,7 +161,12 @@ pub(crate) const NETWORK: [Control; 2] = [
     ("clock-network-on", Action::Network(true), mark!("On")),
     ("clock-network-off", Action::Network(false), mark!("Off")),
 ];
-const LINES: [(&str, Action); 4] = [
+pub(crate) const WEATHER: [Control; 2] = [
+    ("clock-weather-on", Action::Weather(true), mark!("On")),
+    ("clock-weather-off", Action::Weather(false), mark!("Off")),
+];
+const LINES: [(&str, Action); 5] = [
+    ("clock-edit-place", Action::EditPlace),
     ("clock-edit-zone", Action::EditZone),
     ("clock-edit-time", Action::EditTime),
     ("clock-save", Action::Save),
@@ -168,17 +175,21 @@ const LINES: [(&str, Action); 4] = [
 
 impl Action {
     pub(crate) fn parse(id: &str) -> Option<Action> {
-        let control = HOURS.iter().chain(&PANEL_DATE).chain(&NETWORK);
+        let control = HOURS
+            .iter()
+            .chain(&PANEL_DATE)
+            .chain(&NETWORK)
+            .chain(&WEATHER);
         control
             .map(|(known, action, _)| (*known, *action))
             .chain(LINES)
             .find(|(known, _)| *known == id)
             .map(|(_, action)| action)
             .or_else(|| {
-                ZONE_IDS
+                FOUND_IDS
                     .iter()
                     .position(|known| *known == id)
-                    .map(Action::Zone)
+                    .map(Action::Found)
             })
     }
 }
@@ -195,9 +206,30 @@ pub(crate) enum Edit {
         typed: String,
         refused: bool,
     },
+    /// The place of the weather. The service is asked at the button, not
+    /// with every letter.
+    Place {
+        typed: String,
+        search: Search,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Search {
+    Typing,
+    Asking,
+    Found(Vec<crate::weather::Found>),
+    Failed,
 }
 
 impl Edit {
+    pub(crate) fn place() -> Edit {
+        Edit::Place {
+            typed: String::new(),
+            search: Search::Typing,
+        }
+    }
+
     pub(crate) fn zone() -> Edit {
         Edit::Zone {
             typed: String::new(),
@@ -220,11 +252,15 @@ impl Edit {
         match self {
             Edit::Zone { typed, found } => {
                 change(typed);
-                *found = zones::find(zones, typed, ZONE_IDS.len());
+                *found = zones::find(zones, typed, FOUND_IDS.len());
             }
             Edit::Time { typed, refused } => {
                 change(typed);
                 *refused = false;
+            }
+            Edit::Place { typed, search } => {
+                change(typed);
+                *search = Search::Typing;
             }
         }
     }
@@ -249,6 +285,8 @@ impl Edit {
                 *refused = secs.is_none();
                 secs.map(Change::Time)
             }
+            // Not the system's: see `wayland/state/weather.rs`.
+            Edit::Place { .. } => None,
         }
     }
 }
@@ -410,14 +448,19 @@ pub(crate) mod tests {
 
     #[test]
     fn every_control_has_its_action() {
-        for (id, action, _) in HOURS.iter().chain(&PANEL_DATE).chain(&NETWORK) {
+        for (id, action, _) in HOURS
+            .iter()
+            .chain(&PANEL_DATE)
+            .chain(&NETWORK)
+            .chain(&WEATHER)
+        {
             assert_eq!(Action::parse(id), Some(*action));
         }
         for (id, action) in LINES {
             assert_eq!(Action::parse(id), Some(action));
         }
-        assert_eq!(Action::parse("clock-zone-7"), Some(Action::Zone(7)));
-        assert_eq!(Action::parse("clock-zone-8"), None);
+        assert_eq!(Action::parse("clock-found-7"), Some(Action::Found(7)));
+        assert_eq!(Action::parse("clock-found-8"), None);
         let zone = Change::Zone("Asia/Tokyo".into());
         assert_eq!(zone.arguments(), ["zone", "Asia/Tokyo"]);
         assert_eq!(Change::Network(false).arguments(), ["network", "off"]);

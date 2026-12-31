@@ -168,6 +168,7 @@ impl NiwoeShell {
             clock_state: &self.settings.clock_state,
             clock_edit: self.settings.clock_edit.as_ref(),
             clock_style: self.appearance.clock,
+            weather: &self.weather.choice,
             network_state: self.network.controller.state(),
             network_profiles: &self.network.profiles,
             network_list_status: self.network.list_status,

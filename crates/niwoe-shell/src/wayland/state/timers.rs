@@ -27,6 +27,7 @@ impl NiwoeShell {
         if clock != self.bar.last_clock {
             self.bar.last_clock = clock;
             self.tick_backup(qh);
+            self.ask_weather();
             if crate::updates::packages_changed() {
                 self.deck_mutation.read_session();
             }

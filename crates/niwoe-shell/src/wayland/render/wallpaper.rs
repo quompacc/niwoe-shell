@@ -80,11 +80,6 @@ impl NiwoeShell {
         }
     }
 
-    /// Give the terminal (kitty) the theme's colours.
-    pub(crate) fn export_terminal(&self) {
-        crate::theme_export::export_terminal(&self.theme);
-    }
-
     /// What lies behind the cards and behind the bars. The covers are the
     /// same on every screen, so the backdrop that needs the most counts.
     fn backdrops(&self) -> (niwoe_tokens::Backdrop, niwoe_tokens::Backdrop) {
@@ -133,7 +128,6 @@ impl NiwoeShell {
         if !self.set_glass_covers() {
             return;
         }
-        self.export_terminal();
         let (behind_cards, behind_bar) = self.backdrops();
         info!(
             "glass cover: cards {:.0} % ({:?}), bar {:.0} % ({:?})",
@@ -146,7 +140,6 @@ impl NiwoeShell {
         self.calendar.dirty = true;
         self.workspace_popup.dirty = true;
         self.network.dirty = true;
-        self.audio.dirty = true;
         self.draw_panel(qh, crate::wayland::RepaintReason::Ipc);
         if self.launcher.state.open {
             self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);

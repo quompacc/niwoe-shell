@@ -60,6 +60,7 @@ impl crate::wayland::NiwoeShell {
         self.poll_settings_refresh(qh);
         self.poll_deck_mutations(qh);
         self.poll_network_read(qh);
+        self.poll_weather(qh);
         self.show_wallpaper(qh);
         if crate::network::take_action_done() {
             self.refresh_settings_page_if_open(crate::settings_view::SettingsCategory::Network);
@@ -90,7 +91,6 @@ impl crate::wayland::NiwoeShell {
             } else if switched {
                 self.microphone_switched(qh);
             }
-            self.audio.dirty = self.shared_popup.is_audio();
             self.draw_panel(qh, reason);
             if self.shared_popup.is_network() {
                 self.draw_network_popup(qh, reason);

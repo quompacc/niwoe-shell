@@ -9,7 +9,7 @@ use serde::Deserialize;
 use crate::{
     output::{OutputEntry, OutputToml},
     theme::{Wallpaper, WallpaperMode},
-    Access, ClockStyle, DesktopLayout, DisplayUse, PanelDate,
+    Access, ClockStyle, DesktopLayout, DisplayUse, PanelDate, Weather, WeatherPlace,
 };
 use tracing::{info, warn};
 
@@ -37,6 +37,7 @@ pub struct GeneralConfig {
     pub side_by_side: bool,
     pub displays: DisplayUse,
     pub clock: ClockStyle,
+    pub weather: Weather,
 }
 
 impl Default for GeneralConfig {
@@ -54,6 +55,7 @@ impl Default for GeneralConfig {
             side_by_side: false,
             displays: DisplayUse::default(),
             clock: ClockStyle::default(),
+            weather: Weather::default(),
         }
     }
 }
@@ -192,6 +194,14 @@ impl NiwoeConfig {
                 clock: ClockStyle {
                     twelve_hours: toml.general.twelve_hours,
                     panel_date: PanelDate::from_key(&toml.general.panel_date),
+                },
+                weather: Weather {
+                    on: toml.general.weather,
+                    place: WeatherPlace::new(
+                        &toml.general.weather_place,
+                        toml.general.weather_north,
+                        toml.general.weather_east,
+                    ),
                 },
             },
             cursor: toml.cursor.map(|cursor| CursorConfig {
@@ -338,6 +348,10 @@ struct GeneralToml {
     displays: String,
     twelve_hours: bool,
     panel_date: String,
+    weather: bool,
+    weather_place: String,
+    weather_north: i32,
+    weather_east: i32,
 }
 
 impl Default for GeneralToml {
@@ -357,6 +371,10 @@ impl Default for GeneralToml {
             displays: DisplayUse::default().key().to_string(),
             twelve_hours: false,
             panel_date: PanelDate::default().key().to_string(),
+            weather: false,
+            weather_place: String::new(),
+            weather_north: 0,
+            weather_east: 0,
         }
     }
 }

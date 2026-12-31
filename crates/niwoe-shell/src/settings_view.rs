@@ -117,7 +117,7 @@ impl SettingsCategory {
             SettingsCategory::Backup => t!("Backup"),
             SettingsCategory::Restore => t!("Snapshots"),
             SettingsCategory::Language => t!("Language"),
-            SettingsCategory::Clock => t!("Date and time"),
+            SettingsCategory::Clock => t!("Time and weather"),
             SettingsCategory::Overview(group) => crate::control_center::group_name(*group),
         }
     }

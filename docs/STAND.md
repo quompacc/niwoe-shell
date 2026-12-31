@@ -8,7 +8,14 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
-## Für 0.34.1 (31.12.2026, noch nicht veröffentlicht)
+## Für 0.35.0 (31.12.2026, noch nicht veröffentlicht)
+
+- **Wetter in der Leiste** (Wunsch des Nutzers): unten links, mit Karte für fünf Tage. Open-Meteo, von Haus aus aus, Ort
+  von Hand unter „Zeit und Wetter“. Die Ton-Karte, die kein Knopf mehr öffnete, ist dafür weg.
+- **Terminal:** Ptyxis statt kitty, mit einer Palette aus unseren Farbwelten. Der alte Pin „Terminal“ öffnet es.
+- **Von GNOME dazu:** Texteditor (statt FeatherPad), Taschenrechner, Ressourcen; alle über `niwoe-desktop`.
+
+## 0.34.1 (veröffentlicht am 31.12.2026)
 
 - **Farbwelt in laufenden Programmen:** Firefox und andere GTK3-Programme blieben bei den alten Farben, wenn nur die
   Farbwelt wechselte (Nutzer). In der VM nachgestellt und behoben. Offene libadwaita-Programme erst nach dem nächsten Start.

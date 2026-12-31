@@ -80,18 +80,11 @@ Gegenüber der Konfiguration, die in der VM gewachsen war (niri-Vorlage):
   (beide im Metapaket `niwoe-desktop`). Ohne die Pakete tun die Tasten
   nichts. Die Wirkung zeigt erst echte Hardware, auch ob `brightnessctl` als
   Benutzer schreiben darf (über logind oder die Gruppe `video`).
-- Super+Enter startet das Terminal: `$TERMINAL`, sonst `kitty`. kitty ist
-  das Standard-Terminal (Nutzer, 20.12.2026); foot gehört nicht mehr dazu.
-  Fehlt kitty (und ist `$TERMINAL` nicht gesetzt), zeigt die Shell eine
-  Meldung „Kein Terminal“ statt still nichts zu tun. kitty und `ttf-nerd-fonts-symbols` (Symbole im Prompt)
-  sind Laufzeitabhängigkeiten der Sitzung; die Schrift ist DejaVu Sans
-  Mono (`ttf-dejavu`). Die Vorlage `system/kitty/kitty.conf` gehört nach
-  `/etc/niwoe/kitty/kitty.conf`; `niwoe-session` kopiert sie nur, wenn der
-  Benutzer keine `~/.config/kitty/kitty.conf` hat. Die Farben schreibt die
-  Shell nach `~/.config/kitty/niwoe-theme.conf` (nur wenn die Datei fehlt
-  oder von NIWOE ist), dazu Tönung und Deckung der Karten als Hintergrund
-  (neu bei jedem Wechsel von Bild oder Modus), und schickt
-  laufenden kitty-Fenstern `SIGUSR1`.
+- Super+Enter startet das Terminal: `$TERMINAL`, sonst Ptyxis, das
+  Terminal von GNOME (Nutzer, 31.12.2026; vorher kitty). Fehlt es, zeigt die
+  Shell eine Meldung „Kein Terminal“ statt still nichts zu tun. Die Schrift
+  ist DejaVu Sans Mono (`ttf-dejavu`), dazu `ttf-nerd-fonts-symbols` für
+  Symbole im Prompt. Farben: `docs/DESIGN.md`, „Terminal“.
 
 ## Portale: `system/xdg-desktop-portal/niri-portals.conf`
 

@@ -383,6 +383,4 @@ fn programs_get_larger_text_and_high_contrast() {
     assert!(has(&theme, "text-scaling-factor", "1.25"));
     assert_eq!(css(&theme).matches("--dim-opacity: 90%;").count(), 2);
     assert!(qt::qt5_font(&theme).contains(",12.5,"));
-    let terminal = kitty::theme_conf(&theme);
-    assert!(terminal.contains("13.75"));
 }

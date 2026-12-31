@@ -208,7 +208,11 @@ impl NiwoeShell {
                 self.surfaces.network.configured = true;
                 self.draw_preview(RepaintReason::LayerConfigure);
             }
-            SharedPopup::Audio => self.configure_audio_popup(qh, size),
+            SharedPopup::Weather(along) => {
+                self.place_weather(*along);
+                self.surfaces.network.configured = true;
+                self.draw_weather(RepaintReason::LayerConfigure);
+            }
             SharedPopup::Network | SharedPopup::None => self.configure_network_popup(qh, size),
         }
     }
@@ -254,29 +258,6 @@ impl NiwoeShell {
     }
 
     /// The audio popup of the status button.
-    fn configure_audio_popup(&mut self, qh: &QueueHandle<Self>, size: (u32, u32)) {
-        tracing::debug!(
-            "audio popup configure: requested={}x{} desired={}x{}",
-            size.0,
-            size.1,
-            AUDIO_POPUP_WIDTH,
-            AUDIO_POPUP_HEIGHT
-        );
-        crate::bar_place::popup(
-            &self.surfaces.network.layer,
-            crate::bar_place::Along::Right(AUDIO_POPUP_RIGHT_MARGIN),
-        );
-        self.surfaces.network.layer.set_exclusive_zone(0);
-        self.surfaces.network.layer.set_size(
-            crate::popup_surface_w(AUDIO_POPUP_WIDTH),
-            crate::popup_surface_h(AUDIO_POPUP_HEIGHT),
-        );
-        self.surfaces.network.configured = true;
-        self.audio.popup_width = crate::popup_surface_w(AUDIO_POPUP_WIDTH);
-        self.audio.popup_height = crate::popup_surface_h(AUDIO_POPUP_HEIGHT);
-        self.draw_audio_popup(qh, RepaintReason::LayerConfigure);
-    }
-
     /// The side panel, the session menu; also the layer's shape when nothing is shown.
     fn configure_network_popup(&mut self, qh: &QueueHandle<Self>, size: (u32, u32)) {
         tracing::debug!(

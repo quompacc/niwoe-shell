@@ -7,9 +7,9 @@ use wayland_client::{Connection, QueueHandle};
 use crate::wayland::shared_popup::SharedPopup;
 use crate::wayland::{NiwoeShell, RepaintReason};
 use crate::{
-    AUDIO_POPUP_HEIGHT, AUDIO_POPUP_RIGHT_MARGIN, AUDIO_POPUP_WIDTH, CALENDAR_POPUP_HEIGHT,
-    CALENDAR_POPUP_WIDTH, LAUNCHER_HEIGHT, LAUNCHER_WIDTH, NETWORK_POPUP_HEIGHT,
-    NETWORK_POPUP_RIGHT_MARGIN, NETWORK_POPUP_WIDTH, WORKSPACE_POPUP_HEIGHT, WORKSPACE_POPUP_WIDTH,
+    CALENDAR_POPUP_HEIGHT, CALENDAR_POPUP_WIDTH, LAUNCHER_HEIGHT, LAUNCHER_WIDTH,
+    NETWORK_POPUP_HEIGHT, NETWORK_POPUP_RIGHT_MARGIN, NETWORK_POPUP_WIDTH, WORKSPACE_POPUP_HEIGHT,
+    WORKSPACE_POPUP_WIDTH,
 };
 
 mod configure;
@@ -76,7 +76,6 @@ impl LayerShellHandler for NiwoeShell {
             self.audio.volume_dragging = false;
             self.surfaces.network.closed();
             self.network.dirty = false;
-            self.audio.dirty = false;
             self.draw_panel(qh, RepaintReason::LayerConfigure);
             return;
         }

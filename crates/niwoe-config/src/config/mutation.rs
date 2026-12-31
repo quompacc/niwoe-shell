@@ -220,6 +220,27 @@ impl NiwoeConfig {
         });
     }
 
+    /// Write (or update) the keys of the weather in the [general] section.
+    pub fn save_weather(weather: &crate::Weather) {
+        Self::rewrite_config("weather", |raw| Self::with_weather(raw, weather));
+    }
+
+    pub(crate) fn with_weather(raw: &str, weather: &crate::Weather) -> String {
+        let on = if weather.on { "true" } else { "false" };
+        let mut out = set_general_key_in_toml(raw, "weather", on);
+        if let Some(place) = &weather.place {
+            let name = toml::Value::String(place.name.clone()).to_string();
+            for (key, value) in [
+                ("weather_place", name),
+                ("weather_north", place.north.to_string()),
+                ("weather_east", place.east.to_string()),
+            ] {
+                out = set_general_key_in_toml(&out, key, &value);
+            }
+        }
+        out
+    }
+
     /// Write (or update) the `language` key in the [general] section; `""`
     /// follows the system's locale.
     pub fn save_language(code: Option<&'static str>) {

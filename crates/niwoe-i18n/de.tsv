@@ -48,7 +48,6 @@ Accessories	Zubehör
 Account	Konto
 Account list unavailable	Kontoliste nicht verfügbar
 Account type	Kontotyp
-Active	Aktiv
 Add	Hinzufügen
 Add a folder …	Ordner hinzufügen …
 Add account	Konto hinzufügen
@@ -712,7 +711,6 @@ None	Keine
 None chosen	Keiner gewählt
 None found	Keins gefunden
 None##file	Keine
-None##microphone	Kein
 Normal	Normal
 Normal · 24 px	Normal · 24 px
 Not accepted. Is it an app password?	Nicht angenommen. Ist es ein App-Passwort?
@@ -1111,7 +1109,6 @@ Sound	Ton
 Sound and microphone	Ton und Mikrofon
 Sound off or on	Ton aus oder an
 Sound only. Type a name, then Enter	Nur der Ton. Namen eingeben, dann Enter
-Sound settings	Soundeinstellungen
 Sound##heading	Ton
 Sound##recording	Ton
 Source: Arch repositories, signed	Quelle: Arch-Paketquellen, signiert
@@ -1558,7 +1555,7 @@ file manager##search	Dateimanager
 image viewer##search	Bildbetrachter
 installed	installiert
 its base, once	einmalig die Grundlage
-kitty is not installed. Install it with: sudo pacman -S kitty	kitty ist nicht installiert. Nachinstallieren mit: sudo pacman -S kitty
+Ptyxis is not installed. Install it with: sudo pacman -S ptyxis	Ptyxis ist nicht installiert. Nachinstallieren mit: sudo pacman -S ptyxis
 mouse wheel	Mausrad
 music##search	Musik
 need what is in it, or use another YubiKey.	du nicht mehr brauchst, oder einen anderen YubiKey.
@@ -1640,3 +1637,27 @@ wf-recorder is not installed	wf-recorder ist nicht installiert
 “{place}” cannot be reached. It goes on by itself once it is there again.	„{place}“ ist nicht erreichbar. Sobald es da ist, geht es von selbst weiter.
 “{place}” cannot be written to.	Auf „{place}“ kann nicht geschrieben werden.
 ‹ Previous	‹ Zurück
+Clear##sky	Klar
+Mostly clear	Heiter
+Partly cloudy	Wolkig
+Overcast	Bedeckt
+Fog	Nebel
+Drizzle	Nieselregen
+Freezing rain	Gefrierender Regen
+Rain	Regen
+Snow	Schnee
+Showers	Schauer
+Snow showers	Schneeschauer
+Thunderstorm	Gewitter
+As of {time}	Stand {time}
+No report yet	Noch keine Werte
+The service was not reached.	Der Dienst war nicht erreichbar.
+Weather data by Open-Meteo.com (CC BY 4.0)	Wetterdaten von Open-Meteo.com (CC BY 4.0)
+{low} to {high}, rain {wet} %	{low} bis {high}, Regen {wet} %
+{low} to {high}	{low} bis {high}
+Time and weather	Zeit und Wetter
+Weather	Wetter
+Weather in the panel	Wetter in der Leiste
+Asks Open-Meteo.com, which sees the place and your internet address.	Fragt Open-Meteo.com. Der Dienst sieht den Ort und deine Internetadresse.
+City or village	Stadt oder Dorf
+Place: {typed}|	Ort: {typed}|

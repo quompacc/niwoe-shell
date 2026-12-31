@@ -15,7 +15,7 @@ Arch und sind dort nicht wiederholt.
 
 `greetd`, `greetd-tuigreet`, `plymouth`, `grub`, `dracut`, `inter-font`, alle
 aus core und extra. Für die Helligkeits- und Medientasten der niri-Vorlage
-zusätzlich `brightnessctl` und `playerctl`, als Terminal `kitty` mit
+zusätzlich `brightnessctl` und `playerctl`, als Terminal `ptyxis` mit
 `ttf-nerd-fonts-symbols` (siehe `system/niri/README.md`).
 
 ## Was in `system/` liegt und wohin es gehört
@@ -80,7 +80,7 @@ kommt immer der Login: niri würde ohne Sperre starten. Tests: `packaging/test-s
 `niwoe-session` kopiert `/etc/niwoe/niri/config.kdl` nach
 `~/.config/niri/config.kdl`, wenn dort weder Datei noch Link liegt. Eine
 Kopie, die der Benutzer nicht geändert hat, folgt einer neuen Vorlage
-(`config.sums`); eine geänderte bleibt. Dasselbe gilt für kitty. Neben den
+(`config.sums`); eine geänderte bleibt. Neben den
 Protokollen oben liegen in `~/.local/state/niwoe/` auch `shell.log` und
 `polkit.log`.
 

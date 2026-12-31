@@ -1,6 +1,6 @@
-// ─── Page "Date and time" ───────────────────────────────────────────────────
+// ─── Page "Time and weather" ──────────────────────────────────────────────────
 
-use crate::clock_settings::{self as clock, ClockState, Edit as ClockEdit, SystemClock};
+use crate::clock_settings::{self as clock, ClockState, Edit as ClockEdit, Search, SystemClock};
 
 fn build_clock_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     let mut cards = Vec::new();
@@ -38,6 +38,7 @@ fn build_clock_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             segment_row(t!("Date in the panel"), "", dates),
         ],
     ));
+    cards.push(form_card(ctx, t!("Weather"), weather_rows(ctx)));
     build_form_page(ctx, cards)
 }
 
@@ -113,12 +114,55 @@ fn zone_rows(system: &SystemClock, typed: &str, found: &[usize]) -> Vec<FormRow>
     };
     let title = t!("Time zone: {typed}|", typed = typed);
     let mut rows = vec![FormRow::new(title, note, clock_button("clock-cancel", t!("Cancel")))];
-    let zones = clock::ZONE_IDS.iter().zip(found);
+    let zones = clock::FOUND_IDS.iter().zip(found);
     rows.extend(zones.filter_map(|(id, at)| {
         let zone = system.zones.get(*at)?;
         let use_it = (t!("Use it"), t!("In use"));
         let id = (system.zone.as_ref() != Some(&zone.id)).then_some(*id);
         Some(choice_row(&zone.label(), zone.id.clone(), id, use_it))
     }));
+    rows
+}
+
+fn weather_rows(ctx: &SettingsContentContext<'_>) -> Vec<FormRow> {
+    let on = ctx.weather.on;
+    let switch = clock::WEATHER.map(|(id, action, label)| (id, action == clock::Action::Weather(true), label));
+    let note = t!("Asks Open-Meteo.com, which sees the place and your internet address.");
+    let mut rows = vec![switch_row(t!("Weather in the panel"), note, &switch, on)];
+    if let Some(ClockEdit::Place { typed, search }) = ctx.clock_edit {
+        rows.extend(place_rows(ctx, typed, search));
+    } else if on {
+        let name: &str = match &ctx.weather.place {
+            Some(place) => &place.name,
+            None => t!("None chosen"),
+        };
+        let button = clock_button("clock-edit-place", t!("Change"));
+        rows.push(FormRow::new(t!("Place"), name.to_owned(), button));
+    }
+    rows
+}
+
+/// The search for a place and what it found.
+fn place_rows(ctx: &SettingsContentContext<'_>, typed: &str, search: &Search) -> Vec<FormRow> {
+    let note = match search {
+        Search::Typing => t!("City or village"),
+        Search::Asking => t!("Searching"),
+        Search::Failed => t!("The service was not reached."),
+        Search::Found(found) if found.is_empty() => t!("Nothing found"),
+        Search::Found(_) => "",
+    };
+    let buttons = two_buttons([
+        ("clock-cancel", t!("Cancel"), false),
+        ("clock-save", t!("Search"), true),
+    ]);
+    let title = t!("Place: {typed}|", typed = typed);
+    let mut rows = vec![FormRow::new(title, note, Some(buttons))];
+    if let Search::Found(found) = search {
+        rows.extend(clock::FOUND_IDS.iter().zip(found).map(|(id, found)| {
+            let used = ctx.weather.place.as_ref() == Some(&found.place);
+            let use_it = (t!("Use it"), t!("In use"));
+            choice_row(&found.place.name, found.region.clone(), (!used).then_some(*id), use_it)
+        }));
+    }
     rows
 }

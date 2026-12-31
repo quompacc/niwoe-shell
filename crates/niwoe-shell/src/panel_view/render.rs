@@ -150,10 +150,16 @@ pub(crate) fn draw_panel_ui(
 }
 
 /// The buttons of the bar at the bottom reach to the edges of the screen:
-/// the pointer pushed there hits them, the last one in the corner.
+/// the pointer pushed there hits them, weather and clock in the corners.
 fn reach_the_edges(zones: &mut [ClickZone], width: i32, height: i32) {
     for zone in zones.iter_mut() {
         zone.rect.h = height - zone.rect.y;
+    }
+    if let Some(first) = zones.first_mut() {
+        if matches!(first.action, ClickAction::ToggleWeather) {
+            first.rect.w += first.rect.x;
+            first.rect.x = 0;
+        }
     }
     if let Some(last) = zones.last_mut() {
         last.rect.w = width - last.rect.x;

@@ -215,6 +215,11 @@ impl SettingsCategory {
                 "timezone",
                 "ntp",
                 "chrony",
+                "wetter",
+                "weather",
+                "ort",
+                "stadt",
+                "temperatur",
             ],
             SettingsCategory::Users => &[
                 "benutzer",

@@ -21,14 +21,14 @@ fn a_bar_click_keeps_only_the_popup_it_toggles() {
         BarPopup::Calendar,
         BarPopup::Workspaces,
         BarPopup::StatusMenu,
-        BarPopup::Audio,
+        BarPopup::Weather,
     ];
     for (action, kept) in [
         (ClickAction::Clock, Some(BarPopup::Calendar)),
         (ClickAction::ToggleWorkspacePopup, Some(BarPopup::Workspaces)),
         (ClickAction::ToggleNetworkPopup, Some(BarPopup::StatusMenu)),
         (ClickAction::ToggleSessionMenu, Some(BarPopup::StatusMenu)),
-        (ClickAction::ToggleAudioPopup, Some(BarPopup::Audio)),
+        (ClickAction::ToggleWeather, Some(BarPopup::Weather)),
         (ClickAction::TakeScreenshot, None),
         (ClickAction::SwitchWorkspace(2), None),
     ] {

@@ -91,6 +91,7 @@ mod wake;
 mod wallpaper_render;
 mod way;
 mod wayland;
+mod weather;
 mod welcome_view;
 mod widget_action;
 mod widget_traversal;
@@ -124,11 +125,8 @@ pub const WORKSPACE_POPUP_WIDTH: u32 = niwoe_tokens::WorkspaceSwitcher::DEFAULT.
 pub const WORKSPACE_POPUP_HEIGHT: u32 = niwoe_tokens::WorkspaceSwitcher::DEFAULT.height as u32;
 pub const NETWORK_POPUP_WIDTH: u32 = niwoe_tokens::QuickSettings::DEFAULT.width as u32;
 pub const NETWORK_POPUP_HEIGHT: u32 = niwoe_tokens::QuickSettings::DEFAULT.height as u32;
-pub const AUDIO_POPUP_WIDTH: u32 = niwoe_tokens::Popup::DEFAULT.audio_width as u32;
 /// Text size of the bar and the small popups.
 pub const SHELL_FONT_PX: u32 = niwoe_tokens::Typography::DEFAULT.body_size as u32;
-pub const AUDIO_POPUP_HEIGHT: u32 = niwoe_tokens::Popup::DEFAULT.audio_height as u32;
-pub const AUDIO_POPUP_RIGHT_MARGIN: i32 = niwoe_tokens::Popup::DEFAULT.audio_right;
 /// The display of the volume or a power profile, over the lower edge.
 pub const VOLUME_OSD_WIDTH: u32 = niwoe_tokens::Osd::DEFAULT.width as u32;
 pub const VOLUME_OSD_HEIGHT: u32 = niwoe_tokens::Osd::DEFAULT.height as u32;
@@ -179,7 +177,7 @@ pub const POWER_ARM_TIMEOUT_MS: u128 = 4000;
 /// The Hub's tiles when the user pinned nothing: the terminal, then the
 /// default browser and file manager (`default_apps`, as Super+B and Super+E).
 const DEFAULT_PINNED: [(&str, Option<DefaultAppCategory>, &str); 3] = [
-    // The terminal NIWOE starts (`launcher::terminal_program`): `$TERMINAL` or kitty.
+    // The terminal NIWOE starts (`launcher::terminal_program`): `$TERMINAL` or Ptyxis.
     (mark!("Terminal"), None, "utilities-terminal"),
     (
         mark!("Browser"),
@@ -304,7 +302,6 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
     shell.capture.install(event_loop.handle(), qh.clone());
     shell.power.follow_idle();
     theme_export::export_theme(&shell.theme, shell.look(), shell.cursor());
-    shell.export_terminal();
     if niwoe_guard::restarted() {
         tracing::warn!("shell restarted after a crash; autostart is not run again");
     } else {
@@ -390,9 +387,7 @@ pub(crate) fn redraw_after_ipc(
     if shell.shared_popup.is_network() {
         shell.draw_network_popup(qh, RepaintReason::Ipc);
     }
-    if shell.shared_popup.is_audio() {
-        shell.draw_audio_popup(qh, RepaintReason::Ipc);
-    }
+    shell.draw_weather(RepaintReason::Ipc);
     if shell.desktop_menu.open {
         shell.draw_desktop_menu(qh, RepaintReason::Ipc);
     }
