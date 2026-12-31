@@ -10,7 +10,8 @@ unsound = "all"
 # Verwundbare und unsolide Crates schlagen fehl. Die folgenden Eintraege sind
 # "unmaintained" ohne verfuegbaren Fix; sie werden von Eltern-Crates erzwungen.
 ignore = [
-    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained, no fix; required by keepass, which only reads and compares times with it (checked 2026-12-29)" },
+    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained, no fix; required by keepass, which only reads and compares times with it, and by calcard for the calendar in niwoe-mail (checked 2026-12-31)" },
+    { id = "RUSTSEC-2026-0555", reason = "chrono-tz unmaintained, no fix; required by calcard (calendar in niwoe-mail). Its table of time zones is from 2025: later changes of a country's rules are missing (checked 2026-12-31)" },
     { id = "RUSTSEC-2026-0441", reason = "pin-utils unmaintained, no fix; two small macros used by async-imap (checked 2026-12-30)" },
     { id = "RUSTSEC-2024-0436", reason = "paste unmaintained, no fix; build-time macro pulled in by lofty (checked 2026-12-24)" },
     { id = "RUSTSEC-2026-0186", reason = "memmap2 0.8.0 unsound (offset/len); held back by xkbcommon 0.7 via smithay-client-toolkit 0.19, only maps keymap fds (checked 2026-12-19)" },
