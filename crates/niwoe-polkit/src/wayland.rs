@@ -35,8 +35,10 @@ use wayland_protocols_wlr::layer_shell::v1::client::{zwlr_layer_shell_v1, zwlr_l
 use xkbcommon::xkb;
 use zeroize::Zeroizing;
 
+use crate::ask::{typed, Answer, Kind, Question, Typed};
 use crate::dbus::{AuthRequest, Identity, Outcome};
 use crate::ui;
+use niwoe_i18n::t;
 use niwoe_sys::{
     hidpi::{ScaleHandler, ScaleManager, SurfaceScale},
     password,
@@ -54,6 +56,37 @@ pub enum Said {
     /// It was not: the password is asked for.
     Password,
     Done(bool),
+}
+
+/// Another program's question: the answer goes to it, not to PAM.
+pub struct Asked {
+    kind: Kind,
+    /// A new password, typed once so far.
+    first: Option<Zeroizing<String>>,
+    /// Dropped unanswered it means no.
+    reply: tokio::sync::oneshot::Sender<Answer>,
+}
+
+/// What waits behind the open dialog.
+enum Waiting {
+    Auth(AuthRequest),
+    Ask(Question),
+}
+
+impl Waiting {
+    fn id(&self) -> &str {
+        match self {
+            Waiting::Auth(req) => &req.cookie,
+            Waiting::Ask(question) => &question.id,
+        }
+    }
+
+    fn given_up(&self) -> bool {
+        match self {
+            Waiting::Auth(req) => req.reply.is_closed(),
+            Waiting::Ask(question) => question.reply.is_closed(),
+        }
+    }
 }
 
 pub struct ActiveAuth {
@@ -78,6 +111,10 @@ pub struct ActiveAuth {
     /// [`KEY_GRACE`] are dropped.
     pub shown_at: Option<Instant>,
     pub reply: Option<tokio::sync::oneshot::Sender<Outcome>>,
+    /// Set when it is not polkit who asks.
+    pub asked: Option<Asked>,
+    /// What the dialog says about a refused password.
+    pub wrong: String,
 }
 
 pub struct AppState {
@@ -104,7 +141,7 @@ pub struct AppState {
     active: Option<ActiveAuth>,
     popup: Option<PopupSurface>,
     /// Requests that arrived while a dialog was open, oldest first.
-    queued: VecDeque<AuthRequest>,
+    queued: VecDeque<Waiting>,
 
     // PAM result channel
     pub pam_tx: cchannel::Sender<PamResult>,

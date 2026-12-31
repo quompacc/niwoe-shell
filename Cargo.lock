@@ -1821,6 +1821,7 @@ dependencies = [
 name = "niwoe-polkit"
 version = "0.32.0"
 dependencies = [
+ "futures-util",
  "libc",
  "niwoe-catalog",
  "niwoe-config",
@@ -1829,6 +1830,7 @@ dependencies = [
  "niwoe-sys",
  "niwoe-tokens",
  "niwoe-ui",
+ "serde",
  "smithay-client-toolkit",
  "tiny-skia",
  "tokio",

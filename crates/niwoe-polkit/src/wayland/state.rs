@@ -42,7 +42,7 @@ impl AppState {
         if self.active.is_some() {
             if self.queued.len() < MAX_QUEUED {
                 info!(action_id = %req.action_id, "polkit: dialog open, queueing request");
-                self.queued.push_back(req);
+                self.queued.push_back(Waiting::Auth(req));
             } else {
                 warn!(action_id = %req.action_id, "polkit: too many waiting requests, declining");
                 let _ = req.reply.send(Outcome::Cancelled);
@@ -83,9 +83,89 @@ impl AppState {
             retries: 0,
             shown_at: None,
             reply: Some(req.reply),
+            asked: None,
+            wrong: t!("Wrong password").to_owned(),
         });
         self.ensure_popup(qh);
         // First draw arrives via the layer_surface Configure event.
+    }
+
+    /// Another program's question, in line with polkit's.
+    pub fn on_question(&mut self, question: Question, qh: &QueueHandle<Self>) {
+        if self.active.is_some() {
+            if self.queued.len() < MAX_QUEUED {
+                self.queued.push_back(Waiting::Ask(question));
+            } else {
+                warn!(id = %question.id, "too many waiting questions, declining");
+            }
+            return;
+        }
+        self.reload_theme();
+        info!(id = %question.id, kind = ?question.kind, "opening the dialog for a program");
+        let (title, message) = ui::heading(&question.title, &question.paragraphs);
+        let status = match question.wrong.is_empty() {
+            true => ui::Status::Idle,
+            false => ui::Status::Failed,
+        };
+        self.active = Some(ActiveAuth {
+            title,
+            message,
+            subline: ui::subline(&question.subline),
+            action_id: question.id.clone(),
+            cookie: question.id,
+            identity: Identity {
+                uid: 0,
+                username: String::new(),
+                shown: String::new(),
+            },
+            password: password::new(),
+            status,
+            touch: false,
+            answer: None,
+            retries: 0,
+            shown_at: None,
+            reply: None,
+            asked: Some(Asked {
+                kind: question.kind,
+                first: None,
+                reply: question.reply,
+            }),
+            wrong: ui::subline(&question.wrong),
+        });
+        self.ensure_popup(qh);
+    }
+
+    /// The typed password, or yes, to the program that asked.
+    fn answer_program(&mut self, qh: &QueueHandle<Self>) -> bool {
+        let Some(active) = self.active.as_mut() else {
+            return false;
+        };
+        let Some(mut asked) = active.asked.take() else {
+            return false;
+        };
+        if active.password.is_empty() && asked.kind != Kind::Confirm {
+            active.asked = Some(asked);
+            return false;
+        }
+        let password = std::mem::replace(&mut active.password, password::new());
+        match typed(asked.kind, &mut asked.first, password) {
+            Typed::Answer(password) => {
+                let _ = asked.reply.send(Answer::Yes(password));
+                self.finish(Outcome::Authenticated, qh);
+                return true;
+            }
+            Typed::Again => {
+                active.status = ui::Status::Idle;
+                active.subline = ui::subline(t!("Once more, please"));
+            }
+            Typed::Differs => {
+                active.status = ui::Status::Failed;
+                active.wrong = ui::subline(t!("The two passwords differ"));
+                active.subline = ui::subline(t!("Type the new password"));
+            }
+        }
+        active.asked = Some(asked);
+        true
     }
 
     fn reload_theme(&mut self) {
@@ -109,7 +189,7 @@ impl AppState {
     pub fn on_cancel_from_polkit(&mut self, cookie: String, qh: &QueueHandle<Self>) {
         // A waiting request is just dropped; its BeginAuthentication has
         // already returned.
-        self.queued.retain(|req| req.cookie != cookie);
+        self.queued.retain(|waiting| waiting.id() != cookie);
         if let Some(active) = &self.active {
             if active.cookie == cookie {
                 debug!(action_id = %active.action_id, "polkit: external cancel; closing popup");
@@ -165,10 +245,14 @@ impl AppState {
         self.destroy_popup();
         // Open the next waiting request whose caller is still waiting.
         while let Some(next) = self.queued.pop_front() {
-            if !next.reply.is_closed() {
-                self.on_auth_request(next, qh);
-                break;
+            if next.given_up() {
+                continue;
             }
+            match next {
+                Waiting::Auth(req) => self.on_auth_request(req, qh),
+                Waiting::Ask(question) => self.on_question(question, qh),
+            }
+            break;
         }
     }
 
@@ -328,6 +412,8 @@ impl AppState {
             password_len: active.password.chars().count(),
             status: active.status,
             touch: active.touch,
+            wrong: &active.wrong,
+            confirm: active.asked.as_ref().is_some_and(|asked| asked.kind == Kind::Confirm),
             blurred: self.blur && popup.effect.is_some(),
         };
         ui::render(pixels, width, height, &self.theme, &view);
@@ -349,13 +435,16 @@ impl AppState {
     }
 
     /// Hands the password on, by Enter or the arrow. Whether it did.
-    fn submit(&mut self) -> bool {
+    fn submit(&mut self, qh: &QueueHandle<Self>) -> bool {
         let Some(active) = self.active.as_mut() else {
             return false;
         };
         // A click meant for what was here a moment ago does not count either.
         if !accepts_keys(active.shown_at, Instant::now()) {
             return false;
+        }
+        if active.asked.is_some() {
+            return self.answer_program(qh);
         }
         // One helper per attempt: another while checking is ignored.
         if active.password.is_empty() || active.status == ui::Status::Checking {
@@ -385,7 +474,7 @@ impl AppState {
         let Some(active) = self.active.as_mut() else {
             return;
         };
-        if !crate::auth::has_key(&active.identity.username) {
+        if active.asked.is_some() || !crate::auth::has_key(&active.identity.username) {
             return;
         }
         let (answer, given) = mpsc::channel();
@@ -432,7 +521,7 @@ impl AppState {
         };
         let keysym = xkb_state.key_get_one_sym(keycode.into());
         match keysym {
-            xkb::Keysym::Return | xkb::Keysym::KP_Enter => self.submit(),
+            xkb::Keysym::Return | xkb::Keysym::KP_Enter => self.submit(qh),
             xkb::Keysym::Escape => {
                 self.finish(Outcome::Cancelled, qh);
                 true
@@ -445,6 +534,10 @@ impl AppState {
                 true
             }
             _ => {
+                let confirm = active.asked.as_ref().is_some_and(|asked| asked.kind == Kind::Confirm);
+                if confirm {
+                    return false;
+                }
                 // Zeroed on drop like the password itself.
                 let utf8 = Zeroizing::new(xkb_state.key_get_utf8(keycode.into()));
                 if utf8.is_empty() || utf8.chars().any(|c| c.is_control()) {

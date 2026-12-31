@@ -1,0 +1,6 @@
+# Read by /usr/bin/pinentry before it chooses a dialog: under Wayland NIWOE's
+# own asks for the password. Where it cannot show itself it comes back here
+# with NIWOE_NO_PINENTRY, and pinentry chooses as ever.
+if [[ -n "$WAYLAND_DISPLAY" && -z "$NIWOE_NO_PINENTRY" && -x /usr/bin/niwoe-pinentry ]]; then
+	exec /usr/bin/niwoe-pinentry "$@"
+fi

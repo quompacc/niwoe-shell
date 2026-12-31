@@ -39,6 +39,10 @@ pub struct View<'a> {
     pub status: Status,
     /// A YubiKey waits to be touched.
     pub touch: bool,
+    /// What a refused password is told.
+    pub wrong: &'a str,
+    /// Nothing to type: Enter or the button says yes.
+    pub confirm: bool,
     /// The compositor blurs what lies behind the glass.
     pub blurred: bool,
 }
@@ -76,6 +80,13 @@ pub fn title_line(title: &str) -> String {
     let t = LockScreen::DEFAULT;
     let room = content_width() - (t.avatar_size + t.avatar_gap) as f32;
     niwoe_ui::truncate_to_fit(title, room as i32, d.title_size)
+}
+
+/// The line below the title, cut to the same room.
+pub fn subline(text: &str) -> String {
+    let t = LockScreen::DEFAULT;
+    let room = content_width() - (t.avatar_size + t.avatar_gap) as f32;
+    niwoe_ui::truncate_to_fit(text, room as i32, t.line_size)
 }
 
 /// The title and the lines below it. A title that does not fit stands
@@ -183,7 +194,7 @@ pub fn render(pixels: &mut [u8], width: u32, height: u32, theme: &ThemeConfig, v
         Status::Idle | Status::Checking if view.touch => (t!("Touch the YubiKey now"), Tone::Dim),
         Status::Idle => (view.subline, Tone::Dim),
         Status::Checking => (t!("Checking …"), Tone::Dim),
-        Status::Failed => (t!("Wrong password"), Tone::Error),
+        Status::Failed => (view.wrong, Tone::Error),
     };
     let line_top = name_top + line_height(d.title_size) + t.name_line_gap as f32;
     paint_line(out, &style, name_x, line_top, line, tone);
@@ -197,7 +208,9 @@ pub fn render(pixels: &mut [u8], width: u32, height: u32, theme: &ThemeConfig, v
     }
 
     // The password pill.
-    let field = if view.password_len == 0 && view.status != Status::Checking {
+    let field = if view.confirm {
+        FieldText::Placeholder(t!("Enter confirms, Esc cancels"))
+    } else if view.password_len == 0 && view.status != Status::Checking {
         FieldText::Placeholder(t!("Password"))
     } else {
         FieldText::Dots(view.password_len)

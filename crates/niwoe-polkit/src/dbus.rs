@@ -66,7 +66,11 @@ pub enum Outcome {
 /// the bare cookie; UI maps it to whichever popup is currently showing.
 pub enum DbusEvent {
     BeginAuth(AuthRequest),
-    Cancel { cookie: String },
+    /// Another program needs a password (`ask.rs`).
+    Ask(crate::ask::Question),
+    Cancel {
+        cookie: String,
+    },
 }
 
 #[derive(Clone)]
@@ -280,8 +284,12 @@ fn parse_identities(raw: &[(String, HashMap<String, OwnedValue>)]) -> Vec<Identi
 /// Returns the calloop receiver end that the UI loop should drain.
 ///
 /// `session_id` is the polkit subject id from `XDG_SESSION_ID` (logind).
-pub fn spawn(session_id: String, locale: String) -> std::io::Result<cchannel::Channel<DbusEvent>> {
+pub fn spawn(
+    session_id: String,
+    locale: String,
+) -> std::io::Result<(cchannel::Sender<DbusEvent>, cchannel::Channel<DbusEvent>)> {
     let (tx, rx) = cchannel::channel::<DbusEvent>();
+    let others = tx.clone();
     let (ready_tx, ready_rx) = std::sync::mpsc::channel::<Result<(), String>>();
     let failure_tx = ready_tx.clone();
     std::thread::Builder::new()
@@ -306,7 +314,7 @@ pub fn spawn(session_id: String, locale: String) -> std::io::Result<cchannel::Ch
             });
         })?;
     match ready_rx.recv_timeout(Duration::from_secs(10)) {
-        Ok(Ok(())) => Ok(rx),
+        Ok(Ok(())) => Ok((others, rx)),
         Ok(Err(error)) => Err(io::Error::other(format!(
             "polkit D-Bus registration failed: {error}"
         ))),

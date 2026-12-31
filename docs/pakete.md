@@ -237,8 +237,9 @@ Signieren endet am 30.12.2028. So geht es:
    beglaubigt, und darunter einen zum Signieren, der nach zwei Jahren endet.
 2. Den ganzen Ordner und das Passwort verschlüsselt sichern, am besten an zwei Orten, einer davon ohne Netz.
    `revoke.asc` getrennt davon: damit lässt sich der Schlüssel zurückziehen, auch wenn er verloren ist.
-3. Den Hauptschlüssel vom Rechner nehmen: `gpg --export-secret-subkeys FINGERABDRUCK` in einen zweiten Ordner einspielen und
-   nur mit dem signieren. Gerät der Rechner in fremde Hände, tauscht der Hauptschlüssel den Unterschlüssel aus.
+3. Zum Signieren einen zweiten Ordner anlegen, in dem nur der Unterschlüssel liegt, ohne Passwort. Damit signiert eine
+   neue Version ohne Nachfrage (Wunsch des Nutzers, 31.12.2026). Der Hauptschlüssel bleibt mit Passwort, wo er ist, und
+   tauscht den Unterschlüssel aus, falls der Rechner in fremde Hände gerät.
 4. Den Inhalt von `ORDNER/public` nach `packaging/arch/keys` legen und committen. Das ist der öffentliche Teil.
 
 Der Schlüssel gehört nie in git, einen Container, eine VM oder zu GitHub. Signiert wird nur auf dem eigenen Rechner.

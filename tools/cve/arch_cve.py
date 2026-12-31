@@ -27,7 +27,7 @@ ALIASES = {
     "gtk2": "gtk+2.0", "grub": "grub2", "libpng": "libpng1.6",
     "polkit": "policykit-1", "python": "python3.14", "sqlite": "sqlite3",
     "libtiff": "tiff", "wpa_supplicant": "wpa", "xorg-xwayland": "xwayland",
-    "xz": "xz-utils", "gstreamer": "gstreamer1.0",
+    "xmlsec": "xmlsec1", "xz": "xz-utils", "gstreamer": "gstreamer1.0",
     "libfdk-aac": "fdkaac", "gd": "libgd2", "gnupg": "gnupg2", "gnutls": "gnutls28",
     "gpgme": "gpgme1.0", "graphite": "graphite2", "gcc": "gcc-14",
     "linux-firmware": "firmware-nonfree", "lm_sensors": "lm-sensors",
@@ -48,7 +48,7 @@ ALIASES = {
     "webkit2gtk-4.1": "webkit2gtk", "llvm": "llvm-toolchain-22",
 }
 # Looked at by hand: Debian has no entry that says anything about these.
-ALONE = {"base", "gtk4", "libnghttp3", "libraw1394", "lv2", "nvidia-open",
+ALONE = {"base", "gtk4", "libcbor", "libnghttp3", "libraw1394", "lv2", "nvidia-open",
          "nvidia-utils", "sdl3"}
 # Another branch than Debian's, which upstream repairs as well: Debian's version
 # says nothing about it. check.sh compares these with upstream's newest tag.

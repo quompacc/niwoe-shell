@@ -20,16 +20,21 @@ package_niwoe-shell() {
 	depends=(glibc libgcc wayland libxkbcommon freetype2 fontconfig pam
 		bash coreutils grep util-linux niri dbus polkit systemd pipewire
 		pipewire-pulse wireplumber shadow tzdata xdg-user-dirs)
-	optdepends=("pam-u2f: a touch of a YubiKey instead of the password (niwoe-yubikey)")
+	optdepends=("pam-u2f: a touch of a YubiKey instead of the password (niwoe-yubikey)"
+		"gcr-4: the keyring asks with NIWOE's own dialog")
 	backup=(etc/niwoe/niri/config.kdl
 		etc/niwoe/kitty/kitty.conf
 		etc/xdg-desktop-portal/niri-portals.conf
 		etc/xdg/niwoe-mimeapps.list
-		etc/pam.d/niwoe-lock)
+		etc/pam.d/niwoe-lock
+		etc/pinentry/preexec)
 	cd "$NIWOE_SRC"
 	_put_licenses
 	_put 755 usr/bin "$_bin"/{niwoe-shell,niwoe-ctl,niwoe-lock,niwoe-polkit-agent,niwoe-screenshot} \
 		system/session/niwoe-session system/yubikey/niwoe-yubikey
+	# The same dialog when gpg needs a password.
+	ln -s niwoe-polkit-agent "$pkgdir/usr/bin/niwoe-pinentry"
+	_put 644 etc/pinentry system/pinentry/preexec
 	# Root through pkexec, so not in PATH; polkit asks for the password.
 	_put 755 usr/libexec "$_bin"/{niwoe-set-full-name,niwoe-set-clock}
 	_put 644 usr/share/polkit-1/actions system/account/org.niwoe.account.policy \

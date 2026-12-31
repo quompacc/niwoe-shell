@@ -3,23 +3,6 @@
 # unaffected: the affected part is not used in NIWOE, with the reason.
 # BEHIND-<version>: upstream repaired our branch up to there, Arch has not followed.
 # CVE	source	verdict	since	reason
-CVE-2018-20184	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
-CVE-2018-20185	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
-CVE-2018-20189	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
-CVE-2019-11005	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
-CVE-2019-11006	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
-CVE-2019-11007	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
-CVE-2019-11008	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
-CVE-2019-11009	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
-CVE-2019-11010	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
-CVE-2019-11473	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
-CVE-2019-11474	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
-CVE-2019-11505	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
-CVE-2019-11506	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
-CVE-2019-12921	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
-CVE-2019-19950	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
-CVE-2019-19951	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
-CVE-2019-7397	graphicsmagick	unaffected	2026-12-30	repaired in 1.3.32 to 1.3.34 (2019); Debian numbered its snapshots 1.4
 CVE-2025-69720	ncurses	unaffected	2026-12-30	6.6 is newer than the repair of 13 December 2025; Debian adds a date to its version
 CVE-2026-161179	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
 CVE-2026-161184	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE

@@ -80,7 +80,7 @@ impl Dispatch<wl_pointer::WlPointer, ()> for AppState {
                 button: BTN_LEFT,
                 state: WEnum::Value(wl_pointer::ButtonState::Pressed),
                 ..
-            } if on_arrow(state) && state.submit() => state.draw(qh),
+            } if on_arrow(state) && state.submit(qh) => state.draw(qh),
             _ => {}
         }
     }

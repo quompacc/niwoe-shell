@@ -3,9 +3,13 @@
 // presents a layer-shell popup whenever a privileged action needs
 // auth, runs PAM in a worker thread, and reports the result back.
 
+mod ask;
 mod auth;
 mod dbus;
 mod details;
+mod exchange;
+mod pinentry;
+mod prompter;
 mod singleton;
 mod ui;
 mod wayland;
@@ -13,7 +17,7 @@ mod wording;
 
 use niwoe_config::{NiwoeConfig, ThemeManager};
 use smithay_client_toolkit::reexports::calloop::{
-    channel::{channel as cchannel, Event as ChannelEvent},
+    channel::{channel as cchannel, Channel, Event as ChannelEvent},
     EventLoop,
 };
 use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
@@ -22,7 +26,18 @@ use tracing_subscriber::EnvFilter;
 
 use crate::wayland::{AppState, PamResult};
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+type Failure = Box<dyn std::error::Error>;
+
+fn main() -> Result<(), Failure> {
+    let called = std::env::args_os().next().unwrap_or_default();
+    if std::path::Path::new(&called).ends_with("niwoe-pinentry") {
+        // Without a word on stdout: gpg-agent reads there.
+        let shown = dialogs(|| Ok(pinentry::listen()));
+        if shown.is_err() {
+            pinentry::give_way();
+        }
+        return Ok(());
+    }
     let env_filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
     // A stdout that went away (a closed terminal) must not panic the agent.
     tracing_subscriber::fmt()
@@ -50,6 +65,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "niwoe-polkit-agent starting"
     );
 
+    dialogs(|| {
+        let (tx, rx) = dbus::spawn(session_id, locale)?;
+        prompter::spawn(tx);
+        Ok(rx)
+    })
+}
+
+/// Shows the dialog for everything that comes out of what `start` returns.
+/// `start` is called once the screen is there.
+fn dialogs(
+    start: impl FnOnce() -> Result<Channel<dbus::DbusEvent>, Failure>,
+) -> Result<(), Failure> {
     // Pull the active theme from ~/.config/niwoe/config.toml. If the
     // user switches themes at runtime, the agent keeps the old palette
     // until restart — fine for v1, the dbus thread can later observe
@@ -80,9 +107,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         warn!(font = %theme.fonts.ui, "UI font not found; using the built-in face");
     }
 
-    // D-Bus thread sends BeginAuth/Cancel events to us.
-    let dbus_rx = dbus::spawn(session_id, locale)?;
-
     // PAM worker threads send their results back via this channel.
     let (pam_tx, pam_rx) = cchannel::<PamResult>();
 
@@ -102,12 +126,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .insert(loop_handle.clone())
         .map_err(|e| format!("calloop wayland source: {e}"))?;
 
+    let dbus_rx = start()?;
     let qh_dbus = qh.clone();
     loop_handle
         .insert_source(dbus_rx, move |ev, _, state| {
             if let ChannelEvent::Msg(msg) = ev {
                 match msg {
                     dbus::DbusEvent::BeginAuth(req) => state.on_auth_request(req, &qh_dbus),
+                    dbus::DbusEvent::Ask(question) => state.on_question(question, &qh_dbus),
                     dbus::DbusEvent::Cancel { cookie } => {
                         state.on_cancel_from_polkit(cookie, &qh_dbus)
                     }

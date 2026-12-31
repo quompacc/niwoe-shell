@@ -15,6 +15,8 @@ fn view(message: &[String], len: usize, status: Status) -> View<'_> {
         password_len: len,
         status,
         touch: false,
+        wrong: "Falsches Passwort",
+        confirm: false,
         blurred: false,
     }
 }

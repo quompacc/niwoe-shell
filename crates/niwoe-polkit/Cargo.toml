@@ -16,6 +16,8 @@ niwoe-tokens = { path = "../niwoe-tokens" }
 niwoe-catalog = { path = "../niwoe-catalog" }
 niwoe-ui = { path = "../niwoe-ui" }
 libc = "0.2"
+futures-util = { version = "0.3", default-features = false }
+serde = "1"
 niwoe-config = { path = "../niwoe-config" }
 niwoe-scene = { path = "../niwoe-scene" }
 niwoe-sys = { path = "../niwoe-sys", features = ["wayland"] }
