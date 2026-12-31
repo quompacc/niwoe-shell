@@ -8,9 +8,15 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
-## Für 0.33.0 (31.12.2026, noch nicht veröffentlicht)
+## Für 0.34.0 (31.12.2026, noch nicht veröffentlicht)
 
-- **Dateimanager:** GNOMEs `nautilus` statt `niwoe-files` (Entscheidung des Nutzers); Dateidialoge bleiben unsere.
+- **Dateidialoge:** GNOMEs eigene aus `nautilus` (Entscheidung des Nutzers), über `system/portal/niwoe-nautilus.portal` ohne
+  GNOMEs Portal. Von `niwoe-portal` bleibt „Öffnen mit“ mit den Programmen aus dem Store. `niwoe-folder` ist aufgelöst.
+- **GNOME-Programme:** Strich und Quadrat auf den Fensterknöpfen wie in unseren Fenstern, statt der Pfeile von Breeze.
+
+## 0.33.0 (veröffentlicht am 31.12.2026)
+
+- **Dateimanager:** GNOMEs `nautilus` statt `niwoe-files` (Entscheidung des Nutzers).
 - **Bereitschaft:** Mit eingehängter Netzfreigabe brach das Einschlafen ab, wenn NetworkManager das Netz trennte, während
   eine Anfrage unterwegs war. Bei Rechnern mit Freigabe und Kabel bleibt das Netz nun an, bis alles steht
   (`system/network/niwoe-shares`, setzt Wake-on-LAN nur für „Magic Packet“). In der VM nachgestellt: vorher jeder Versuch
@@ -25,7 +31,8 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
   `square`-Zweige sind gelöscht. Es gibt einen Hub statt dreier (Hub, Startmenü, Suche in der Mitte). Die Leiste unten ist
   eine schwebende Insel aus den Teilen der oberen. Fensterknöpfe rund wie in GNOME, dort jetzt auch Minimieren und
   Vergrößern. Minimierte Fenster stehen auch in der oberen Leiste. In der Test-VM
-  gesehen (0.33.0-3), das Symbol eines minimierten Fensters oben nur im Probemodus; noch nichts auf dem Rechner des Nutzers. Messung: `messwerte.md`.
+  gesehen (0.33.0-3), das Symbol eines minimierten Fensters oben nur im Probemodus; noch nichts auf dem Rechner des Nutzers.
+  Messung: `messwerte.md`.
 - **Hub:** ohne Technik-Einträge (`NON_LAUNCHER_DESKTOP_IDS`).
 
 ## Pflege und Überwachung (30.12.2026)

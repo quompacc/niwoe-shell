@@ -23,7 +23,6 @@ members = [
     "crates/niwoe-mime",
     "crates/niwoe-icons",
     "crates/niwoe-portal",
-    "crates/niwoe-folder",
     "crates/niwoe-client",
     "crates/niwoe-preview",
     "crates/niwoe-player",
@@ -39,7 +38,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.33.0"
+version = "0.34.0"
 license = "GPL-3.0-or-later"
 
 [workspace.dependencies]

@@ -8,7 +8,7 @@ use smithay_client_toolkit::reexports::calloop::channel::Sender;
 use zbus::export::futures_core::Stream;
 use zbus::{fdo, Connection, MatchRule, MessageStream};
 
-use super::worker::Done;
+use crate::worker::Done;
 
 const BUS_NAME: &str = "org.niwoe.Packages1";
 const PATH: &str = "/org/niwoe/Packages1";

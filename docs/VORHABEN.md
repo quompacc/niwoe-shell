@@ -15,8 +15,7 @@ Vom Nutzer am 30.12.2026 bestellt, in dieser Reihenfolge. Was fertig ist, wander
 
 ## Suche in der Mitte
 
-Vorhanden: Programme, Fenster, Einstellungen, Tastenkürzel, Store, Zwischenablage (`hub_state.rs`) und die Dateisuche
-des Dateimanagers (`niwoe-folder/src/worker_find.rs`). Es fehlen: das eigene Feld in der Mitte, Dateien als Treffer und
+Vorhanden: Programme, Fenster, Einstellungen, Tastenkürzel, Store, Zwischenablage (`hub_state.rs`). Es fehlen: Dateien als Treffer und
 das Rechnen (`2+4`, Prozent, Klammern, Einheiten). Später Mails, Termine und Kontakte. Alles bleibt auf dem Rechner.
 
 ## Mail

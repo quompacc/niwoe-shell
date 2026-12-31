@@ -24,7 +24,7 @@ Die wichtigsten:
 |---|---|
 | `niwoe-shell` | Leiste, Startmenü, Einstellungen, Store, Seitenleiste, Benachrichtigungen |
 | `niwoe-greeter`, `niwoe-lock` | Anmeldung und Sperrbildschirm |
-| `niwoe-portal` | Dateidialog (Dateimanager ist GNOMEs `nautilus`) |
+| `niwoe-portal` | „Öffnen mit“ (Dateimanager und Dateidialog sind GNOMEs `nautilus`) |
 | `niwoe-preview` | Vorschau für Bilder, Texte, PDF, Word, Excel und 3D-Modelle |
 | `niwoe-passwords`, `niwoe-vault` | Passwortmanager für KeePass-Datenbanken |
 | `niwoe-mail` | Mailprogramm, im Aufbau |

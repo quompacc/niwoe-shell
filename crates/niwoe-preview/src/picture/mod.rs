@@ -37,10 +37,19 @@ pub fn small(bytes: &[u8], px: u32) -> Option<tiny_skia::Pixmap> {
     decode::small(bytes, px)
 }
 
+/// The picture in `path`, or the first of one that moves, no larger than
+/// `px`, and the size it has there.
+pub fn first(path: &Path, px: u32) -> Option<(tiny_skia::Pixmap, (u32, u32))> {
+    first_of(&decode::load(path)?, px)
+}
+
 /// The first picture of a file this program needs another one for, no
 /// larger than `px`, and the size it has there.
 pub fn still(path: &Path, px: u32) -> Option<(tiny_skia::Pixmap, (u32, u32))> {
-    let picture = decode::still(path, px)?;
+    first_of(&decode::still(path, px)?, px)
+}
+
+fn first_of(picture: &decode::Picture, px: u32) -> Option<(tiny_skia::Pixmap, (u32, u32))> {
     let own = &picture.frames.first()?.raster;
     Some((own.fitting(px)?, picture.size))
 }

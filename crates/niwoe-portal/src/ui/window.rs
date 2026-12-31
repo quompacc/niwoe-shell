@@ -6,7 +6,6 @@
 
 use niwoe_i18n::t;
 use niwoe_ui::Zoom;
-use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use niwoe_scene::Style;
@@ -23,11 +22,10 @@ use super::chooser::Chooser;
 use super::dialog::Dialog;
 use super::host::Host;
 use super::render::{self, Frame};
-use super::render_files::Names;
 use super::wl::Wl;
 use super::Ui;
-use crate::files::icons::Icons;
-use crate::portal::{Answer, Ask, Kind, Parent};
+use crate::icons::Icons;
+use crate::portal::{Answer, Ask, Parent};
 
 pub const APP_ID: &str = "org.niwoe.Portal";
 
@@ -66,7 +64,6 @@ pub struct Window {
     pub configured: bool,
     buffers: Vec<Buffer>,
     scratch: Option<Pixmap>,
-    names: Names,
     pub dirty: bool,
     /// The parent is set after the first frame (see [`Window::open`]).
     parent_later: bool,
@@ -83,37 +80,28 @@ fn accepts_input(shown_at: Option<Instant>, now: Instant) -> bool {
     shown_at.is_some_and(|shown| now.saturating_duration_since(shown) >= INPUT_GRACE)
 }
 
-/// Longest title and parent handle passed on: a Wayland message holds
-/// 4096 bytes, and a longer one ends the connection.
-const MAX_TITLE: usize = 512;
+/// Longest parent handle passed on: a Wayland message holds 4096 bytes, and
+/// a longer one ends the connection.
 const MAX_HANDLE: usize = 1024;
 
 impl Window {
-    /// `host`: the asking window as niri sees it; `start`: the folder to
-    /// open in when the app names none (the program's last one).
-    #[allow(clippy::too_many_arguments)]
+    /// `host`: the asking window as niri sees it.
     pub fn open(
         ask: Ask,
         id: u32,
         wl: &Wl,
         (style, text_percent): (Style, u32),
         qh: &QueueHandle<Ui>,
-        home: PathBuf,
         host: Option<&Host>,
-        start: Option<PathBuf>,
     ) -> Window {
         let surface = wl.compositor.create_surface(qh, id);
         let xdg_surface = wl.wm_base.get_xdg_surface(&surface, qh, id);
         let toplevel = xdg_surface.get_toplevel(qh, id);
-        let title = title_of(&ask);
+        let title = t!("Open with").to_owned();
         tracing::info!(
             id,
             app_id = %ask.app_id,
-            kind = ?ask.kind,
-            filters = ask.options.filters.len(),
             choices = ask.choices.len(),
-            multiple = ask.options.multiple,
-            directory = ask.options.directory,
             "opening dialog window"
         );
         toplevel.set_app_id(APP_ID.into());
@@ -127,18 +115,13 @@ impl Window {
         } else {
             Zoom::NONE
         };
-        let (min_w, min_h) = min_size(ask.kind == Kind::ChooseApp);
+        let (min_w, min_h) = (d.chooser_width, d.chooser_min_height);
         toplevel.set_min_size(zoom.outward(min_w), zoom.outward(min_h));
         // niri centres a dialog over its parent when it maps; over a
         // narrow parent that would push it to the screen's edge. Then it
         // maps alone (niri centres it on the screen) and gets its parent
         // right after, which only ties the stacking.
-        let want_w = if ask.kind == Kind::ChooseApp {
-            d.chooser_width
-        } else {
-            d.width
-        };
-        let parent_now = host.is_none_or(|h| h.width >= f64::from(zoom.outward(want_w)));
+        let parent_now = host.is_none_or(|h| h.width >= f64::from(zoom.outward(d.chooser_width)));
         let imported = match (&ask.parent, wl.importer.as_ref()) {
             (Parent::Wayland(handle), Some(importer)) if handle.len() <= MAX_HANDLE => {
                 let imported = importer.import_toplevel(handle.clone(), qh, id);
@@ -159,24 +142,15 @@ impl Window {
         });
         surface.commit();
         let ground = niwoe_tokens::WindowBar::ground(style.palette);
-        let mut dialog = Dialog::new(title, &ask.options, home);
+        let o = ask.options;
+        let mut chooser = Chooser::new(
+            o.filename.unwrap_or_default(),
+            o.content_type.unwrap_or_default(),
+            ask.choices,
+        );
+        chooser.last = o.last_choice;
+        let mut dialog = Dialog::new(title, chooser);
         dialog.scale = zoom.drawing(niwoe_ui::Scale::from_steps(surface_scale.steps()));
-        if let Some(dir) = start.filter(|_| ask.options.current_folder.is_none()) {
-            dialog.browser.dir = dir;
-        }
-        match ask.kind {
-            Kind::Open => {}
-            Kind::Save => dialog.for_saving(&ask.options, false),
-            Kind::SaveFiles => dialog.for_saving(&ask.options, true),
-            Kind::ChooseApp => {
-                let o = &ask.options;
-                let mime = o.content_type.clone().unwrap_or_default();
-                let name = o.filename.clone().unwrap_or_default();
-                let mut chooser = Chooser::new(name, mime, ask.choices.clone());
-                chooser.last = o.last_choice.clone();
-                dialog.chooser = Some(Box::new(chooser));
-            }
-        }
         tracing::info!(id, parent = imported.is_some(), "dialog window opened");
         Window {
             id,
@@ -200,7 +174,6 @@ impl Window {
             configured: false,
             buffers: Vec::new(),
             scratch: None,
-            names: Names::default(),
             dirty: true,
             parent_later: !parent_now,
             shown_at: None,
@@ -254,7 +227,6 @@ impl Window {
         let before = self.dialog.scale;
         let scale = self.zoom.drawing(self.output_scale());
         self.dialog.scale = scale;
-        self.names = Names::default();
         if self.width > 0 {
             self.dialog.relayout();
         }
@@ -269,7 +241,8 @@ impl Window {
         if bounds.0 == 0 || bounds.1 == 0 {
             return;
         }
-        let (w, h) = min_size(self.dialog.chooser.is_some());
+        let d = FileDialog::DEFAULT;
+        let (w, h) = (d.chooser_width, d.chooser_min_height);
         let zoom = Zoom::fitting(
             self.zoom.percent(),
             &niwoe_config::Access::TEXT_SIZES,
@@ -290,11 +263,7 @@ impl Window {
         self.fit_zoom();
         let own = |v: i32| self.zoom.inward(v.max(0) as u32) as i32;
         let bounds = (own(self.bounds.0), own(self.bounds.1));
-        let (fit_w, fit_h) = if self.dialog.chooser.is_some() {
-            d.chooser_within(bounds.0, bounds.1)
-        } else {
-            d.size_within(bounds.0, bounds.1)
-        };
+        let (fit_w, fit_h) = d.chooser_within(bounds.0, bounds.1);
         let width = if self.pending.0 > 0 {
             own(self.pending.0)
         } else {
@@ -384,7 +353,6 @@ impl Window {
             &self.dialog,
             &frame,
             &mut self.scratch,
-            &mut self.names,
         );
         buffer.busy = true;
         let wl_buffer = buffer.buffer.clone();
@@ -401,38 +369,4 @@ impl Window {
             }
         }
     }
-}
-
-/// The smallest size of a dialog, in its own pixels.
-fn min_size(choose_app: bool) -> (i32, i32) {
-    let d = FileDialog::DEFAULT;
-    if choose_app {
-        (d.chooser_width, d.chooser_min_height)
-    } else {
-        (d.min_width, d.min_height)
-    }
-}
-
-/// The title: the app's, else one for the kind of dialog.
-fn title_of(ask: &Ask) -> String {
-    let title = ask.title.trim();
-    if !title.is_empty() {
-        return title
-            .chars()
-            .filter(|c| !c.is_control())
-            .scan(0, |len, c| {
-                *len += c.len_utf8();
-                (*len <= MAX_TITLE).then_some(c)
-            })
-            .collect();
-    }
-    match ask.kind {
-        Kind::Open if ask.options.directory => t!("Choose a folder"),
-        Kind::Open if ask.options.multiple => t!("Open files"),
-        Kind::Open => t!("Open a file"),
-        Kind::Save => t!("Save a file"),
-        Kind::SaveFiles => t!("Save files"),
-        Kind::ChooseApp => t!("Open with"),
-    }
-    .to_owned()
 }

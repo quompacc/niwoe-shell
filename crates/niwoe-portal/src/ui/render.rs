@@ -1,28 +1,22 @@
-//! Drawing one dialog window into its shared-memory buffer (draft "NIWOE
-//! Dateidialog", boards 01 and 02): the glass, the sidebar, the title
-//! with the close button, the toolbar, the card with the files (see
-//! `render_files.rs`) and the footer. Pure, no Wayland.
+//! Drawing one window into its shared-memory buffer: "Öffnen mit" (board 07): the file, the programs (recommended,
+//! others, all), the store card, the switch "Immer … verwenden", the
+//! footer; without a fitting program the note, store offers with
+//! t!("Install") and "Trotzdem öffnen mit". Pure, no Wayland.
 
-use niwoe_i18n::tr;
-use niwoe_scene::draw::{fill, line_height, rounded, stroke, symbol, with_alpha};
+use niwoe_i18n::{mark, t, tr};
+use niwoe_scene::draw::{fill, line_height, rounded, symbol, text};
 use niwoe_scene::Style;
-use niwoe_tokens::{Controls, FileDialog};
+use niwoe_tokens::{FileDialog, Hub};
 use niwoe_ui::{effect::Symbol, scale};
 use tiny_skia::{Pixmap, PixmapMut};
 
-use super::content::Mode;
-use super::dialog::{Dialog, CANCEL, HIDDEN};
+use super::chooser::{Chooser, Item, OPEN};
+use super::dialog::{Dialog, CANCEL};
 use super::layout::{Rect, Target};
-use super::paint::{self, round_fill, state_fill, text_fit, text_in};
-use super::render_files::{self, Names};
-use super::render_preview;
-use super::render_save::{self, field_text};
-use super::render_search;
-use super::sidebar::{self, Look};
-use crate::files::icons::Icons;
+use super::paint::{self, round_fill, state_fill, text_fit};
+use crate::icons::Icons;
 
 const D: FileDialog = FileDialog::DEFAULT;
-
 /// What a frame needs besides the dialog.
 pub struct Frame<'a> {
     pub style: &'a Style,
@@ -31,8 +25,214 @@ pub struct Frame<'a> {
     pub ground: niwoe_tokens::Color,
 }
 
-/// Render into `pixels` (logical `width`×`height` at the current scale, BGRA premultiplied as
-/// `wl_shm` ARGB8888 wants it). `scratch` holds the scrolled files.
+const AFTER_INSTALL: &str = mark!("The file opens by itself after the installation.");
+
+/// Two lines (name, note) beside a mark, centred in `r` from `x`.
+fn two_lines(out: &mut PixmapMut, style: &Style, x: f32, r: Rect, first: &str, second: &str) {
+    let p = style.palette;
+    let (h1, h2) = (line_height(D.body_size), line_height(D.small_size));
+    let both = if second.is_empty() { h1 } else { h1 + h2 };
+    let top = r.y + (r.h - both) / 2.0;
+    let room = r.right() - x - D.row_pad as f32;
+    text_fit(out, first, D.body_size, x, top, room, p.text);
+    if !second.is_empty() {
+        text_fit(out, second, D.small_size, x, top + h1, room, p.text_dim);
+    }
+}
+
+fn caps(out: &mut PixmapMut, style: &Style, r: Rect, label: &str) {
+    let top = r.y + D.caps_above as f32;
+    text(out, label, D.caps_size, 0.0, top, style.palette.text_dim);
+}
+
+/// A link line with a symbol after it ("Alle Programme zeigen ⌄").
+fn link(out: &mut PixmapMut, style: &Style, r: Rect, label: &str, after: Symbol, hover: bool) {
+    let p = style.palette;
+    let x = D.nav_pad as f32;
+    if hover {
+        round_fill(out, r, D.row_radius as f32, FileDialog::fill(p));
+    }
+    let top = r.y + (r.h - line_height(D.body_size)) / 2.0;
+    text(out, label, D.body_size, x, top, p.accent);
+    let w = niwoe_ui::measure_text(label, D.body_size).0 as f32;
+    let s = D.crumb_icon;
+    symbol(
+        out,
+        after,
+        p.accent,
+        s,
+        x + w + D.row_gap as f32 * 2.0,
+        r.middle(),
+    );
+}
+
+/// The scrolled list, drawn into `out` (the list's own canvas).
+fn list(out: &mut PixmapMut, dialog: &Dialog, frame: &Frame<'_>) {
+    let c = &dialog.chooser;
+    let style = frame.style;
+    let p = style.palette;
+    let Some(d) = c.data.as_ref() else { return };
+    let any = d.any();
+    let mark = D.app_mark_small as f32;
+    let pad = D.row_pad as f32;
+    for &(item, r) in &c.items {
+        let r = Rect::new(r.x, r.y - c.scroll, r.w, r.h);
+        if r.bottom() < 0.0 || r.y > c.area.h {
+            continue;
+        }
+        let row = Rect::new(r.x, r.y, r.w, r.h - D.row_gap as f32);
+        match item {
+            Item::Caps(label) => caps(out, style, r, label),
+            Item::Program(i) => {
+                let Some(prog) = c.program(i) else { continue };
+                let chosen = c.selected == Some(i);
+                let hover = dialog.hover == Target::App(i);
+                let pressed = dialog.pressed == Target::App(i);
+                if let Some(fill) = state_fill(p, chosen, hover, pressed) {
+                    round_fill(out, row, D.row_radius as f32, fill);
+                }
+                if chosen {
+                    paint::focus_ring(out, p, row, D.row_radius as f32);
+                }
+                let mut x = row.x + pad;
+                if any {
+                    paint::check(out, p, x, row.middle(), chosen);
+                    x += D.check_size as f32 + pad;
+                }
+                let m = Rect::new(x, row.middle() - mark / 2.0, mark, mark);
+                paint::mark(out, style, prog.icon.as_deref(), &prog.name, m);
+                two_lines(out, style, m.right() + pad, row, &prog.name, &prog.note);
+            }
+            Item::ShowAll => {
+                let hover = dialog.hover == Target::ShowAll;
+                link(
+                    out,
+                    style,
+                    r,
+                    t!("Show all apps"),
+                    Symbol::ChevronDown,
+                    hover,
+                );
+            }
+            Item::MoreStore => {
+                let hover = dialog.hover == Target::StoreLink;
+                link(
+                    out,
+                    style,
+                    r,
+                    t!("Continue in the store"),
+                    Symbol::ArrowRight,
+                    hover,
+                );
+            }
+            Item::StoreCard => {
+                let hover = dialog.hover == Target::StoreLink;
+                let back = state_fill(p, false, hover, dialog.pressed == Target::StoreLink);
+                round_fill(
+                    out,
+                    r,
+                    D.card_radius as f32,
+                    back.unwrap_or(FileDialog::fill(p)),
+                );
+                let m = Rect::new(r.x + pad * 1.5, r.middle() - mark / 2.0, mark, mark);
+                round_fill(
+                    out,
+                    m,
+                    Hub::DEFAULT.icon_box_radius as f32,
+                    FileDialog::selected(p),
+                );
+                let s = D.crumb_icon + 2;
+                symbol(
+                    out,
+                    Symbol::Store,
+                    p.accent,
+                    s,
+                    m.x + (mark - s as f32) / 2.0,
+                    m.middle(),
+                );
+                let inner = Rect::new(r.x, r.y, r.w - pad * 2.0 - s as f32, r.h);
+                two_lines(
+                    out,
+                    style,
+                    m.right() + pad * 1.5,
+                    inner,
+                    t!("Search the store"),
+                    &c.lines.store,
+                );
+                symbol(
+                    out,
+                    Symbol::ArrowRight,
+                    p.accent,
+                    s,
+                    r.right() - pad * 1.5 - s as f32,
+                    r.middle(),
+                );
+            }
+            Item::Info => {
+                let card = Rect::new(r.x, r.y, r.w, r.h - D.row_gap as f32);
+                round_fill(out, card, D.card_radius as f32, FileDialog::fill(p));
+                let s = D.crumb_icon;
+                symbol(
+                    out,
+                    Symbol::Info,
+                    p.accent,
+                    s,
+                    card.x + pad * 1.5,
+                    card.middle(),
+                );
+                let x = card.x + pad * 3.0 + s as f32;
+                two_lines(
+                    out,
+                    style,
+                    x,
+                    card,
+                    t!("No app installed for this file type."),
+                    &c.lines.info,
+                );
+            }
+            Item::Offer(i) => {
+                let Some(offer) = d.store.get(i) else {
+                    continue;
+                };
+                let busy = c.installing.as_ref().filter(|x| x.offer == i);
+                let focused = c.selected.is_none() && c.offer == i;
+                if focused {
+                    round_fill(out, row, D.row_radius as f32, FileDialog::fill(p));
+                    paint::focus_ring(out, p, row, D.row_radius as f32);
+                }
+                let m = Rect::new(row.x + pad, row.middle() - mark / 2.0, mark, mark);
+                paint::mark(out, style, offer.icon.as_deref(), &offer.name, m);
+                let pill = Chooser::pill_of(r);
+                let (second, label): (&str, &str) = match busy {
+                    Some(x) if x.error.is_some() => (&x.line, t!("Again")),
+                    Some(x) if x.done => (&x.line, t!("Opening …")),
+                    Some(x) => (&x.line, ""),
+                    None => (&offer.summary, t!("Install")),
+                };
+                let text_room = Rect::new(row.x, row.y, pill.x - row.x, row.h);
+                two_lines(out, style, m.right() + pad, text_room, &offer.name, second);
+                match busy {
+                    Some(x) if x.error.is_none() && !x.done => {
+                        // The progress as a thin bar in the pill's place.
+                        let bar = Rect::new(pill.x, pill.middle() - 2.0, pill.w, 4.0);
+                        round_fill(out, bar, 2.0, FileDialog::selected(p));
+                        let done = Rect::new(bar.x, bar.y, bar.w * x.fraction as f32, bar.h);
+                        round_fill(out, done, 2.0, p.accent);
+                    }
+                    _ => {
+                        let hover = dialog.hover == Target::Offer(i);
+                        let pressed = dialog.pressed == Target::Offer(i);
+                        paint::pill(out, p, pill, label, focused, true, hover, pressed);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Render into `pixels` (logical `width`×`height` at the current scale, BGRA
+/// premultiplied as `wl_shm` ARGB8888 wants it). `scratch` holds the
+/// scrolled list.
 pub fn render(
     pixels: &mut [u8],
     width: u32,
@@ -40,7 +240,6 @@ pub fn render(
     dialog: &Dialog,
     frame: &Frame<'_>,
     scratch: &mut Option<Pixmap>,
-    names: &mut Names,
 ) {
     let n = scale::canvas_bytes(width, height);
     let Some(buf) = pixels.get_mut(..n) else {
@@ -50,393 +249,115 @@ pub fn render(
     let Some(mut out) = scale::canvas(buf, width, height) else {
         return;
     };
-    let out = &mut out;
+    let (w, h) = (width as f32, height as f32);
+    if let Some(ground) = rounded(0.0, 0.0, w, h, D.corner_radius as f32) {
+        fill(&mut out, &ground, frame.ground);
+    }
+    draw(&mut out, dialog, frame, scratch);
+    niwoe_scene::kit::swap_channels(&mut pixels[..n]);
+}
+
+fn draw(out: &mut PixmapMut, dialog: &Dialog, frame: &Frame<'_>, scratch: &mut Option<Pixmap>) {
+    let c = &dialog.chooser;
     let style = frame.style;
     let p = style.palette;
     let l = &dialog.layout;
-
-    if let Some(glass) = rounded(0.0, 0.0, l.width, l.height, D.corner_radius as f32) {
-        fill(out, &glass, frame.ground);
-    }
-    if let Some(c) = dialog.chooser.as_deref() {
-        super::render_chooser::draw(out, dialog, c, frame, scratch);
-        niwoe_scene::kit::swap_channels(&mut pixels[..n]);
-        return;
-    }
-    let look = Look {
-        places: &dialog.places,
-        app: dialog.app.as_ref(),
-        current: dialog.current_place(),
-        recent: dialog.browser.view == crate::files::browser::View::Recent,
-        hover: dialog.hover,
-        pressed: dialog.pressed,
-    };
-    sidebar::ground(out, style, l.sidebar);
-    if dialog.side_most > 0.0 {
-        let area = Rect::new(0.0, l.sidebar_inner.y, l.sidebar.w, l.sidebar_inner.h);
-        paint::clipped(out, scratch, area, |canvas| {
-            let mut rows = dialog.side.clone();
-            sidebar::shift(&mut rows, area.y);
-            sidebar::draw(canvas, style, &rows, &look);
-        });
-    } else {
-        sidebar::draw(out, style, &dialog.side, &look);
-    }
-
-    // Title and close button.
-    let title_x = l.title.x + D.view_pad as f32;
-    let title_top = l.title.y + (l.title.h - line_height(D.title_size)) / 2.0;
+    let pad = D.pad as f32;
+    let top = (l.title.h - line_height(D.title_size)) / 2.0;
     text_fit(
         out,
         &dialog.title,
         D.title_size,
-        title_x,
-        title_top,
-        l.close.x - title_x,
+        pad,
+        top,
+        l.close.x - pad,
         p.text,
     );
-    round_button(
+    let hover = dialog.hover == Target::Close;
+    if let Some(color) = state_fill(p, false, hover, dialog.pressed == Target::Close) {
+        round_fill(out, l.close, l.close.w / 2.0, color);
+    }
+    let ink = if hover { p.text } else { p.text_dim };
+    niwoe_scene::kit::sign_in(out, Symbol::Close, ink, D.close_icon_size, l.close);
+
+    // The file: its type's icon, name, type and the app it comes from.
+    let f = c.file_row;
+    let mark = D.app_mark_small as f32 + D.row_gap as f32 * 2.0;
+    let m = Rect::new(f.x, f.middle() - mark / 2.0, mark, mark);
+    round_fill(
         out,
-        dialog,
-        l.close,
-        Target::Close,
-        Symbol::Close,
-        D.close_icon_size,
-        true,
-        style,
+        m,
+        Hub::DEFAULT.icon_box_radius as f32,
+        FileDialog::fill(p),
     );
-
-    toolbar(out, dialog, style);
-    render_save::name_row(out, dialog, style);
-    render_save::new_folder_button(out, dialog, style);
-    render_search::field(out, dialog, style);
-
-    // The files and the facts.
-    round_fill(out, l.card, D.card_radius as f32, FileDialog::fill(p));
-    if l.facts.w > 0.0 {
-        round_fill(out, l.facts, D.card_radius as f32, FileDialog::fill(p));
-        if dialog.texts.target.is_some() {
-            render_save::target(out, dialog, style);
-        } else {
-            render_files::facts(out, dialog, frame);
-        }
-    }
-    render_files::head_and_note(out, dialog, style);
-    render_search::scope(out, dialog, style);
-    render_save::fix(out, dialog, style);
-    render_save::hold(out, dialog, style);
-    render_save::new_folder_row(out, dialog, style);
-    let vp = dialog.content.viewport;
-    if vp.w.round() > 0.0 && vp.h.round() > 0.0 && dialog.hold.is_none() {
-        paint::clipped(out, scratch, vp, |canvas| {
-            render_files::items(canvas, dialog, frame, names);
-        });
-        render_files::scrollbar(out, dialog, style);
-    }
-
-    footer(out, dialog, style);
-    if dialog.menu.is_some() {
-        menu(out, dialog, style);
-    }
-    render_search::context(out, dialog, style);
-    render_preview::quick(out, dialog, frame);
-    render_save::confirm(out, dialog, style);
-
-    niwoe_scene::kit::swap_channels(&mut pixels[..n]);
-}
-
-/// A round button: hover and press fill it, `quiet` ones have no fill at
-/// rest.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn round_button(
-    out: &mut PixmapMut,
-    dialog: &Dialog,
-    r: Rect,
-    target: Target,
-    icon: Symbol,
-    size: u32,
-    quiet: bool,
-    style: &Style,
-) {
-    let p = style.palette;
-    let enabled = match target {
-        Target::Back => dialog.browser.can_go_back(),
-        Target::Forward => dialog.browser.can_go_forward(),
-        _ => true,
+    let icon = frame.icons.get(&c.mime, D.list_icon);
+    crate::icons::draw(out, icon, Symbol::Document, p.text, m, D.list_icon);
+    let kind = c.data.as_ref().map_or(c.mime.as_str(), |d| d.kind.as_str());
+    let second = c.lines.file.as_str();
+    let name = if c.file_name.is_empty() {
+        kind
+    } else {
+        c.file_name.as_str()
     };
-    let hover = enabled && dialog.hover == target;
-    let pressed = enabled && dialog.pressed == target;
-    if quiet || !enabled {
-        if let Some(color) = state_fill(p, false, hover, pressed) {
-            round_fill(out, r, r.w / 2.0, color);
-        }
-    } else {
-        paint::button_ground(out, p, r, r.w / 2.0, (hover, pressed));
-    }
-    let ink = if !enabled {
-        with_alpha(p.text_dim, p.text_dim.a / 2)
-    } else if hover {
-        p.text
-    } else {
-        p.text_dim
-    };
-    niwoe_scene::kit::sign_in(out, icon, ink, size, r);
-}
-
-fn toolbar(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
-    let p = style.palette;
-    let l = &dialog.layout;
-    let icon = D.nav_icon;
-    round_button(
+    two_lines(
         out,
-        dialog,
-        l.back,
-        Target::Back,
-        Symbol::ChevronLeft,
-        icon,
-        false,
         style,
+        m.right() + D.row_pad as f32 * 1.5,
+        f,
+        name,
+        second,
     );
-    round_button(
+
+    // The list on its own canvas, so rows cut at its edges.
+    paint::clipped(out, scratch, c.area, |canvas| {
+        list(canvas, dialog, frame);
+    });
+
+    // "Immer für … verwenden".
+    let any = c.data.as_ref().is_some_and(|d| d.any());
+    if any && c.toggle.h > 0.0 {
+        let t = c.toggle;
+        paint::switch(out, p, t.x, t.middle(), c.always);
+        let x = t.x + D.toggle_width as f32 + D.card_pad as f32 * 1.5;
+        let l = &c.lines;
+        two_lines(out, style, x, t, &l.always, "");
+    }
+
+    // The footer.
+    let line = c.footer;
+    round_fill(
         out,
-        dialog,
-        l.forward,
-        Target::Forward,
-        Symbol::ChevronRight,
-        icon,
-        false,
-        style,
+        Rect::new(line.x, line.y, line.w, 1.0),
+        0.0,
+        FileDialog::selected(p),
     );
-
-    // The path bar: crumbs, or the place being typed.
-    let bar = l.path;
-    round_fill(out, bar, bar.h / 2.0, FileDialog::fill(p));
-    if let Some(typed) = &dialog.location {
-        paint::focus_ring(out, p, bar, bar.h / 2.0);
-        let x = dialog.location_text_x();
-        let room = bar.right() - (x - bar.x) - x;
-        field_text(out, p, typed, x, bar.middle(), room, true);
-    } else {
-        let last = dialog.crumbs.len().saturating_sub(1);
-        for (i, c) in dialog.crumbs.iter().enumerate() {
-            let target = Target::Crumb(i);
-            let back = state_fill(
-                p,
-                i == last,
-                dialog.hover == target,
-                dialog.pressed == target,
-            );
-            if let Some(color) = back {
-                round_fill(out, c.rect, c.rect.h / 2.0, color);
-            }
-            let ink = if i == last { p.text } else { p.text_dim };
-            let room = c.rect.w - 2.0 * D.crumb_pad as f32;
-            let top = c.rect.y + (c.rect.h - line_height(D.body_size)) / 2.0;
-            text_fit(
-                out,
-                &c.label,
-                D.body_size,
-                c.rect.x + D.crumb_pad as f32,
-                top,
-                room,
-                ink,
-            );
-            if i < last {
-                let x = c.rect.right() + D.nav_gap as f32;
-                symbol(
-                    out,
-                    Symbol::ChevronRight,
-                    p.text_dim,
-                    D.crumb_icon,
-                    x,
-                    bar.middle(),
-                );
-            }
-        }
-    }
-
-    // List or grid.
-    let sp = D.switch_pad as f32;
-    let seg = Rect::new(
-        l.list.x - sp,
-        l.list.y - sp,
-        l.grid.right() - l.list.x + 2.0 * sp,
-        l.list.h + 2.0 * sp,
-    );
-    round_fill(out, seg, seg.h / 2.0, FileDialog::fill(p));
-    for (r, target, icon, mode) in [
-        (l.list, Target::List, Symbol::List, Mode::List),
-        (l.grid, Target::Grid, Symbol::Grid, Mode::Grid),
-    ] {
-        let on = dialog.mode == mode;
-        if let Some(color) = state_fill(p, on, dialog.hover == target, dialog.pressed == target) {
-            round_fill(out, r, r.h / 2.0, color);
-        }
-        let ink = if on { p.text } else { p.text_dim };
-        let size = D.nav_icon;
-        symbol(
-            out,
-            icon,
-            ink,
-            size,
-            r.x + (r.w - size as f32) / 2.0,
-            r.middle(),
-        );
-    }
-}
-
-fn footer(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
-    let p = style.palette;
-    let f = &dialog.footer;
-    let line = dialog.layout.footer;
-    if let Some(hair) = rounded(line.x, line.y, line.w, 1.0, 0.0) {
-        fill(out, &hair, FileDialog::selected(p));
-    }
-    if f.filter.w > 0.0 {
-        let r = f.filter;
-        let hover = dialog.menu.is_some() || dialog.hover == Target::Filter;
-        let state = (hover, dialog.pressed == Target::Filter);
-        paint::button_ground(out, p, r, D.nav_radius as f32, state);
-        let pad = D.button_pad as f32;
-        let icon = D.crumb_icon;
-        symbol(
-            out,
-            Symbol::Document,
-            p.text,
-            icon + 2,
-            r.x + pad,
-            r.middle(),
-        );
-        let tx = r.x + pad + (icon + 2) as f32 + D.card_pad as f32;
-        let room = r.right() - pad - icon as f32 - D.card_pad as f32 - tx;
-        let top = r.y + (r.h - line_height(D.body_size)) / 2.0;
+    if !any {
+        let top = line.middle() - line_height(D.small_size) / 2.0;
         text_fit(
             out,
-            &dialog.texts.filter,
-            D.body_size,
-            tx,
+            tr(AFTER_INSTALL),
+            D.small_size,
+            pad,
             top,
-            room,
-            p.text,
-        );
-        symbol(
-            out,
-            Symbol::ChevronDown,
+            c.cancel.x - pad * 2.0,
             p.text_dim,
-            icon,
-            r.right() - pad - icon as f32,
-            r.middle(),
         );
     }
-    let t = f.toggle;
-    paint::switch(out, p, t.x, t.middle(), dialog.browser.show_hidden);
-    let label_x = D.toggle_width as f32 + D.card_pad as f32 * 1.5;
-    text_in(out, tr(HIDDEN), D.small_size, t, label_x, p.text);
-    let hover = |target| dialog.hover == target;
-    let pressed = |target| dialog.pressed == target;
+    let hover = |t| dialog.hover == t;
+    let pressed = |t| dialog.pressed == t;
     paint::pill(
         out,
         p,
-        f.cancel,
+        c.cancel,
         tr(CANCEL),
         false,
         true,
         hover(Target::Cancel),
         pressed(Target::Cancel),
     );
-    let on = dialog.texts.accept_on;
-    paint::pill(
-        out,
-        p,
-        f.accept,
-        &dialog.texts.accept,
-        true,
-        on,
-        hover(Target::Accept),
-        pressed(Target::Accept),
-    );
-}
-
-/// The menu of filters above the filter pill.
-fn menu(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
-    let p = style.palette;
-    let Some(rows) = &dialog.menu else { return };
-    let (Some(first), Some(last)) = (rows.first(), rows.last()) else {
-        return;
-    };
-    let pad = D.card_pad as f32;
-    let card = Rect::new(
-        first.x - pad,
-        first.y - pad,
-        first.w + 2.0 * pad,
-        last.bottom() - first.y + 2.0 * pad,
-    );
-    round_fill(out, card, D.card_radius as f32, p.surface_alt);
-    if let Some(edge) = rounded(
-        card.x + 0.5,
-        card.y + 0.5,
-        card.w - 1.0,
-        card.h - 1.0,
-        D.card_radius as f32,
-    ) {
-        stroke(out, &edge, FileDialog::selected(p), 1.0);
-    }
-    for (i, (r, filter)) in rows.iter().zip(dialog.browser.filters.iter()).enumerate() {
-        let target = Target::Menu(i);
-        if let Some(color) = state_fill(p, false, dialog.hover == target, dialog.pressed == target)
-        {
-            round_fill(out, *r, D.nav_radius as f32, color);
-        }
-        let x = r.x + D.nav_pad as f32;
-        if dialog.browser.filter == Some(i) {
-            symbol(
-                out,
-                Symbol::Check,
-                p.accent,
-                Controls::SYMBOL_SIZE,
-                x,
-                r.middle(),
-            );
-        }
-        let tx = x + Controls::SYMBOL_SIZE as f32 + D.card_pad as f32;
-        let top = r.y + (r.h - line_height(D.body_size)) / 2.0;
-        text_fit(
-            out,
-            &filter.name,
-            D.body_size,
-            tx,
-            top,
-            r.right() - D.nav_pad as f32 - tx,
-            p.text,
-        );
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::portal::Options;
-
-    #[test]
-    fn a_frame_covers_the_window_with_glass() {
-        let theme = niwoe_config::ThemeConfig::default();
-        let style = Style::from_theme(&theme);
-        let (w, h) = (900u32, 600u32);
-        let mut dialog = Dialog::new("Datei öffnen".into(), &Options::default(), "/".into());
-        dialog.browser.start();
-        dialog.resize(w as i32, h as i32);
-        let icons = Icons::default();
-        let frame = Frame {
-            style: &style,
-            icons: &icons,
-            ground: niwoe_tokens::WindowBar::ground(style.palette),
-        };
-        let mut pixels = vec![0u8; (w * h * 4) as usize];
-        let (mut scratch, mut names) = (None, Names::default());
-        render(&mut pixels, w, h, &dialog, &frame, &mut scratch, &mut names);
-        let at = |x: u32, y: u32| pixels[((y * w + x) * 4 + 3) as usize];
-        assert!(at(w / 2, h / 2) >= 200, "glass in the middle");
-        assert_eq!(at(0, 0), 0, "rounded corner stays clear");
-        assert!(scratch.is_some(), "the files have their own canvas");
+    if c.accept.w > 0.0 {
+        let on = c.selected.is_some();
+        let (h, pr) = (hover(Target::Accept), pressed(Target::Accept));
+        paint::pill(out, p, c.accept, tr(OPEN), true, on, h, pr);
     }
 }

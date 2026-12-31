@@ -661,7 +661,7 @@ Entwurf „NIWOE Store im Hub“ (21.12.2026), gebaut am 21.12.2026.
 
 ## Musiksammlung
 
-Maße in `niwoe-tokens/src/music.rs`, Glas wie der Dateidialog; niri malt dem
+Maße in `niwoe-tokens/src/music.rs`, Maße wie „Öffnen mit“; niri malt dem
 Fenster keinen Grund unter (`draw-border-with-background false`), sonst färbt
 der Fokusring das Glas. Linke Spalte und Spielerleiste liegen eine Stufe über
 der Mitte. Der laufende Titel steht in Akzentfarbe mit Abspielzeichen, sonst
@@ -768,10 +768,7 @@ eigene Symbole (`assets/icons`): abgerundete Kachel mit Verlauf, weißes
 Zeichen, je Programm eine Farbe. Lesbar ab 22 px.
 
 - Programme, Ordner und Dateitypen kommen aus dem Icon-Theme (Breeze), in der
-  Leiste, im Dateimanager und im Dateidialog (`niwoe-folder/icons.rs`).
-- Die eigenen Ordner (Schreibtisch, Dokumente, Downloads, Musik, Bilder,
-  Videos, Vorlagen, Öffentlich, Projekte) haben ihr eigenes Bild. Erkannt am Ort
-  laut `user-dirs.dirs`, nicht am Namen (`niwoe-folder/theme.rs`).
+  Leiste und in „Öffnen mit“ (`niwoe-portal/src/icons.rs`).
 - Kein Kasten dahinter. Bis ein Symbol geladen ist, bleibt der Platz leer; ein
   Liniensymbol steht nur dort, wo das Theme keines hat.
 - Die einfarbigen Liniensymbole der Bedienelemente (`effect::Symbol`) bleiben.

@@ -1,59 +1,28 @@
 //! The window side: one window per open dialog, on the main thread.
 //!
 //! Event-driven: the loop sleeps until the D-Bus side sends a request,
-//! Wayland sends an event, the file worker answers or a watched folder
-//! changes; a window draws only when something changed.
+//! Wayland sends an event or the worker answers; a window draws only when something changed.
 
-mod arrange;
 mod chooser;
 mod chooser_side;
-mod clip;
-mod confirm;
-mod content;
 mod dialog;
-mod dialog_chooser;
-mod dialog_keys;
-mod hold;
 mod host;
 mod layout;
 mod paint;
-mod previews;
 mod render;
-mod render_chooser;
-mod render_files;
-mod render_preview;
-mod render_save;
-mod render_search;
-mod save;
-mod search;
-mod sidebar;
-mod texts;
-mod watch;
-mod widths;
 mod window;
 mod wl;
-mod worker_side;
-
-use std::path::PathBuf;
-use std::sync::Arc;
-use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::Shape;
 
 use smithay_client_toolkit::reexports::calloop::channel::{channel, Event};
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
 use wayland_client::protocol::wl_buffer::WlBuffer;
 
-use crate::activity::Activity;
-use crate::files::crumbs;
-use crate::files::icons::Icons;
-use crate::files::previewer::{Previewer, Request};
-use crate::files::worker::{Done, Job, Worker};
-use crate::files::{recent, uri};
+use crate::icons::Icons;
 use crate::portal::{Answer, Ask, ToUi};
+use crate::worker::{Done, Worker};
 use dialog::Action;
 use niwoe_client::keyboard::Keyboard;
-use niwoe_scene::field;
-use watch::Watch;
 use window::Window;
 use wl::Wl;
 
@@ -62,9 +31,6 @@ struct Pointer {
     window: Option<u32>,
     x: f64,
     y: f64,
-    /// Its last way in, and what it shows since.
-    entered: u32,
-    shape: Option<Shape>,
 }
 
 pub struct Ui {
@@ -76,18 +42,13 @@ pub struct Ui {
     pointer: Pointer,
     keyboard_window: Option<u32>,
     keyboard: Keyboard,
-    clipboard: clip::Clipboard,
     font_loaded: bool,
     worker: Option<Worker>,
-    previewer: Option<Previewer>,
     icons: Icons,
-    watch: Option<Watch>,
-    /// Windows whose folder changed, read again after a pause.
-    changed: Vec<u32>,
 }
 
 impl Ui {
-    pub fn new(handle: LoopHandle<'static, Ui>, activity: Arc<Activity>) -> Self {
+    pub fn new(handle: LoopHandle<'static, Ui>) -> Self {
         Self {
             running: true,
             handle,
@@ -97,13 +58,9 @@ impl Ui {
             pointer: Pointer::default(),
             keyboard_window: None,
             keyboard: Keyboard::default(),
-            clipboard: clip::Clipboard::new(activity),
             font_loaded: false,
             worker: None,
-            previewer: None,
             icons: Icons::default(),
-            watch: None,
-            changed: Vec::new(),
         }
     }
 
@@ -136,9 +93,6 @@ impl Ui {
             let _ = ask.reply.send(Answer::Failed);
             return;
         }
-        if self.watch.is_none() {
-            self.watch = Watch::new(&self.handle);
-        }
         // Mode and language may have changed since the last dialog.
         let config = niwoe_config::NiwoeConfig::load();
         config.apply();
@@ -165,9 +119,6 @@ impl Ui {
         let Some(wl) = self.wl.as_ref() else { return };
         let id = self.next_id;
         self.next_id = self.next_id.wrapping_add(1).max(1);
-        let home = std::env::var_os("HOME")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| "/".into());
         let host = host::find(&ask.app_id);
         // Without a parent window the caller may have no window at all;
         // the focused one would then name the wrong program.
@@ -179,28 +130,11 @@ impl Ui {
         } else {
             ask.app_id.clone()
         };
-        let start = recent::file()
-            .filter(|_| !app.is_empty())
-            .and_then(|f| recent::load(&f, &app));
-        let mut window = Window::open(
-            ask,
-            id,
-            wl,
-            (style, text_percent),
-            &wl.qh,
-            home,
-            host.as_ref(),
-            start,
-        );
+        let mut window = Window::open(ask, id, wl, (style, text_percent), &wl.qh, host.as_ref());
         window.app_id = app;
         wl.flush();
         self.ask_setup(&window);
-        if window.dialog.chooser.is_some() {
-            self.ask_apps(&window);
-        } else {
-            let generation = window.dialog.browser.start();
-            self.list(&window, generation);
-        }
+        self.ask_apps(&window);
         self.windows.push(window);
     }
 
@@ -211,7 +145,6 @@ impl Ui {
         let (wl, mut queue) = Wl::connect()?;
         let conn = wl.conn.clone();
         self.wl = Some(wl);
-        self.listen_clipboard();
         // Seat capabilities and the blur capability arrive now.
         if let Err(e) = queue.roundtrip(self) {
             self.wl = None;
@@ -236,35 +169,12 @@ impl Ui {
                 }
             })
             .map_err(|e| format!("worker channel: {e}"))?;
-        let previewer = Previewer::spawn(tx.clone());
-        self.previewer = Some(previewer);
-        self.worker = Some(Worker::spawn(tx));
+        self.worker = Some(Worker::spawn(tx).map_err(|e| format!("worker: {e}"))?);
         Ok(())
     }
 
-    /// Ask the worker for window's folder in listing `generation`.
     fn draw_dirty(&mut self) {
         let Some(wl) = self.wl.as_ref() else { return };
-        for w in self.windows.iter_mut().filter(|w| w.dirty) {
-            let Some(previewer) = self.previewer.as_ref() else {
-                break;
-            };
-            let b = &w.dialog.browser;
-            let (generation, latest) = (b.generation, b.latest.clone());
-            for want in w.dialog.wanted() {
-                previewer.send(Request {
-                    window: w.id,
-                    generation,
-                    latest: latest.clone(),
-                    key: want.key,
-                    path: want.path,
-                    mime: want.mime,
-                    mtime: want.mtime,
-                    size: want.size,
-                    px: want.px,
-                });
-            }
-        }
         for w in &mut self.windows {
             w.draw(wl, &wl.qh, &self.icons);
         }
@@ -289,36 +199,16 @@ impl Ui {
                 self.with_window(Some(id), |w, _, _| w.dirty = true);
                 self.draw_dirty();
             }
-            Action::List(generation) => {
-                if let Some(i) = self.windows.iter().position(|w| w.id == id) {
-                    self.list(&self.windows[i], generation);
-                    self.windows[i].dirty = true;
-                }
-                self.draw_dirty();
-            }
             Action::Move => {
                 let seat = self.wl.as_ref().and_then(|wl| wl.seat.clone());
                 if let (Some(seat), Some(serial)) = (seat, serial) {
                     self.with_window(Some(id), |w, _, _| w.toplevel._move(&seat, serial));
                 }
             }
-            Action::Bookmark(path) => {
-                if let Some(worker) = self.worker.as_ref() {
-                    worker.send(Job::Bookmark { path });
-                }
-                self.with_window(Some(id), |w, _, _| w.dirty = true);
-                self.draw_dirty();
-            }
-            Action::Paste => self.ask_clipboard(id),
-            Action::Copy(copied, then) => {
-                self.copy(copied);
-                self.apply(id, *then, serial);
-            }
             Action::Install(_) | Action::Store(_) => self.chooser_action(id, action),
             Action::Answer(answer) => {
-                match &answer {
-                    Answer::Files { uris } => tracing::info!(id, files = uris.len(), "chosen"),
-                    _ => tracing::info!(id, "cancelled by the user"),
+                if answer == Answer::Cancelled {
+                    tracing::info!(id, "cancelled by the user");
                 }
                 self.finish(id, answer);
             }
@@ -332,24 +222,8 @@ impl Ui {
         };
         let mut window = self.windows.swap_remove(i);
         self.chosen_app(&window, &answer);
-        if let (Answer::Files { uris }, Some(worker)) = (&answer, self.worker.as_ref()) {
-            // "Zuletzt verwendet", as GTK's own dialog notes it.
-            let paths = uris.iter().filter_map(|u| uri::to_path(u)).collect();
-            let app = window.app_id.clone();
-            worker.send(Job::Used { paths, app });
-        }
-        if matches!(answer, Answer::Files { .. }) && !window.app_id.is_empty() {
-            // The next dialog of this program opens here.
-            let dir = &window.dialog.browser.dir;
-            if let Some(Err(e)) = recent::file().map(|f| recent::store(&f, &window.app_id, dir)) {
-                tracing::warn!("last folder not kept: {e}");
-            }
-        }
         window.answer(answer);
         window.destroy();
-        if let Some(watch) = self.watch.as_mut() {
-            watch.remove(id);
-        }
         if self.pointer.window == Some(id) {
             self.pointer.window = None;
         }
@@ -395,28 +269,17 @@ impl Ui {
             return;
         };
         let (x, y) = (self.pointer.x, self.pointer.y);
-        let mods = self.keyboard.mods();
         let mut action = Action::None;
         self.with_window(Some(id), |w, _, _| {
             action = if !w.accepts_input() {
                 Action::None
             } else if pressed {
-                w.dialog.press(x, y, time, mods.ctrl, mods.shift)
+                w.dialog.press(x, y, time)
             } else {
                 w.dialog.release(x, y)
             };
         });
         self.apply(id, action, Some(serial));
-    }
-
-    fn pointer_context(&mut self) {
-        let Some(id) = self.pointer.window else {
-            return;
-        };
-        let (x, y) = (self.pointer.x, self.pointer.y);
-        let mut action = Action::None;
-        self.with_window(Some(id), |w, _, _| action = w.dialog.context_at(x, y));
-        self.apply(id, action, None);
     }
 
     fn pointer_wheel(&mut self, dy: f64) {
@@ -426,7 +289,7 @@ impl Ui {
         let (x, y) = (self.pointer.x, self.pointer.y);
         let mut redraw = false;
         self.with_window(Some(id), |w, _, _| {
-            redraw = w.dialog.wheel(x, dy);
+            redraw = w.dialog.chooser.wheel(dy);
             // What lies under the pointer changed with the scroll.
             redraw |= w.dialog.pointer_moved(x, y);
         });
@@ -439,7 +302,7 @@ impl Ui {
         let Some(id) = self.keyboard_window else {
             return;
         };
-        let Some((k, text)) = self.keyboard.press(key) else {
+        let Some((k, _)) = self.keyboard.press(key) else {
             return;
         };
         if niwoe_scene::keys::repeats(k) {
@@ -448,7 +311,7 @@ impl Ui {
         } else {
             self.keyboard.stop_repeat(&self.handle, None);
         }
-        self.dispatch_key(id, k, &text);
+        self.dispatch_key(id, k);
     }
 
     fn key_released(&mut self, key: u32) {
@@ -460,21 +323,17 @@ impl Ui {
             self.keyboard.stop_repeat(&self.handle, None);
             return;
         };
-        let (k, text) = self.keyboard.translate(key);
-        self.dispatch_key(id, k, &text);
+        let (k, _) = self.keyboard.translate(key);
+        self.dispatch_key(id, k);
     }
 
-    fn dispatch_key(&mut self, id: u32, key: dialog_keys::Key, text: &str) {
-        let mods = self.keyboard.mods();
+    fn dispatch_key(&mut self, id: u32, key: dialog::Key) {
         let mut action = Action::None;
         self.with_window(Some(id), |w, _, _| {
             if w.accepts_input() {
-                action = w.dialog.key(key, mods, text);
+                action = w.dialog.chooser.key(key);
             }
         });
-        if let Action::Answer(Answer::Cancelled) = action {
-            tracing::info!(id, "Escape: cancelled");
-        }
         self.apply(id, action, None);
     }
 

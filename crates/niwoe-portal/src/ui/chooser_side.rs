@@ -5,10 +5,10 @@
 use super::dialog::Action;
 use super::window::Window;
 use super::Ui;
-use crate::files::choices::Choices;
-use crate::files::install::Step;
-use crate::files::worker::Job;
+use crate::choices::Choices;
+use crate::install::Step;
 use crate::portal::Answer;
+use crate::worker::{Done, Job};
 use niwoe_i18n::t;
 
 /// A program's icon in `window`, in physical pixels.
@@ -18,14 +18,12 @@ fn app_icon_size(window: &Window) -> u32 {
 }
 
 impl Ui {
-    /// Ask the worker for the places and the asking program.
+    /// Ask the worker for the asking program.
     pub(super) fn ask_setup(&self, window: &Window) {
         if let Some(worker) = self.worker.as_ref() {
             worker.send(Job::Setup {
                 window: window.id,
                 app_id: window.app_id.clone(),
-                theme: self.icons.theme(),
-                size: app_icon_size(window),
             });
         }
     }
@@ -38,25 +36,17 @@ impl Ui {
         if self.windows[i].rescale() {
             let w = &self.windows[i];
             self.ask_setup(w);
-            if w.dialog.chooser.is_some() {
-                self.ask_apps(w);
-            } else if let Some(worker) = self.worker.as_ref() {
-                let d = niwoe_tokens::FileDialog::DEFAULT;
-                for size in [d.pill_icon, d.list_icon, d.grid_icon] {
-                    let all = w.dialog.browser.entries.iter().map(|e| e.icon());
-                    self.icons.want(worker, all, w.dialog.scale.len(size));
-                }
-            }
+            self.ask_apps(w);
         }
         self.draw_dirty();
     }
 
     /// Ask the worker what to offer in `window`.
     pub(super) fn ask_apps(&self, window: &Window) {
-        let (Some(c), Some(worker)) = (window.dialog.chooser.as_deref(), self.worker.as_ref())
-        else {
+        let Some(worker) = self.worker.as_ref() else {
             return;
         };
+        let c = &window.dialog.chooser;
         worker.send(Job::Apps {
             window: window.id,
             mime: c.mime.clone(),
@@ -70,9 +60,7 @@ impl Ui {
         let Some(w) = self.windows.iter_mut().find(|w| w.id == id) else {
             return;
         };
-        let Some(c) = w.dialog.chooser.as_deref_mut() else {
-            return;
-        };
+        let c = &mut w.dialog.chooser;
         let installed = c
             .installing
             .as_ref()
@@ -99,23 +87,16 @@ impl Ui {
         w.dirty = true;
         // "Nach der Installation öffnet die Datei von selbst."
         if let Some(package) = installed {
-            let answer = w.dialog.chooser.as_deref().and_then(|c| {
-                c.data.as_ref().filter(|d| d.any())?;
-                c.answer()
-            });
-            match answer {
+            let c = &mut w.dialog.chooser;
+            let fits = c.data.as_ref().is_some_and(Choices::any);
+            match c.answer().filter(|_| fits) {
                 Some(answer) => {
                     tracing::info!(id, package, "installed program opens the file");
                     self.finish(id, answer);
                     return;
                 }
                 None => {
-                    if let Some(x) = w
-                        .dialog
-                        .chooser
-                        .as_deref_mut()
-                        .and_then(|c| c.installing.as_mut())
-                    {
+                    if let Some(x) = c.installing.as_mut() {
                         let error = t!("The app does not open this type.");
                         x.set(1.0, true, Some(error.into()));
                     }
@@ -129,12 +110,7 @@ impl Ui {
         let Some(w) = self.windows.iter_mut().find(|w| w.id == id) else {
             return;
         };
-        let Some(x) = w
-            .dialog
-            .chooser
-            .as_deref_mut()
-            .and_then(|c| c.installing.as_mut())
-        else {
+        let Some(x) = w.dialog.chooser.installing.as_mut() else {
             return;
         };
         let again = match step {
@@ -174,9 +150,7 @@ impl Ui {
             return;
         };
         tracing::info!(handle, n = choices.len(), "choices updated");
-        if let Some(c) = self.windows[i].dialog.chooser.as_deref_mut() {
-            c.sent = choices;
-        }
+        self.windows[i].dialog.chooser.sent = choices;
         self.ask_apps(&self.windows[i]);
     }
 
@@ -218,5 +192,27 @@ impl Ui {
                 id: choice.clone(),
             });
         }
+    }
+
+    pub(super) fn worker_done(&mut self, done: Done) {
+        match done {
+            Done::Icon { of, size, image } => {
+                let found = image.is_some();
+                self.icons.arrived(of, size, image);
+                for w in self.windows.iter_mut().filter(|_| found) {
+                    w.dirty = true;
+                }
+            }
+            Done::Setup { window, app } => {
+                if let Some(w) = self.windows.iter_mut().find(|w| w.id == window) {
+                    w.dialog.app = app;
+                    w.dialog.relayout();
+                    w.dirty = true;
+                }
+            }
+            Done::Apps { window, choices } => self.apps_done(window, *choices),
+            Done::Install { window, step } => self.install_step(window, step),
+        }
+        self.draw_dirty();
     }
 }

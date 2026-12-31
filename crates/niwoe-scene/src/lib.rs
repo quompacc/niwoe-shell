@@ -9,7 +9,6 @@ pub mod backdrop;
 pub mod boot_images;
 pub mod card;
 pub mod clock;
-pub mod columns;
 pub mod draw;
 pub mod field;
 pub mod fonts;

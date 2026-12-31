@@ -1,15 +1,14 @@
 //! "Öffnen mit" (board 07): the state of the dialog, where its parts lie
 //! and what pointer and keys do. The programs come from the worker
-//! (`files::choices`); a program from the store is installed by
-//! `files::install`. Drawing is in `render_chooser.rs`.
+//! (`choices.rs`); a program from the store is installed by
+//! `install.rs`. Drawing is in `render_chooser.rs`.
 
 use niwoe_i18n::{mark, t, tr};
 use niwoe_tokens::FileDialog;
 
-use super::dialog::Action;
-use super::dialog_keys::Key;
+use super::dialog::{Action, Key};
 use super::layout::{Rect, Target};
-use crate::files::choices::{Choices, Program};
+use crate::choices::{Choices, Program};
 use crate::portal::Answer;
 
 const D: FileDialog = FileDialog::DEFAULT;

@@ -113,8 +113,8 @@ werden nie ausgeführt oder geladen.
 ## Ein Bild ohne Fenster
 
 `niwoe-preview --picture <Punkte> <Ziel.png> <Datei>` zeichnet ein einzelnes kleines Bild.
-Dateimanager und Dateidialog rufen das auf (`niwoe_folder::outside`), so gibt es nur einen
-Ort, der fremde Formate liest.
+Der Dateimanager ruft das auf (`system/preview/niwoe-preview.thumbnailer`), ebenso die Vorschau
+selbst für Zeichnungen (`outside.rs`). So gibt es nur einen Ort, der fremde Formate liest.
 
 ## Standardprogramm
 

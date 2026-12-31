@@ -1,0 +1,14 @@
+# Which program shows the file dialogs is read when the portal starts: without
+# this they would fail after an update until the next login.
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Target = etc/xdg-desktop-portal/*.conf
+Target = usr/share/xdg-desktop-portal/portals/*.portal
+
+[Action]
+Description = Restarting the desktop portal of who is logged in...
+When = PostTransaction
+Exec = /bin/sh -c 'for d in /run/user/*/bus; do u=${d#/run/user/}; [ -S "$d" ] && timeout 10 systemctl --user -M "${u%/bus}@" try-restart xdg-desktop-portal.service; done; :'

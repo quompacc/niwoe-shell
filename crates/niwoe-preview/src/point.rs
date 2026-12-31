@@ -377,7 +377,7 @@ impl App {
 
     fn follow(&mut self, link: &str) -> Action {
         if let Some(name) = link.strip_prefix('#') {
-            let plain = niwoe_folder::uri::to_path(&format!("file:///{name}"));
+            let plain = niwoe_mime::uri::to_path(&format!("file:///{name}"));
             let plain = plain.as_deref().and_then(|p| p.to_str());
             let name = plain.and_then(|p| p.strip_prefix('/')).unwrap_or(name);
             let page = self.page.as_ref();

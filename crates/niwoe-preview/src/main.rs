@@ -9,6 +9,7 @@ mod bar;
 mod book;
 mod card;
 mod cells;
+mod crew;
 mod edit;
 mod faces;
 mod file;
@@ -20,6 +21,7 @@ mod mark;
 mod marks;
 mod model;
 mod office;
+mod outside;
 mod page;
 mod paper;
 mod pdf;
@@ -41,6 +43,7 @@ mod solid_zip;
 mod still;
 mod syntax;
 mod table;
+mod thumb;
 mod ui;
 mod words;
 mod wrap;
@@ -86,6 +89,6 @@ fn main() {
 
 /// The file of an argument: a path or a `file://` address.
 fn start(given: &std::ffi::OsStr, here: &Path) -> PathBuf {
-    let address = given.to_str().and_then(niwoe_folder::uri::to_path);
+    let address = given.to_str().and_then(niwoe_mime::uri::to_path);
     address.unwrap_or_else(|| here.join(given))
 }

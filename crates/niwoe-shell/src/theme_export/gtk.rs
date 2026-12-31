@@ -72,10 +72,27 @@ pub(super) fn libadwaita_css(modes: &Modes) -> String {
          * these colour variables from the user's gtk.css.\n \
          */\n\n\
          :root {{\n{light}}}\n\n\
-         @media (prefers-color-scheme: dark) {{\n  :root {{\n{dark}  }}\n}}\n",
+         @media (prefers-color-scheme: dark) {{\n  :root {{\n{dark}  }}\n}}\n\n{signs}",
+        signs = window_signs(),
         light = variables(&modes.light).replace("    --", "  --"),
         dark = variables(&modes.dark),
     )
+}
+
+/// Breeze has arrows on the window buttons; NIWOE's own windows have a line
+/// and a square, as Adwaita, which every GTK program brings along.
+fn window_signs() -> String {
+    let sign = |on: &str, name: &str| {
+        format!(
+            "{on} > image {{\n  -gtk-icon-source: -gtk-recolor(url(\"file:///usr/share/icons/Adwaita/symbolic/ui/window-{name}-symbolic.svg\"));\n}}\n"
+        )
+    };
+    sign("windowcontrols > button.minimize", "minimize")
+        + &sign("windowcontrols > button.maximize", "maximize")
+        + &sign(
+            "window.maximized windowcontrols > button.maximize",
+            "restore",
+        )
 }
 
 /// One mode's variables. In high contrast also the opacities libadwaita

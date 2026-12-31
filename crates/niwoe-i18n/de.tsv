@@ -1,5 +1,4 @@
 # English<TAB>German, sorted. See src/lib.rs for the rules.
- Hidden files are not included.	 Versteckte Dateien sind nicht dabei.
  · Minimized	 · Minimiert
  · minimized	 · minimiert
 (no subject)	(kein Betreff)
@@ -12,11 +11,7 @@
 1 album	1 Album
 1 app	1 Programm
 1 byte	1 Byte
-1 file	1 Datei
-1 file is hidden by the filter “{filter}”.	1 Datei ist durch den Filter „{filter}“ ausgeblendet.
-1 folder	1 Ordner
 1 item	1 Objekt
-1 line	1 Zeile
 1 more package	1 weiteres Paket
 1 package updated	1 Paket aktualisiert
 1 print job	1 Druckauftrag
@@ -31,7 +26,6 @@ A cover is open	Eine Klappe ist offen
 A field has no name yet	Eine Angabe hat noch keinen Namen
 A mail did not go out. It is on the left, with the reason.	Eine Mail ging nicht hinaus. Sie steht links, mit dem Grund.
 A mail is still being sent. Then the window closes.	Eine Mail wird noch gesendet. Danach schließt sich das Fenster.
-A name must not contain “/”. Suggestion: “{name}”.	Ein Name darf kein „/“ enthalten. Vorschlag: „{name}“.
 A package has no valid signature. It was not installed.	Ein Paket hat keine gültige Signatur. Es wurde nicht installiert.
 A package was not found in the repositories.	Ein Paket wurde in den Paketquellen nicht gefunden.
 A port is a number up to 65535	Ein Port ist eine Zahl bis 65535
@@ -58,7 +52,6 @@ Active	Aktiv
 Add	Hinzufügen
 Add a folder …	Ordner hinzufügen …
 Add account	Konto hinzufügen
-Add bookmark	Lesezeichen hinzufügen
 Add songs with the second mouse button	Titel kommen mit der rechten Maustaste hinein
 Add to a new list …	Zu einer neuen Liste …
 Add to “{list}”	Zu „{list}“ hinzufügen
@@ -71,7 +64,6 @@ Albums	Alben
 All devices, including the camera	Alle Geräte, auch die Kamera
 All entries	Alle Einträge
 All file types	Alle Dateitypen einzeln
-All files	Alle Dateien
 All files in your personal folder	Alle Dateien in deinem persönlichen Ordner
 All files, in your folder and in the system	Alle Dateien, in deinem Ordner und im System
 All inboxes	Alle Posteingänge
@@ -133,7 +125,6 @@ Available	Verfügbar
 B##letter on the button for bold	F
 Bar at the bottom with your apps	Leiste unten mit deinen Programmen
 Bar at the top in three parts	Leiste oben in drei Teilen
-BOOKMARKS	LESEZEICHEN
 Back	Zurück
 Back mouse button	Maustaste zurück
 Back up again	Wieder sichern
@@ -170,7 +161,6 @@ C##key	K
 CATEGORIES	KATEGORIEN
 Choose a driver	Treiber wählen
 Choose one below. It then stays and is offered in every program.	Wähle unten einen aus. Er bleibt dann und steht in jedem Programm zur Auswahl.
-CHOSEN	GEWÄHLT
 COLLECTION	SAMMLUNG
 Color world	Farbwelt
 CONNECTIONS	VERBINDUNGEN
@@ -189,7 +179,6 @@ Change master password	Hauptpasswort ändern
 Change password	Passwort ändern
 Change the place of the backup?	Ort der Sicherung wechseln?
 Change your name	Deinen Namen ändern
-Changed	Geändert
 Changing …	Ändert …
 Changing …##volume	Wird geändert …
 Check failed	Prüfen fehlgeschlagen
@@ -201,7 +190,6 @@ Checking sending …	Prüfe das Senden …
 Checking …	Wird geprüft …
 Choose	Auswählen
 Choose a backup	Stand wählen
-Choose a folder	Ordner wählen
 Choose a mail to read it.	Wähle eine Mail, um sie zu lesen.
 Choose a master password first	Wähle zuerst ein Hauptpasswort
 Choose a music folder	Musikordner wählen
@@ -213,14 +201,12 @@ Choose key file	Schlüsseldatei auswählen
 Choose the file your passwords are in.	Wähle die Datei, in der deine Passwörter liegen.
 Choose the folder the backup is in.	Wähle den Ordner, in dem die Sicherung liegt.
 Choose “Einen Snapshot wiederherstellen” (restore a snapshot) in the boot menu.	Im Startmenü „Einen Snapshot wiederherstellen“ wählen.
-Choose “{name}”	„{name}“ wählen
 Choose …	Auswählen …
 Chosen automatically	Automatisch gewählt
 Chosen by you	Von dir gewählt
 City or country	Stadt oder Land
 Clear all	Alle löschen
 Clear history	Verlauf leeren
-Clear search	Suche leeren
 Clipboard	Zwischenablage
 Clipboard history	Verlauf der Zwischenablage
 Close	Schließen
@@ -244,7 +230,6 @@ Connecting …	Verbinde …
 Connection	Verbindung
 Connection lost	Verbindung unterbrochen
 Connections	Verbindungen
-Content	Inhalt
 Continue in the store	Im Store weitersuchen
 Control other programs and services	Andere Programme und Dienste steuern
 Copenhagen	Kopenhagen
@@ -255,9 +240,7 @@ Copy the whole text	Ganzen Text kopieren
 Copy what you need from there.	Kopiere von dort heraus, was du brauchst.
 Copy##mail	Kopie
 Copy, also with a right click	Kopieren, auch mit Rechtsklick
-Count	Anzahl
 Create	Anlegen
-Creating a folder is not allowed here.	Hier darf kein Ordner angelegt werden.
 Creating …	Wird angelegt …
 Ctrl	Strg
 Ctrl+L	Strg+L
@@ -290,7 +273,6 @@ Development	Entwicklung
 Device	Gerät
 Device status unavailable	Gerätestatus nicht verfügbar
 Devices	Geräte
-Dimensions	Abmessungen
 Dimmer	Dunkler
 Discard	Verwerfen
 Disconnect	Trennen
@@ -302,14 +284,12 @@ Display {number}	Bildschirm {number}
 Displays	Anzeige
 Do not disturb	Nicht stören
 Do not start with the login	Nicht mehr mit der Anmeldung starten
-Documents	Dokumente
 Documents folder	Ordner Dokumente
 Does the device show the same code?	Zeigt das Gerät denselben Code?
 Don't save	Nicht speichern
 Done##set up	Fertig
 Done.	Fertig.
 Downloading …	Wird geladen …
-Downloads	Downloads
 Downloads folder	Ordner Downloads
 Drafts	Entwürfe
 Drawing the mail …	Die Mail wird gezeichnet …
@@ -326,7 +306,6 @@ End	Ende
 End session	Sitzung beenden
 End the recording	Aufnahme beenden
 English (US)	Englisch (US)
-Enter a name.	Gib einen Namen ein.
 Enter confirms, Esc cancels	Enter bestätigt, Esc bricht ab
 Enter the code of the device	Code des Geräts eingeben
 Error	Fehler
@@ -345,9 +324,7 @@ Expires tomorrow	Läuft morgen ab
 Expires##password	Läuft ab
 Extend	Erweitern
 FALSE	FALSCH
-FILES · {count}	DATEIEN · {count}
 Films and running updates keep it awake.	Filme und laufende Updates halten den Rechner wach.
-FOLDERS	ORDNER
 Forest	Wald
 FREE	FREI
 From now on a touch opens it again	Ab jetzt öffnet eine Berührung sie wieder
@@ -368,7 +345,6 @@ Files	Dateien
 Files cannot be chosen at the moment	Dateien lassen sich gerade nicht auswählen
 Files in {path}	Dateien in {path}
 Files of the system	Dateien des Systems
-Files that still exist	Dateien, die es noch gibt
 Files you have now are never overwritten.	Vorhandene Dateien werden nie überschrieben.
 Fill	Füllen
 Finish: Print or Stop in the panel	Beenden: Druck oder Stopp in der Leiste
@@ -392,7 +368,6 @@ Focus window above	Fenster darüber wählen
 Focus window below	Fenster darunter wählen
 Focus window on the left	Fenster links wählen
 Focus window on the right	Fenster rechts wählen
-Folder	Ordner
 Folder for the backup	Ordner für die Sicherung
 Folder##entry	Ordner
 Folders that are left out	Ausgenommene Ordner
@@ -407,7 +382,6 @@ Forward mouse button	Maustaste vor
 Forwarded mail	Weitergeleitete Mail
 Found in the network	Im Netzwerk gefunden
 Free	Frei
-Free space	Freier Platz
 French	Französisch
 Fri	Fr
 Friday	Freitag
@@ -433,7 +407,6 @@ Good	Gut
 Graphics	Grafik
 H##letter on the button for headings	Ü
 Has expired	Ist abgelaufen
-Hidden files	Versteckte Dateien
 Hide	Verbergen
 Hide log ›	Protokoll ausblenden ›
 High contrast	Hoher Kontrast
@@ -510,7 +483,6 @@ July	Juli
 Jun	Juni
 June	Juni
 Keep	Behalten
-Keep both	Beide behalten
 Keep the change?	Änderung behalten?
 Keep this key	Diesen Schlüssel aufbewahren
 Kept in memory only, until you log out. Passwords from password managers are left out.	Nur im Arbeitsspeicher, bis zum Abmelden. Passwörter aus Passwortmanagern bleiben draußen.
@@ -551,8 +523,6 @@ Load pictures	Bilder laden
 Loading accounts	Konten werden geladen
 Loading preview …	Vorschau wird geladen …
 Loading …	Lädt …
-Loading …##preview	Wird geladen …
-Location	Ort
 Lock	Sperren
 Lock at the same time	Dabei sperren
 Lock screen	Bildschirm sperren
@@ -648,7 +618,6 @@ Move workspace up	Arbeitsfläche nach oben schieben
 Move …	Verschieben …
 Move: {window}	Verschieben: {window}
 Multimedia	Multimedia
-Music	Musik
 Music folder	Ordner Musik
 Music folders	Musikordner
 Mute	Stumm
@@ -656,7 +625,6 @@ Mute microphone	Mikrofon stumm
 Muted	Stumm
 Needed by {package}	Wird von {package} gebraucht
 Needed by {package} and {count} more	Wird von {package} und {count} weiteren gebraucht
-NETWORK	NETZ
 New password for a key	Neues Passwort für einen Schlüssel
 NIWOE catches up on missed backups.	Verpasste Sicherungen holt NIWOE nach.
 NIWOE default	Vorgabe von NIWOE
@@ -669,7 +637,6 @@ NIWOE: key of the backup	NIWOE: Schlüssel der Datensicherung
 No other printer found	Kein weiterer Drucker gefunden
 No printer set up yet	Noch kein Drucker eingerichtet
 NOTE	NOTIZ
-Name	Name
 Name in the panel and for niri	Name in der Leiste und für niri
 Name of the list	Name der Liste
 Name##field	Name
@@ -686,7 +653,6 @@ New backup	Neue Sicherung
 New database	Neue Datenbank
 New device	Neues Gerät
 New entry	Neuer Eintrag
-New folder	Neuer Ordner
 New folder “{name}”	Neuer Ordner „{name}“
 New key file	Neue Schlüsseldatei
 New list	Neue Liste
@@ -703,7 +669,6 @@ No USB drive found	Keine USB-Platte gefunden
 No Wayland: {error}	Kein Wayland: {error}
 No Wi-Fi network in reach	Kein WLAN in Reichweite
 No Wi-Fi networks found	Keine WLAN-Netzwerke gefunden
-No access to “{name}”	Kein Zugriff auf „{name}“
 No adapter found, or the Bluetooth status could not be read.	Kein Adapter erkannt oder Bluetooth-Status nicht lesbar.
 No answer from the shell: {error}	Keine Antwort der Shell: {error}
 No app found to open it	Kein Programm zum Öffnen gefunden
@@ -730,7 +695,6 @@ No picture of any screen	Kein Bild eines Bildschirms
 No picture of the screen	Kein Bild des Bildschirms
 No pictures in “{name}”	Keine Bilder in „{name}“
 No place to save	Kein Ablageort
-No preview	Keine Vorschau
 No safe connection to the server	Keine sichere Verbindung zum Server
 No safe connection to the server for receiving	Keine sichere Verbindung zum Server für den Empfang
 No safe connection to the server for sending	Keine sichere Verbindung zum Server zum Senden
@@ -780,12 +744,10 @@ Not sent: the server for sending cannot be reached.	Nicht gesendet: Der Server f
 Not sent: the server for sending does not accept the password.	Nicht gesendet: Der Server für das Senden nimmt das Passwort nicht an.
 Not set	Nicht festgelegt
 Nothing found	Nichts gefunden
-Nothing found for “{text}”	Nichts gefunden für „{text}“
 Nothing found. Please write the servers down.	Nichts gefunden. Bitte trage die Server ein.
 Nothing found. There are more apps on the page “Flathub”.	Nichts gefunden. Mehr Programme gibt es auf der Seite „Flathub“.
 Nothing is backed up yet	Noch ist nichts gesichert
 Nothing more	Nichts weiter
-Nothing used yet	Noch nichts verwendet
 Nothing was heard. Is the microphone muted?	Nichts gehört. Ist das Mikrofon stumm?
 Notifications	Benachrichtigungen
 Nov	Nov.
@@ -821,7 +783,6 @@ Only an app that knows the type can open {kind} ({short}).	{kind} ({short}) öff
 Only by hand	Nur von Hand
 Only caches and the trash	Nur Zwischenspeicher und Papierkorb
 Only if the database needs one	Nur wenn die Datenbank eine braucht
-Only in “{name}”	Nur in „{name}“
 Only installed apps are updated.	Aktualisiert werden nur Programme, die installiert sind.
 Only its own data and the files you open with it.	Nur die eigenen Daten und Dateien, die du damit öffnest.
 Only the address	Nur die Adresse
@@ -829,7 +790,6 @@ Only the beginning is shown.	Nur der Anfang wird gezeigt.
 Only while the place of the backup can be reached	Geht nur, solange das Ziel der Sicherung erreichbar ist
 Open	Öffnen
 Open Hub	Hub öffnen
-Open a file	Datei öffnen
 Open browser	Browser öffnen
 Open file manager	Dateimanager öffnen
 Open files	Dateien öffnen
@@ -847,7 +807,6 @@ Open terminal	Terminal öffnen
 Open the overview	Übersicht öffnen
 Open windows	Offene Fenster
 Open with	Öffnen mit
-Open {count}	{count} öffnen
 Open {host} anyway	{host} trotzdem öffnen
 Opening it would overload the computer	Öffnen würde den Rechner überlasten
 Opening …	Öffnet …
@@ -866,7 +825,6 @@ P##key	Z
 Part of NIWOE	Gehört zu NIWOE
 Password needed	Passwort nötig
 PERSONAL	PERSÖNLICH
-PLACES	ORTE
 PLAYLISTS	WIEDERGABELISTEN
 Please confirm	Bitte bestätigen
 Please log in again	Bitte neu anmelden
@@ -903,7 +861,6 @@ Personal	Persönlich
 Phone	Telefon
 Photo	Foto
 Picture	Bild
-Pictures	Bilder
 Pictures folder	Ordner Bilder
 Pin to taskbar	An die Leiste anheften
 Pin to the Hub	An den Hub anheften
@@ -946,9 +903,7 @@ Printing	Druckt
 Processor	Prozessor
 Profile list unavailable	Profilliste nicht verfügbar
 Project website ›	Webseite des Projekts ›
-Projects	Projekte
 Proprietary	Proprietär
-Public##folder	Öffentlich
 Put music into your music folder, or choose another one at the bottom left	Lege Musik in deinen Musikordner oder wähle unten links einen anderen
 Queue disabled	Warteschlange deaktiviert
 Quick settings and notifications	Schnelleinstellungen und Benachrichtigungen
@@ -983,7 +938,6 @@ Rejects jobs	Nimmt keine Aufträge an
 Remove	Entfernen
 Remove account	Konto entfernen
 Remove apps	Programme entfernen
-Remove bookmark	Lesezeichen entfernen
 Remove from this list	Aus dieser Liste entfernen
 Remove the mark	Markierung entfernen
 Remove {count} apps	{count} Programme entfernen
@@ -998,8 +952,6 @@ Renew encryption	Verschlüsselung erneuern
 Renew encryption?	Verschlüsselung erneuern?
 Renewing the keys of the repositories first …	Die Schlüssel der Paketquellen werden zuerst erneuert …
 Replace	Ersetzen
-Replace file?	Datei ersetzen?
-Replace {count} files?	{count} Dateien ersetzen?
 Reply	Antworten
 Reply to all	Allen antworten
 Reset	Zurücksetzen
@@ -1014,7 +966,6 @@ Restore snapshot	Snapshot wiederherstellen
 Restored files	Wiederhergestellt
 Restoring the snapshot	Snapshot wird wiederhergestellt
 Restoring …	Wird wiederhergestellt …
-Results	Treffer
 Right	Rechts
 Right click on a program pins it here.	Rechtsklick auf ein Programm heftet es hier an.
 Right mouse button	Rechte Maustaste
@@ -1023,7 +974,6 @@ Rotation	Drehung
 Run command	Befehl ausführen
 Run programs outside its sandbox	Programme außerhalb der Abschottung starten
 S##key	S
-SAVE IN	SPEICHERN IN
 Set up a printer first.	Richte zuerst einen Drucker ein.
 Set up##printer	Einrichten
 Show as text	Als Text zeigen
@@ -1037,9 +987,7 @@ SYSTEM	SYSTEM
 Sat	Sa
 Saturday	Samstag
 Save	Speichern
-Save a file	Datei speichern
 Save as	Speichern unter
-Save files	Dateien speichern
 Save or discard first	Erst speichern oder verwerfen
 Save the attachment	Anhang speichern
 Save the changes to “{name}”?	Änderungen an „{name}“ speichern?
@@ -1049,7 +997,6 @@ Saved connections	Gespeicherte Verbindungen
 Saved what you typed before it locked	Vor dem Sperren Getipptes ist jetzt gespeichert
 Saved, with changes from another device	Gespeichert, mit Änderungen von einem anderen Gerät
 Saving and checking the association …	Zuordnung wird gespeichert und geprüft …
-Saving in “{place}” is not allowed (read-only).	In „{place}“ darf nicht gespeichert werden (schreibgeschützt).
 Saving was not confirmed: {error}	Dauerhafte Speicherung nicht bestätigt: {error}
 Saving …	Speichert …
 Scale	Skalierung
@@ -1072,13 +1019,10 @@ Search again	Neu suchen
 Search apps	Programme suchen
 Search apps, windows and settings	Programme, Fenster und Einstellungen suchen
 Search at the provider, too	Auch beim Anbieter suchen
-Search by name	Suche nach Namen
 Search for devices	Geräte suchen
 Search for “{query}”	Suche nach „{query}“
-Search in “{name}”	In „{name}“ suchen
 Search results	Suchergebnisse
 Search settings	Einstellungen suchen
-Search the home folder	Im persönlichen Ordner suchen
 Search the store	Im Store suchen
 Search the store for PDF apps ›	Im Store nach PDF-Programmen suchen ›
 Search the store for archive apps ›	Im Store nach Archivprogrammen suchen ›
@@ -1092,8 +1036,6 @@ Search the store for video apps ›	Im Store nach Videoprogrammen suchen ›
 Search what you copied	Kopiertes durchsuchen
 Search##button: look for the selected text	Suchen
 Search##field	Suchen
-Searched in	Gesucht in
-Searched names {place}.{hidden}	Gesucht in Namen {place}.{hidden}
 Searching	Suche läuft
 Searching at the provider …	Suche beim Anbieter …
 Searching for Wi-Fi networks …	WLAN-Netzwerke werden gesucht …
@@ -1227,14 +1169,12 @@ TRUE	WAHR
 Take a screenshot	Bildschirmfoto aufnehmen
 Take a screenshot or recording	Bildschirmfoto oder -video aufnehmen
 Take it for the database only once it was tried.	Nimm ihn erst für die Datenbank, wenn er geprüft ist.
-Take suggestion	Vorschlag nehmen
 Take window out of the column	Fenster aus der Spalte lösen
 Take##picture	Aufnehmen
 Taken before every change to the apps, the last five are kept	Vor jeder Änderung an den Apps angelegt, die letzten fünf bleiben
 Takes up	Belegt
 Taking a snapshot …	Snapshot wird angelegt …
 Tap to click	Tippen zum Klicken
-Templates	Vorlagen
 Terminal	Terminal
 Test microphone	Mikrofon testen
 Test page	Testseite
@@ -1248,7 +1188,6 @@ That could not be saved	Das konnte nicht gespeichert werden
 That did not work	Das hat nicht geklappt
 That is all, at the provider, too.	Das ist alles, auch beim Anbieter.
 The CUPS print service is not running.	Der CUPS-Druckdienst läuft nicht.
-The USB stick is gone	Der USB-Stick ist nicht mehr da
 The YubiKey did not answer. Plug it in again.	Der YubiKey antwortet nicht. Stecke ihn neu ein.
 The YubiKey did not take it. A code may protect the slot.	Der YubiKey nahm es nicht an. Vielleicht schützt ein Code den Platz.
 The YubiKey is in use or locked	Der YubiKey ist belegt oder gesperrt
@@ -1307,9 +1246,6 @@ The first app can take more than 1 GB.	Das erste Programm kann mehr als 1 GB bel
 The first backup is running	Die erste Sicherung läuft
 The first one is taken with the next update or the next app.	Der erste entsteht mit dem nächsten Update oder dem nächsten Programm.
 The folder and everything in it goes.	Der Ordner und alles darin wird gelöscht.
-The folder cannot be read ({error}).	Der Ordner lässt sich nicht lesen ({error}).
-The folder cannot be read.	Der Ordner lässt sich nicht lesen.
-The folder could not be created ({error}).	Der Ordner ließ sich nicht anlegen ({error}).
 The folder needs a name	Der Ordner braucht einen Namen
 The folder of this file is gone.	Den Ordner dieser Datei gibt es nicht mehr.
 The history is off: nothing you copy is kept.	Der Verlauf ist aus: Nichts Kopiertes wird aufbewahrt.
@@ -1331,7 +1267,6 @@ The local accounts could not be read.	Die lokalen Konten konnten nicht gelesen w
 The mail cannot be stored on this disk	Die Mails lassen sich nicht speichern
 The mail could not be fetched.	Die Mail ließ sich nicht holen.
 The microphone could not be used.	Das Mikrofon ließ sich nicht verwenden.
-The name is too long. Suggestion: shortened.	Der Name ist zu lang. Vorschlag: gekürzt.
 The name shows another address than the one it comes from.	Der Name zeigt eine andere Adresse als die, von der die Mail kommt.
 The name was not changed	Der Name wurde nicht geändert
 The new kernel is not ready to start yet. Please do not restart now. Details are in the log.	Der neue Kernel ist noch nicht startbereit. Bitte jetzt nicht neu starten. Details im Protokoll.
@@ -1426,7 +1361,6 @@ This file is damaged or protected with a password.	Diese Datei ist beschädigt o
 This file is not a text.	Diese Datei ist kein Text.
 This file is too large for the view.	Diese Datei ist zu groß für die Ansicht.
 This file is too large to show.	Diese Datei ist zu groß zum Anzeigen.
-This folder belongs to another user.	Dieser Ordner gehört einem anderen Benutzer.
 This folder is empty	Dieser Ordner ist leer
 This is no KeePass database, or it is damaged	Das ist keine KeePass-Datenbank, oder sie ist beschädigt
 This is no date and time that can be set.	Das ist kein Datum mit Uhrzeit, das sich einstellen lässt.
@@ -1523,7 +1457,6 @@ Use as default	Als Standard verwenden
 Use it	Verwenden
 Use of the displays	Nutzung der Bildschirme
 Use##password	Übernehmen
-Used	Verwendet
 User name	Benutzername
 User name or password is wrong	Benutzername oder Passwort ist falsch
 Username	Benutzername
@@ -1536,7 +1469,6 @@ Very large · 48 px	Sehr groß · 48 px
 Very old programs may no longer open it.	Sehr alte Programme öffnen sie dann nicht mehr.
 Video	Video
 Video player	Videoplayer
-Videos	Videos
 Videos folder	Ordner Videos
 Vienna	Wien
 View	Ansehen
@@ -1590,7 +1522,6 @@ Workspace {number}	Arbeitsfläche {number}
 Workspace {number}##name	Fläche {number}
 Workspace {number}##short	Fläche {number}
 Workspaces	Arbeitsflächen
-Writable	Schreibrecht
 Write a mail	Mail schreiben
 Write the secret down first: it is shown only now.	Schreibe zuerst das Geheimnis auf: Es wird nur jetzt gezeigt.
 Write this down on paper: it is shown only now.	Schreibe es auf Papier: Es wird nur jetzt gezeigt.
@@ -1625,10 +1556,7 @@ empty	leer
 fallback	Notlösung
 file manager##search	Dateimanager
 image viewer##search	Bildbetrachter
-in the home folder	im persönlichen Ordner
-in “{name}” and its subfolders	in „{name}“ und seinen Unterordnern
 installed	installiert
-is waiting for a choice	wartet auf Auswahl
 its base, once	einmalig die Grundlage
 kitty is not installed. Install it with: sudo pacman -S kitty	kitty ist nicht installiert. Nachinstallieren mit: sudo pacman -S kitty
 mouse wheel	Mausrad
@@ -1636,23 +1564,19 @@ music##search	Musik
 need what is in it, or use another YubiKey.	du nicht mehr brauchst, oder einen anderen YubiKey.
 new: {version}	neu: {version}
 niwoe-lock could not be started	niwoe-lock konnte nicht gestartet werden
-no	nein
 not installed	nicht installiert
 not reachable at the moment	im Moment nicht erreichbar
 not removed	nicht entfernt
 now	jetzt
-on {date}	am {date}
 only with the master password and this YubiKey.	nur mit dem Hauptpasswort und diesem YubiKey.
 removed	entfernt
 text editor##search	Texteditor
 the printer does not answer	der Drucker antwortet nicht
-unknown	unbekannt
 unknown argument: {word}	unbekanntes Argument: {word}
 unknown: {word}	unbekannt: {word}
 video##search	Video
 wf-recorder ended without writing a video. Details are in the shell's log.	wf-recorder hat beendet, ohne ein Video zu schreiben. Details im Protokoll der Shell.
 wf-recorder is not installed	wf-recorder ist nicht installiert
-yes	ja
 {bits} bits	{bits} Bit
 {count} albums	{count} Alben
 {count} apps	{count} Programme
@@ -1661,23 +1585,16 @@ yes	ja
 {count} days	{count} Tage
 {count} devices	{count} Geräte
 {count} files	{count} Dateien
-{count} files are hidden by the filter “{filter}”.	{count} Dateien sind durch den Filter „{filter}“ ausgeblendet.
-{count} folders	{count} Ordner
 {count} h ago	vor {count} Std.
 {count} items	{count} Objekte
-{count} lines	{count} Zeilen
 {count} min ago	vor {count} Min.
 {count} months	{count} Monate
 {count} more	{count} weitere
 {count} more packages	{count} weitere Pakete
 {count} new mails	{count} neue Mails
-{count} of them already exist there; you will be asked.	{count} davon gibt es dort schon; du wirst gefragt.
-{count} of {total} already exist in “{place}”.	{count} von {total} gibt es in „{place}“ schon.
 {count} packages updated	{count} Pakete aktualisiert
 {count} print jobs	{count} Druckaufträge
 {count} results	{count} Treffer
-{count} results · names	{count} Treffer · Namen
-{count} selected · {size} in total	{count} ausgewählt · zusammen {size}
 {count} songs	{count} Titel
 {count} updates	{count} Aktualisierungen
 {count} weeks	{count} Wochen
@@ -1704,7 +1621,6 @@ yes	ja
 {security} · Signal {signal}%	{security} · Signal {signal} %
 {size} download	{size} Download
 {size} free	{size} frei
-{size}, changed {date}	{size}, geändert {date}
 {source}, not signed	{source}, nicht signiert
 {source}, signed	{source}, signiert
 {time}. Files that could not be read: {count}	{time}. Nicht lesbare Dateien: {count}
@@ -1718,14 +1634,9 @@ yes	ja
 “Everything” makes a copy of all files	„Alles“ legt eine Kopie aller Dateien an
 “Look inside” opens the backup in the file manager	„Durchsuchen“ öffnet den Stand im Dateimanager
 “{address}” is no mail address.	„{address}“ ist keine Mailadresse.
-“{name}” already exists in “{place}”.	„{name}“ gibt es in „{place}“ schon.
-“{name}” already exists.	„{name}“ gibt es schon.
 “{name}” cannot be shown	„{name}“ lässt sich nicht anzeigen
 “{name}” has changed	„{name}“ hat sich geändert
-“{name}” is not a name for a file.	„{name}“ ist kein Name für eine Datei.
 “{name}” is there twice	„{name}“ gibt es doppelt
-“{name}” no longer exists	„{name}“ gibt es nicht mehr
 “{place}” cannot be reached. It goes on by itself once it is there again.	„{place}“ ist nicht erreichbar. Sobald es da ist, geht es von selbst weiter.
 “{place}” cannot be written to.	Auf „{place}“ kann nicht geschrieben werden.
-“{text}”	„{text}“
 ‹ Previous	‹ Zurück

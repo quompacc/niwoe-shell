@@ -1,10 +1,10 @@
 source "$NIWOE_PACKAGING/common.sh"
 pkgname=niwoe-portal
-pkgdesc="NIWOE portal backend: file dialogs and open-with"
+pkgdesc="NIWOE portal backend: open-with, and GNOME's file dialogs"
 # The GTK backend is the fallback named in the session's portals.conf.
-# niwoe-preview draws the small previews.
+# Nautilus shows the file dialogs.
 depends=(glibc libgcc wayland libxkbcommon freetype2 fontconfig
-	dbus systemd xdg-desktop-portal xdg-desktop-portal-gtk niwoe-preview
+	dbus systemd xdg-desktop-portal xdg-desktop-portal-gtk nautilus
 	breeze-icons shared-mime-info)
 
 build() {
@@ -21,5 +21,6 @@ package() {
 	local bus=org.freedesktop.impl.portal.desktop.niwoe.service
 	_put 644 usr/share/dbus-1/services system/portal/$bus
 	echo SystemdService=xdg-desktop-portal-niwoe.service >>"$pkgdir/usr/share/dbus-1/services/$bus"
-	_put 644 usr/share/xdg-desktop-portal/portals system/portal/niwoe.portal
+	_put 644 usr/share/xdg-desktop-portal/portals system/portal/niwoe.portal system/portal/niwoe-nautilus.portal
+	_put 644 usr/share/libalpm/hooks system/portal/niwoe-portal.hook
 }

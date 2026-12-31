@@ -1,9 +1,6 @@
-//! The icons of folders and file types, from the icon theme (Breeze in
-//! NIWOE), by what they are for and size. Missing ones are asked of the
-//! worker once. Kept while the program runs.
-//!
-//! What an icon is for ([`Entry::icon`]) is a type (`image/png`) or, without
-//! a slash, the name of an icon (`folder-music`).
+//! The icons of file types, from the icon theme (Breeze in NIWOE), by type
+//! and size. Missing ones are asked of the worker once. Kept while the
+//! program runs.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -15,11 +12,6 @@ use niwoe_ui::effect::Symbol;
 use tiny_skia::{Pixmap, PixmapMut};
 
 use crate::worker::{Job, Worker};
-use crate::Entry;
-
-/// Networks and computers, as the file manager lists them.
-pub const SERVER: &str = "x-niwoe/server";
-pub const SHARE: &str = "x-niwoe/share";
 
 /// Where an icon stands.
 #[derive(Debug, Clone, Copy)]
@@ -109,33 +101,6 @@ pub fn draw(
             let s = (size * 2 / 3).max(Controls::SYMBOL_SIZE);
             let x = r.x + (r.w - s as f32) / 2.0;
             symbol(out, fallback, color, s, x, r.middle());
-        }
-    }
-}
-
-impl Entry {
-    /// What its icon is for.
-    pub fn icon(&self) -> &str {
-        match (&*self.mime, self.theme) {
-            (SERVER, _) => "network-server",
-            (SHARE, _) => "folder-remote",
-            (_, Some(theme)) => theme.icon(),
-            _ if self.dir => "folder",
-            (mime, None) => mime,
-        }
-    }
-
-    /// Drawn where the theme has no icon.
-    pub fn symbol(&self) -> Symbol {
-        let mime = &*self.mime;
-        match mime.split('/').next().unwrap_or_default() {
-            "x-niwoe" => Symbol::NetworkWired,
-            _ if self.dir => Symbol::Folder,
-            "image" => Symbol::Image,
-            "audio" => Symbol::Music,
-            "video" => Symbol::Video,
-            "text" => Symbol::TextLines,
-            _ => Symbol::Document,
         }
     }
 }

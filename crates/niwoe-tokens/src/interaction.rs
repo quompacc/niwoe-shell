@@ -68,9 +68,6 @@ impl Interaction {
         Color::rgba(accent.r, accent.g, accent.b, self.accent_hover_alpha)
     }
 
-    /// Strong darken for an "armed" control (e.g. a two-step commit button):
-    /// shift the accent toward near-black so the hot state reads with contrast.
-    pub const ARMED_DARKEN: f32 = 0.40;
     /// Subtle lighten for a "selected" neutral row/card (toward white). Kept
     /// distinct from `hover_lighten` so a selected element does not read exactly
     /// like a hovered one.

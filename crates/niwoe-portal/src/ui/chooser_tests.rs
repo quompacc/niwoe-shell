@@ -1,8 +1,6 @@
-use super::super::dialog::tests::previews;
 use super::super::dialog::Dialog;
 use super::*;
-use crate::files::choices::Offer;
-use crate::portal::Options;
+use crate::choices::Offer;
 
 fn program(id: &str, name: &str, note: &str) -> Program {
     Program {
@@ -59,17 +57,16 @@ fn xcf() -> Choices {
 }
 
 fn dialog(data: Choices, name: &str) -> Dialog {
-    let mut d = Dialog::new("Öffnen mit".into(), &Options::default(), "/".into());
     let mut c = Chooser::new(name.into(), data.mime.clone(), Vec::new());
     c.set_data(data);
-    d.chooser = Some(Box::new(c));
+    let mut d = Dialog::new("Öffnen mit".into(), c);
     let (w, h) = (D.chooser_width, D.chooser_height);
     d.resize(w, h);
     d
 }
 
 fn chooser(d: &mut Dialog) -> &mut Chooser {
-    d.chooser.as_deref_mut().unwrap()
+    &mut d.chooser
 }
 
 #[test]
@@ -77,7 +74,7 @@ fn the_default_is_chosen_and_enter_opens_it() {
     let mut d = dialog(pdf(), "Anleitung.pdf");
     assert_eq!(chooser(&mut d).selected, Some(0));
     assert_eq!(chooser(&mut d).programs(), 3);
-    let action = d.key(Key::Enter, Default::default(), "");
+    let action = d.chooser.key(Key::Enter);
     assert_eq!(
         action,
         Action::Answer(Answer::App {
@@ -85,9 +82,9 @@ fn the_default_is_chosen_and_enter_opens_it() {
             always: None,
         })
     );
-    d.key(Key::Down, Default::default(), "");
-    d.key(Key::Down, Default::default(), "");
-    d.key(Key::Down, Default::default(), "");
+    d.chooser.key(Key::Down);
+    d.chooser.key(Key::Down);
+    d.chooser.key(Key::Down);
     assert_eq!(chooser(&mut d).selected, Some(2), "stops at the last");
 }
 
@@ -116,7 +113,7 @@ fn the_switch_and_the_store_card_answer_to_the_pointer() {
     let t = chooser(&mut d).toggle;
     let (x, y) = (t.x as f64 + 10.0, t.middle() as f64);
     assert_eq!(d.hit(x, y), Target::Always);
-    d.press(x, y, 0, false, false);
+    d.press(x, y, 0);
     d.release(x, y);
     assert!(chooser(&mut d).always);
     let c = chooser(&mut d);
@@ -146,10 +143,7 @@ fn without_a_program_the_store_offers_and_installs_once() {
     let pill = Chooser::pill_of(row);
     let (x, y) = (c.area.x + pill.x + pill.w / 2.0, c.area.y + pill.middle());
     assert_eq!(d.hit(x as f64, y as f64), Target::Offer(0));
-    assert_eq!(
-        d.key(Key::Enter, Default::default(), ""),
-        Action::Install("gimp".into())
-    );
+    assert_eq!(d.chooser.key(Key::Enter), Action::Install("gimp".into()));
     assert_eq!(d.activate(Target::Offer(1)), Action::None, "one at a time");
     chooser(&mut d)
         .installing
@@ -174,6 +168,49 @@ fn texts_are_made_before_drawing() {
     let x = chooser(&mut d).installing.as_mut().unwrap();
     x.set(0.4, false, None);
     assert_eq!(x.line, "Wird installiert … 40 %");
+}
+
+/// `NIWOE_PORTAL_PREVIEW=dir cargo test -p niwoe-portal preview`: the
+/// dialog made by `make` in both modes as `{name}-dark.png` and
+/// `{name}-light.png`.
+fn previews(name: &str, make: impl Fn() -> Dialog) {
+    let Some(dir) = std::env::var_os("NIWOE_PORTAL_PREVIEW") else {
+        return;
+    };
+    let dir = std::path::PathBuf::from(dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    for theme_name in ["dark", "light"] {
+        let mut manager = niwoe_config::ThemeManager::new();
+        manager.set_theme(theme_name).unwrap();
+        let theme = &manager.current().config;
+        niwoe_scene::fonts::load(&theme.fonts.ui);
+        let style = niwoe_scene::Style::from_theme(theme);
+        let d = make();
+        let icons = crate::icons::Icons::default();
+        let frame = super::super::render::Frame {
+            style: &style,
+            icons: &icons,
+            ground: niwoe_tokens::WindowBar::ground(style.palette),
+        };
+        let (w, h) = (d.layout.width as u32, d.layout.height as u32);
+        let mut pixels = vec![0u8; (w * h * 4) as usize];
+        let mut scratch = None;
+        super::super::render::render(&mut pixels, w, h, &d, &frame, &mut scratch);
+        let mut pic = tiny_skia::Pixmap::new(w, h).unwrap();
+        let back = if style.light { 235 } else { 20 };
+        // guard:allow: preview backdrop in a test, not drawing code
+        pic.fill(tiny_skia::Color::from_rgba8(back, back, back, 255));
+        for px in pixels.as_chunks_mut::<4>().0.iter_mut() {
+            px.swap(0, 2);
+        }
+        let size = tiny_skia::IntSize::from_wh(w, h).unwrap();
+        let layer = tiny_skia::Pixmap::from_vec(pixels, size).unwrap();
+        let paint = Default::default();
+        let at = tiny_skia::Transform::identity();
+        pic.draw_pixmap(0, 0, layer.as_ref(), &paint, at, None);
+        pic.save_png(dir.join(format!("{name}-{theme_name}.png")))
+            .unwrap();
+    }
 }
 
 #[test]

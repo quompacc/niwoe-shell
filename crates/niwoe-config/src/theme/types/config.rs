@@ -55,9 +55,6 @@ impl Default for Decorations {
 }
 
 impl Decorations {
-    /// Minimum useful restored client area, still capped by the available output.
-    pub const RESTORE_MIN_WIDTH: i32 = 160;
-    pub const RESTORE_MIN_HEIGHT: i32 = 100;
     /// Cover of the tint a shell surface paints over the blur niri draws
     /// behind it.
     pub fn shell_surface_fill_alpha(&self, surface: ThemeSurface) -> u8 {

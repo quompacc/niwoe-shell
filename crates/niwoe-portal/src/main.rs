@@ -1,21 +1,24 @@
 //! xdg-desktop-portal-niwoe – the NIWOE portal backend.
 //!
-//! xdg-desktop-portal hands file dialogs (FileChooser) and "Öffnen mit"
-//! (AppChooser) to this process when `niri-portals.conf` names `niwoe`.
+//! xdg-desktop-portal hands "Öffnen mit" (AppChooser) to this process when
+//! `niri-portals.conf` names `niwoe`; it offers the store's programs when
+//! none fits. File dialogs are those of GNOME's file manager.
 //! D-Bus starts it on the session bus as the user, without any privilege;
 //! it ends a minute after the last dialog closed. A crash ends only the
 //! dialog: the frontend reports an error to the app, the app keeps running.
-//! Plan: `~/Projekte/niwoe-entwuerfe/dateidialog/PLAN.md`.
 //!
 //! Two threads: the D-Bus side (`dbus.rs`, tokio) and the window side on
 //! the main thread (calloop), joined by a channel of [`portal::ToUi`].
 
 mod activity;
+mod choices;
 mod dbus;
-use niwoe_folder as files;
+mod icons;
+mod install;
 mod portal;
 mod remember;
 mod ui;
+mod worker;
 
 use smithay_client_toolkit::reexports::calloop::{
     channel::{channel, Event},
@@ -29,10 +32,9 @@ fn main() {
     niwoe_sys::panic_log::install("xdg-desktop-portal-niwoe", "portal-panic.log");
     let (to_ui, from_dbus) = channel::<ToUi>();
     let activity = std::sync::Arc::new(activity::Activity::default());
-    let calls = activity.clone();
     let dbus = std::thread::Builder::new()
         .name("portal-dbus".into())
-        .spawn(move || dbus::run(to_ui, calls));
+        .spawn(move || dbus::run(to_ui, activity));
     if let Err(e) = dbus {
         tracing::error!("D-Bus thread: {e}");
         std::process::exit(1);
@@ -54,7 +56,7 @@ fn main() {
         tracing::error!("event loop: {e}");
         std::process::exit(1);
     }
-    let mut ui = ui::Ui::new(event_loop.handle(), activity);
+    let mut ui = ui::Ui::new(event_loop.handle());
     // Sleeps until a request or a Wayland event arrives; nothing polls.
     while ui.running {
         if let Err(e) = event_loop.dispatch(None, &mut ui) {

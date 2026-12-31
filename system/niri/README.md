@@ -99,15 +99,11 @@ Ziel `/etc/xdg-desktop-portal/niri-portals.conf`; sie gewinnt über niris
 eigene Datei in `/usr/share/xdg-desktop-portal/`. Unter niri heißt die Sitzung
 `XDG_CURRENT_DESKTOP=niri:NIWOE` (`generated/environment.kdl`, von der
 Shell geschrieben), unter dem eigenen Kompositor `NIWOE:niri`; der bringt
-seine eigene `niwoe-portals.conf` mit. Wie bei niri kommen
-Bildschirmfreigabe, Bildschirmfotos und Einstellungen aus
-`xdg-desktop-portal-gnome`, das Übrige aus `xdg-desktop-portal-gtk`. Anders
-als bei niri kommen Dateidialog und „Öffnen mit“ von NIWOE (Paket
-`niwoe-portal`), sonst aus dem GTK-Backend: Das GNOME-Backend
-reicht Dateidialoge an Nautilus weiter, das NIWOE nicht mitbringt; ohne
-Nautilus erscheinen „Öffnen“ und „Speichern“ in GTK-4-Programmen (Papers,
-Loupe) gar nicht (in der VM am 20.12.2026 gesehen). Laufzeitpakete:
-`xdg-desktop-portal`, `xdg-desktop-portal-gnome`, `xdg-desktop-portal-gtk`.
+seine eigene `niwoe-portals.conf` mit. Bildschirmfreigabe und
+Bildschirmfotos kommen aus `xdg-desktop-portal-wlr`, die Dateidialoge aus
+`nautilus`, „Öffnen mit“ von NIWOE (Paket `niwoe-portal`,
+[system/portal](../portal/README.md)), das Übrige aus
+`xdg-desktop-portal-gtk`.
 
 ## Login: `greeter.kdl`
 

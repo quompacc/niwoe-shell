@@ -37,14 +37,6 @@ pub fn count(n: u32) -> String {
     }
 }
 
-/// Who may read, write and run it: its owner, the group, all others.
-pub fn rights(mode: u32) -> String {
-    let signs = "rwxrwxrwx".chars().enumerate();
-    signs
-        .map(|(i, sign)| if mode & (0o400 >> i) != 0 { sign } else { '-' })
-        .collect()
-}
-
 /// A local calendar day and time of day.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Local {
@@ -140,13 +132,6 @@ mod tests {
         assert_eq!(count(0), "leer");
         assert_eq!(count(1), "1 Objekt");
         assert_eq!(count(14), "14 Objekte");
-    }
-
-    #[test]
-    fn rights_read_as_everywhere() {
-        assert_eq!(rights(0o100_644), "rw-r--r--");
-        assert_eq!(rights(0o40_750), "rwxr-x---");
-        assert_eq!(rights(0), "---------");
     }
 
     #[test]

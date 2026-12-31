@@ -569,14 +569,14 @@ pub fn near(dir: &Path, address: &str) -> Option<PathBuf> {
         return None;
     }
     if address.starts_with("file://") {
-        return niwoe_folder::uri::to_path(address);
+        return niwoe_mime::uri::to_path(address);
     }
     let head = address.split('/').next().unwrap_or("");
     if head.contains(':') {
         return None;
     }
     let escaped = format!("file:///{address}");
-    let path = niwoe_folder::uri::to_path(&escaped);
+    let path = niwoe_mime::uri::to_path(&escaped);
     let plain = path.as_deref().and_then(|p| p.strip_prefix("/").ok());
     Some(match address.starts_with('/') {
         true => path?,

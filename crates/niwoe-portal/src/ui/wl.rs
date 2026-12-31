@@ -5,10 +5,8 @@ use wayland_client::globals::{registry_queue_init, GlobalListContents};
 use wayland_client::protocol::{
     wl_buffer::{self, WlBuffer},
     wl_compositor::WlCompositor,
-    wl_data_device_manager::WlDataDeviceManager,
     wl_keyboard::{self, WlKeyboard},
     wl_pointer::{self, WlPointer},
-    wl_region::WlRegion,
     wl_registry::WlRegistry,
     wl_seat::{self, WlSeat},
     wl_shm::WlShm,
@@ -38,8 +36,6 @@ use niwoe_sys::hidpi::{ScaleHandler, ScaleManager};
 
 /// evdev code of the main button.
 const BTN_LEFT: u32 = 0x110;
-/// evdev code of the second button (context menu).
-const BTN_RIGHT: u32 = 0x111;
 /// Pixels one step of a wheel reports (niri: 15) and how far the dialog
 /// scrolls for it.
 const WHEEL_REPORT: f64 = 15.0;
@@ -59,7 +55,6 @@ pub struct Wl {
     cursor: Option<WpCursorShapeDeviceV1>,
     pub dialogs: Option<XdgWmDialogV1>,
     pub scales: ScaleManager,
-    pub data: Option<WlDataDeviceManager>,
 }
 
 impl Wl {
@@ -87,7 +82,6 @@ impl Wl {
             cursor: None,
             dialogs: globals.bind(&qh, 1..=1, ()).ok(),
             scales: ScaleManager::bind(&globals, &qh),
-            data: globals.bind(&qh, 1..=3, ()).ok(),
             conn,
             qh,
         };
@@ -160,26 +154,6 @@ impl Dispatch<WlSeat, ()> for Ui {
     }
 }
 
-impl Ui {
-    /// Over the edge of a column the pointer shows that it can be pulled.
-    fn show_pointer(&mut self) {
-        let mut edge = false;
-        self.with_window(self.pointer.window, |w, _, _| {
-            edge = w.dialog.hot_edge().is_some()
-        });
-        let shape = if edge {
-            Shape::EwResize
-        } else {
-            Shape::Default
-        };
-        let cursor = self.wl.as_ref().and_then(|wl| wl.cursor.as_ref());
-        if let Some(cursor) = cursor.filter(|_| self.pointer.shape != Some(shape)) {
-            cursor.set_shape(self.pointer.entered, shape);
-            self.pointer.shape = Some(shape);
-        }
-    }
-}
-
 impl Dispatch<WlPointer, ()> for Ui {
     fn event(
         state: &mut Self,
@@ -197,31 +171,24 @@ impl Dispatch<WlPointer, ()> for Ui {
                 surface_y,
             } => {
                 state.pointer.window = window_of(&surface);
-                state.pointer.entered = serial;
-                state.pointer.shape = None;
                 state.pointer_moved(surface_x, surface_y);
-                state.show_pointer();
+                let cursor = state.wl.as_ref().and_then(|wl| wl.cursor.as_ref());
+                if let Some(cursor) = cursor {
+                    cursor.set_shape(serial, Shape::Default);
+                }
             }
             wl_pointer::Event::Leave { .. } => state.pointer_left(),
             wl_pointer::Event::Motion {
                 surface_x,
                 surface_y,
                 ..
-            } => {
-                state.pointer_moved(surface_x, surface_y);
-                state.show_pointer();
-            }
+            } => state.pointer_moved(surface_x, surface_y),
             wl_pointer::Event::Button {
                 serial,
                 time,
                 button: BTN_LEFT,
                 state: WEnum::Value(pressed),
             } => state.pointer_button(serial, time, pressed == wl_pointer::ButtonState::Pressed),
-            wl_pointer::Event::Button {
-                button: BTN_RIGHT,
-                state: WEnum::Value(wl_pointer::ButtonState::Pressed),
-                ..
-            } => state.pointer_context(),
             wl_pointer::Event::Axis {
                 axis: WEnum::Value(wl_pointer::Axis::VerticalScroll),
                 value,
@@ -271,12 +238,10 @@ impl Dispatch<WlKeyboard, ()> for Ui {
                 state.keyboard.delay = delay;
             }
             wl_keyboard::Event::Key {
-                serial,
                 key,
                 state: WEnum::Value(pressed),
                 ..
             } => {
-                state.clipboard.serial = serial;
                 if pressed == wl_keyboard::KeyState::Pressed {
                     state.key_pressed(key);
                 } else {
@@ -386,33 +351,9 @@ impl Dispatch<WlSurface, u32> for Ui {
     }
 }
 
-impl Dispatch<WlShm, ()> for Ui {
-    fn event(
-        _: &mut Self,
-        _: &WlShm,
-        _: <WlShm as Proxy>::Event,
-        _: &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-    }
-}
-
-impl Dispatch<XdgDialogV1, ()> for Ui {
-    fn event(
-        _: &mut Self,
-        _: &XdgDialogV1,
-        _: <XdgDialogV1 as Proxy>::Event,
-        _: &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-    }
-}
-
 delegate_noop!(Ui: WlCompositor);
-delegate_noop!(Ui: ignore WlDataDeviceManager);
-delegate_noop!(Ui: WlRegion);
+delegate_noop!(Ui: ignore WlShm);
+delegate_noop!(Ui: ignore XdgDialogV1);
 delegate_noop!(Ui: WlShmPool);
 delegate_noop!(Ui: ZxdgImporterV2);
 delegate_noop!(Ui: WpCursorShapeManagerV1);

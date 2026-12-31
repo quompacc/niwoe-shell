@@ -208,7 +208,7 @@ fn apart(path: &Path) -> Option<Picture> {
     if cfg!(test) {
         return svg(path, SVG_SIDE as f32);
     }
-    let made = niwoe_folder::outside::picture(path, SVG_SIDE)?;
+    let made = crate::outside::picture(path, SVG_SIDE)?;
     Some(Picture {
         vector: true,
         ..Picture::still(Raster::from_pixmap(made.image), made.size)

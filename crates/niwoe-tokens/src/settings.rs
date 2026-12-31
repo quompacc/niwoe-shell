@@ -5,9 +5,7 @@
 pub struct Settings {
     pub sidebar_width: i32,
     pub content_pad: i32,
-    pub group_pad: i32,
     pub group_gap: i32,
-    pub group_heading_height: i32,
     pub option_gap: i32,
     pub display_control_gap: i32,
     /// The picture of the monitors; lower when the window is small.
@@ -38,9 +36,7 @@ impl Settings {
         // place and the title.
         sidebar_width: 224,
         content_pad: 20,
-        group_pad: 24,
         group_gap: 16,
-        group_heading_height: 40,
         option_gap: 12,
         display_control_gap: 8,
         display_map_max_height: 240,

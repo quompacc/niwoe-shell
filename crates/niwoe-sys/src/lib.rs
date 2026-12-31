@@ -14,6 +14,8 @@ pub mod inotify;
 pub mod limits;
 pub mod local_time;
 pub mod mounts;
+#[cfg(feature = "wayland")]
+pub mod mouse;
 pub mod own;
 pub mod panic_log;
 pub mod password;

@@ -4,7 +4,6 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::mpsc::Receiver;
 
-use niwoe_folder::preview::{self, Preview};
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
 
 use super::{in_thread, Got};
@@ -47,24 +46,16 @@ pub fn load(path: PathBuf, got: Sender<Got>) -> Option<Receiver<(f32, f32)>> {
 
 /// A picture of the page, from this machine only.
 pub fn picture(path: Option<&Path>) -> Picture {
-    let Some((path, meta)) = path.and_then(|p| Some((p, std::fs::metadata(p).ok()?))) else {
-        return Picture::Missing;
+    let known = |p: &&Path| {
+        let ends = p.extension().unwrap_or_default().to_ascii_lowercase();
+        ["png", "jpg", "jpeg", "webp", "svg"]
+            .iter()
+            .any(|e| ends == **e)
     };
-    let name = path.to_string_lossy().to_ascii_lowercase();
-    let mime = match name.rsplit('.').next() {
-        Some("png") => "image/png",
-        Some("jpg" | "jpeg") => "image/jpeg",
-        Some("webp") => "image/webp",
-        Some("svg") => "image/svg+xml",
-        _ => return Picture::Missing,
-    };
-    match preview::make(path, mime, 0, meta.len(), PICTURE_PX) {
-        Preview::Image {
-            image,
-            width,
-            height,
-        } if width > 0 && height > 0 => Picture::There(image, width as f32, height as f32),
-        _ => Picture::Missing,
+    let found = path.filter(known);
+    match found.and_then(|p| crate::picture::first(p, PICTURE_PX)) {
+        Some((image, (w, h))) => Picture::There(std::sync::Arc::new(image), w as f32, h as f32),
+        None => Picture::Missing,
     }
 }
 

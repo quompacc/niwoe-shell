@@ -62,16 +62,6 @@ pub fn write_generated(name: &str, content: &str) -> io::Result<()> {
     write_generated_in(&dir, name, content, &validate)
 }
 
-/// Remove `generated/<name>.kdl`; the include is optional, so niri falls
-/// back to the user's own values.
-pub fn remove_generated(name: &str) -> io::Result<()> {
-    let dir = config_dir().ok_or_else(|| io::Error::other("no niri config folder"))?;
-    match fs::remove_file(generated_path(&dir, name)) {
-        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
-        _ => Ok(()),
-    }
-}
-
 pub(crate) fn write_generated_in(
     dir: &Path,
     name: &str,

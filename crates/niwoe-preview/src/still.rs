@@ -1,13 +1,14 @@
 //! `niwoe-preview --picture <px> <target> <file>`: one small picture of a
-//! file as a PNG, without a window. The file manager and the file dialog
-//! show it (`niwoe_folder::outside`).
+//! file as a PNG, without a window. The file manager
+//! shows it (`system/preview/niwoe-preview.thumbnailer`), and so does
+//! `crate::outside`.
 
 use std::io::Write;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
-use niwoe_folder::thumb::{self, Thumb};
+use crate::thumb::{self, Thumb};
 use niwoe_scene::Style;
 use niwoe_ui::Scale;
 use tiny_skia::Pixmap;
@@ -38,7 +39,7 @@ pub fn run(mut args: impl Iterator<Item = std::ffi::OsString>) -> bool {
 
 /// Only the user can read it, and nothing that is there is replaced.
 fn write(target: &Path, made: &Thumb) -> std::io::Result<()> {
-    let bytes = thumb::encode(made, "", 0).map_err(std::io::Error::other)?;
+    let bytes = thumb::encode(made).map_err(std::io::Error::other)?;
     std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)

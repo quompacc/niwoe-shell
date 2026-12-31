@@ -1,7 +1,5 @@
-//! Previews that "Vorschau" (`niwoe-preview`) makes: pages of documents, 3D
-//! bodies, drawings (SVG), pictures this crate has no decoder for, a picture
-//! out of a film. It reads them in sandboxes of its own, has limits on time
-//! and memory, and when it breaks nothing else does.
+//! A drawing (SVG) made by another process of this program (`still.rs`): it
+//! has limits on time and memory, and when it breaks nothing else does.
 
 use std::collections::BTreeSet;
 use std::os::unix::fs::MetadataExt;
@@ -22,58 +20,6 @@ type Known = (u64, u64, i64, i64);
 /// Files it could make nothing of: not tried again until they change.
 static FAILED: Mutex<BTreeSet<Known>> = Mutex::new(BTreeSet::new());
 const REMEMBERED: usize = 4096;
-
-const OFFICE: &str = "application/vnd.openxmlformats-officedocument.";
-const OPEN: &str = "application/vnd.oasis.opendocument.";
-
-/// Whether the type is one of those.
-pub fn makes(mime: &str) -> bool {
-    mime.starts_with("video/") || is_page(mime) || is_picture(mime)
-}
-
-/// Types that are shown as a page of paper, white in the dark, too.
-pub fn is_page(mime: &str) -> bool {
-    let office = |mime: &str| {
-        let own = mime.strip_prefix(OFFICE);
-        let own = own
-            .is_some_and(|m| m.starts_with("wordprocessingml.") || m.starts_with("spreadsheetml."));
-        let open = mime.strip_prefix(OPEN);
-        own || open.is_some_and(|m| {
-            matches!(
-                m,
-                "text" | "text-template" | "spreadsheet" | "spreadsheet-template"
-            )
-        })
-    };
-    matches!(
-        mime,
-        "application/pdf"
-            | "text/markdown"
-            | "text/csv"
-            | "text/tab-separated-values"
-            | "application/vnd.ms-word.document.macroenabled.12"
-            | "application/vnd.ms-excel.sheet.macroenabled.12"
-            | "application/vnd.ms-word.document.macroEnabled.12"
-            | "application/vnd.ms-excel.sheet.macroEnabled.12"
-    ) || office(mime)
-}
-
-fn is_picture(mime: &str) -> bool {
-    matches!(
-        mime,
-        "image/heic"
-            | "image/heif"
-            | "image/avif"
-            | "image/gif"
-            | "image/bmp"
-            | "image/tiff"
-            | "image/jxl"
-            | "image/svg+xml"
-            | "model/stl"
-            | "model/obj"
-            | "model/3mf"
-    )
-}
 
 /// A picture of `path` fitting `px`.
 pub fn picture(path: &Path, px: u32) -> Option<Thumb> {
@@ -102,7 +48,7 @@ pub fn picture(path: &Path, px: u32) -> Option<Thumb> {
         }
         failed.insert(this);
     }
-    made.flatten().map(|m| m.0)
+    made.flatten()
 }
 
 /// Run it to its end, if that comes in time. `None`: it did not start.
@@ -138,27 +84,5 @@ mod tests {
         slow.args(["-c", "exit 3"]);
         assert_eq!(done(slow), Some(false));
         assert_eq!(done(Command::new("gibt-es-nicht")), None);
-    }
-
-    #[test]
-    fn the_types_of_the_preview_are_known() {
-        for mime in [
-            "image/heic",
-            "video/mp4",
-            "application/pdf",
-            "model/3mf",
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            "application/vnd.oasis.opendocument.spreadsheet",
-        ] {
-            assert!(makes(mime), "{mime}");
-        }
-        for mime in [
-            "image/png",
-            "text/plain",
-            "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-            "application/zip",
-        ] {
-            assert!(!makes(mime), "{mime}");
-        }
     }
 }

@@ -241,9 +241,6 @@ impl Palette {
     pub const fn surface_raised(self) -> Color {
         self.surface
     }
-    pub const fn surface_overlay(self) -> Color {
-        self.surface_alt
-    }
     pub const fn border_subtle(self) -> Color {
         self.border
     }
