@@ -82,7 +82,8 @@ fn scripts_do_not_run_and_a_wide_one_fits() {
     };
     assert!(ink(&wide, [0, 255, 0]) && !ink(&wide, [255, 0, 0]));
     assert_eq!(wide.picture.width(), 700);
-    let row = &wide.picture.pixels()[700 * 10..700 * 11];
+    // Below the letter: its edge has other colours.
+    let row = &wide.picture.pixels()[700 * 25..700 * 26];
     assert!(row.iter().all(|p| p.green() == 255));
 }
 
