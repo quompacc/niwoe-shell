@@ -1,5 +1,5 @@
-//! The calendar in the mail program: the sheet of a month and the page of a
-//! day. What it shares with the mail is in [`crate::Mail`].
+//! The calendar in the mail program: a day, a week, a month or a year, and
+//! the page of a day. What it shares with the mail is in [`crate::Mail`].
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Dates {
@@ -20,6 +20,31 @@ pub struct Dates {
     pub event_radius: i32,
     /// The colour of the calendar beside an appointment of the day.
     pub stripe: i32,
+    /// The numbers of the weeks beside the month.
+    pub weeks: i32,
+    /// The choice between day, week, month and year.
+    pub switch: i32,
+    /// A small month: its name, the names of the days, a row, a number.
+    pub small_head: i32,
+    pub small_names: i32,
+    pub small_row: i32,
+    pub small_number: i32,
+    pub small_gap: i32,
+    /// A dot under a day with appointments.
+    pub small_dot: i32,
+    /// One hour of a day or a week, and the times beside it.
+    pub hour: i32,
+    pub times: i32,
+    /// The name and the number of a day over its hours.
+    pub heads: i32,
+    /// So many of a whole day show over the hours.
+    pub strip: usize,
+    /// The page below the hours, once an appointment is open.
+    pub below: i32,
+    /// The least width words need over the hours.
+    pub words: i32,
+    /// The line of the time it is.
+    pub now: i32,
 }
 
 impl Dates {
@@ -34,5 +59,20 @@ impl Dates {
         event_gap: 2,
         event_radius: 5,
         stripe: 4,
+        weeks: 28,
+        switch: 30,
+        small_head: 32,
+        small_names: 20,
+        small_row: 26,
+        small_number: 24,
+        small_gap: 16,
+        small_dot: 4,
+        hour: 48,
+        times: 52,
+        heads: 48,
+        strip: 3,
+        below: 190,
+        words: 26,
+        now: 2,
     };
 }

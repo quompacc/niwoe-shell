@@ -17,10 +17,12 @@ use niwoe_ui::effect::Symbol;
 use tiny_skia::{Pixmap, PixmapMut};
 
 use super::app::{App, Target, M};
+use super::area::{rail, Area};
 use super::dates::When;
 use super::mails::shelf_word;
 use super::place::{back_word, go_word, hand_word};
 use super::render_dates::{color, dates};
+use super::render_hours::column;
 use super::render_mails::{mails, over, Scratch};
 use super::render_writing::writing;
 use super::setup::{Draft, Part, Stage, KINDS};
@@ -42,16 +44,17 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &App, frame: &mut 
         (Some(draft), _) => setup(out, app, draft, p),
         (None, Some(why)) => broken(out, app, why, p),
         (None, None) => {
+            rail(out, app, p);
             side(out, app, p, &mut scratch.side);
             // In a narrow window the page takes the place of the list.
             let beside = app.writing_pane().x > M.side as f32;
             match (&app.desk.writing, app.shows_mails()) {
-                _ if app.dates.on => dates(out, app, p, &mut scratch.read),
+                _ if app.area == Area::Dates => dates(out, app, p, &mut scratch.read),
                 (None, false) => account(out, app, p),
                 (Some(_), _) if !beside => {}
                 _ => mails(out, app, p, scratch),
             }
-            if let Some(page) = &app.desk.writing {
+            if let Some(page) = app.desk.writing.as_ref().filter(|_| app.area == Area::Mail) {
                 writing(out, app, page, p, &mut scratch.read);
             }
         }
@@ -70,11 +73,19 @@ fn side(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Option<Pixmap>
     side_ground(
         out,
         p,
-        Rect::new(0.0, 0.0, M.side as f32, app.height as f32),
+        Rect::new(
+            M.rail as f32,
+            0.0,
+            (M.side - M.rail) as f32,
+            app.height as f32,
+        ),
     );
-    let head = Rect::new(M.side_pad as f32, 0.0, M.side as f32, M.head as f32);
+    let head = Rect::new(app.add_row().x, 0.0, M.side as f32, M.head as f32);
     let pad = M.row_pad as f32;
-    text_in(out, t!("Mail"), M.small, head, pad, p.text_dim);
+    text_in(out, app.area.word(), M.small, head, pad, p.text_dim);
+    if app.area == Area::Dates {
+        column(out, app, p);
+    }
     let area = app.side_rows();
     clipped(out, scratch, area, |out| {
         for (i, target) in app.side().into_iter().enumerate() {
@@ -86,14 +97,15 @@ fn side(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Option<Pixmap>
             }
         }
     });
-    row(out, app, Target::Add, app.add_row(), p);
+    row(out, app, app.add_target(), app.add_row(), p);
 }
 
 fn row(out: &mut PixmapMut, app: &App, target: Target, r: Rect, p: Palette) {
     let mails = &app.mails;
-    let writes = app.desk.writing.is_some() || app.dates.on;
+    let writes = app.desk.writing.is_some();
     let (mut sign, mut name, mut count, mut depth) = (Symbol::Plus, t!("Add account"), 0, 0);
     let mut ink = p.text_dim;
+    let owned = matches!(app.side().first(), Some(Target::Date(When::Owner(_))));
     let here = match target {
         Target::New => {
             (sign, name) = (Symbol::Pencil, t!("Write a mail"));
@@ -119,17 +131,18 @@ fn row(out: &mut PixmapMut, app: &App, target: Target, r: Rect, p: Palette) {
             (sign, name, count) = (Symbol::Mail, t!("All inboxes"), mails.unread());
             !writes && mails.scope == Some(ListScope::Unified)
         }
-        Target::Date(When::Sheet) => {
-            (sign, name) = (Symbol::Calendar, t!("Calendar"));
-            app.dates.on && !app.dates.accounts
-        }
         Target::Date(When::Accounts) => {
-            (sign, name, depth) = (Symbol::Plus, t!("Connect calendars"), 1);
+            name = t!("Connect calendars");
             app.dates.accounts
+        }
+        Target::Date(When::Owner(id)) => {
+            let account = app.accounts.all.iter().find(|a| a.id == id);
+            (sign, name) = (Symbol::User, account.map_or("", |a| &a.address));
+            false
         }
         Target::Date(When::Calendar(id)) => {
             if let Some(calendar) = app.dates.calendar(id) {
-                (name, depth) = (&calendar.name, 1);
+                (name, depth) = (&calendar.name, usize::from(owned));
                 (sign, ink) = match calendar.shown {
                     true => (Symbol::CheckCircle, color(app, id, p)),
                     false => (Symbol::Minus, p.text_dim),

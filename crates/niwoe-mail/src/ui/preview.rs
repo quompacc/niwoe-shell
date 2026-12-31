@@ -5,6 +5,7 @@
 use std::path::PathBuf;
 
 use niwoe_mail::accounts::Accounts;
+use niwoe_mail::cal::View;
 use niwoe_mail::clean::SenderWarning;
 use niwoe_mail::net::Trouble;
 use niwoe_mail::post::{News, Shut, State};
@@ -41,7 +42,7 @@ fn doing(connection: Connection, first: bool, kept: u32, why: Option<Trouble>) -
 fn preview() {
     let dir = std::env::var_os("NIWOE_MAIL_PREVIEW").map(PathBuf::from);
     type Page = fn() -> App;
-    let pages: [(&str, Page); 34] = [
+    let pages: [(&str, Page); 38] = [
         ("adresse", || App::new(Ok(Accounts::default()))),
         ("adresse-falsch", || {
             let mut a = App::new(Ok(Accounts::default()));
@@ -189,6 +190,18 @@ fn preview() {
         }),
         ("kalender", || tests_dates::january(M.width, M.height)),
         ("kalender-offen", || tests_dates::opened(M.width, M.height)),
+        ("kalender-tag", || {
+            tests_dates::viewed(View::Day, M.width, M.height)
+        }),
+        ("kalender-woche", || {
+            tests_dates::viewed(View::Week, M.width, M.height)
+        }),
+        ("kalender-woche-offen", || {
+            tests_dates::week_opened(M.width, M.height)
+        }),
+        ("kalender-jahr", || {
+            tests_dates::viewed(View::Year, M.width, M.height)
+        }),
         ("kalender-konten", || {
             tests_dates::connecting(M.width, M.height)
         }),

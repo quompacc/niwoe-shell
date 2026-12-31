@@ -19,6 +19,18 @@ pub use dates::Happening;
 pub use dav::Found;
 
 use crate::net::Trouble;
+use serde::{Deserialize, Serialize};
+
+/// So much of the calendar shows at once.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum View {
+    Day,
+    Week,
+    #[default]
+    Month,
+    Year,
+}
 
 /// A calendar as it is kept here.
 #[derive(Clone, Debug, PartialEq, Eq)]

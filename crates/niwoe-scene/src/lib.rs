@@ -20,6 +20,7 @@ pub mod kit;
 pub mod layout_name;
 pub mod menu;
 pub mod scroll;
+pub mod segments;
 pub mod side;
 mod style;
 pub mod touch;

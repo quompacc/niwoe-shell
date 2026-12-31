@@ -14,6 +14,7 @@ use niwoe_scene::window;
 use niwoe_ui::effect::Symbol;
 
 use super::app::{Action, App, M};
+use super::area::Area;
 use super::mails::Want;
 use super::tools::Do;
 use super::writing::{flaw_word, new_id, stage_word, word, Spot, Wish, Writing};
@@ -183,7 +184,7 @@ impl App {
     /// Away from the page; what was written stays.
     /// And the calendar: something else is to show.
     pub fn leave_letter(&mut self) {
-        self.dates.on = false;
+        self.area = Area::Mail;
         self.desk.opening = None;
         let Some(writing) = &self.desk.writing else {
             return;

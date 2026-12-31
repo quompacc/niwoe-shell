@@ -13,7 +13,11 @@ pub struct Mail {
     pub height: i32,
     pub min_width: i32,
     pub min_height: i32,
-    /// The column with the accounts.
+    /// The strip with mail, calendar and contacts, a button in it, its sign.
+    pub rail: i32,
+    pub rail_button: i32,
+    pub rail_icon: u32,
+    /// Where the column beside the strip ends.
     pub side: i32,
     pub side_pad: i32,
     pub row: i32,
@@ -52,9 +56,12 @@ impl Mail {
     pub const DEFAULT: Mail = Mail {
         width: 1320,
         height: 760,
-        min_width: 644,
+        min_width: 700,
         min_height: 560,
-        side: Side::DEFAULT.width,
+        rail: 56,
+        rail_button: 40,
+        rail_icon: 20,
+        side: 56 + Side::DEFAULT.width,
         side_pad: Side::DEFAULT.pad,
         row: Side::DEFAULT.row,
         row_pad: Side::DEFAULT.row_pad,

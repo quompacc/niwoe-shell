@@ -249,6 +249,7 @@ Creating …	Wird angelegt …
 Ctrl	Strg
 Ctrl+L	Strg+L
 Current master password	Bisheriges Hauptpasswort
+Day	Tag
 Default: programs print here unless you choose another	Standard: Hier wird gedruckt, wenn du nichts anderes wählst
 DEVICES	GERÄTE
 Dark	Dunkel
@@ -547,6 +548,7 @@ Looking through the files	Die Dateien werden durchgesehen
 Luxembourg	Luxemburg
 Mail · {count} unread	Mail · {count} ungelesen
 Mocha	Mokka
+Month	Monat
 MORE FIELDS	WEITERE ANGABEN
 MORE IN THE STORE	MEHR IM STORE
 MORE PASSWORDS	WEITERE PASSWÖRTER
@@ -1498,6 +1500,8 @@ Web browser	Web-Browser
 Website	Website
 Wed	Mi
 Wednesday	Mittwoch
+Week	Woche
+Week {n}	KW {n}
 Weekday	Wochentag
 What for?	Wofür?
 What is in this slot is lost for ever.	Was auf diesem Platz liegt, ist danach für immer weg.
@@ -1538,6 +1542,7 @@ Write the secret down first: it is shown only now.	Schreibe zuerst das Geheimnis
 Write this down on paper: it is shown only now.	Schreibe es auf Papier: Es wird nur jetzt gezeigt.
 Wrong password	Falsches Passwort
 XDG_RUNTIME_DIR is not set	XDG_RUNTIME_DIR ist nicht gesetzt
+Year	Jahr
 Yesterday	Gestern
 Yesterday at {time}	Gestern um {time}
 You are not allowed to change this file.	Du darfst diese Datei nicht ändern.

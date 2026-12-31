@@ -1,11 +1,10 @@
-//! Drawing the calendar.
+//! Drawing the calendar: the month and the day. The hours and the year are
+//! in `render_hours.rs`.
 
 use chrono::{Datelike, NaiveDate, Timelike};
 use niwoe_i18n::t;
-use niwoe_mail::cal::place::Place;
-use niwoe_mail::cal::{Happening, State};
-use niwoe_mail::net::Trouble;
-use niwoe_scene::draw::{line_height, symbol, text, text_centered};
+use niwoe_mail::cal::{Happening, View};
+use niwoe_scene::draw::{line_height, text, text_centered};
 use niwoe_scene::input::{button, strong, top_in};
 use niwoe_scene::kit::{
     capsule_fill, clipped, hairline, round_fill, scroll_handle, sign_in, state_fill, text_fit, Rect,
@@ -18,13 +17,23 @@ use niwoe_ui::effect::Symbol;
 use tiny_skia::{Pixmap, PixmapMut};
 
 use super::app::{App, Target, M};
-use super::dates::{hours, When, CELLS, D};
+use super::dates::{hours, title_of, When, CELLS, D};
+use super::{render_accounts, render_hours};
 
 pub fn dates(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Option<Pixmap>) {
     if app.dates.accounts {
-        return accounts(out, app, p);
+        return render_accounts::accounts(out, app, p);
     }
     head(out, app, p);
+    match app.dates.view {
+        View::Day | View::Week => render_hours::hours(out, app, p, scratch),
+        View::Month => month(out, app, p),
+        View::Year => render_hours::year(out, app, p, scratch),
+    }
+    day(out, app, p, scratch);
+}
+
+fn month(out: &mut PixmapMut, app: &App, p: Palette) {
     let names = app.names();
     for (i, word) in niwoe_i18n::week_words().into_iter().enumerate() {
         let r = app.cell(i);
@@ -34,7 +43,17 @@ pub fn dates(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Option<Pi
     for i in 0..CELLS {
         cell(out, app, i, p);
     }
-    day(out, app, p, scratch);
+    for row in 0..CELLS / 7 {
+        let r = app.week(row);
+        let touch = app.touch.on(Target::Date(When::Week(row)));
+        if let Some(color) = state_fill(p, false, touch.0, touch.1) {
+            round_fill(out, r, M.radius as f32, color);
+        }
+        let number = app.dates.cell_day(row * 7).iso_week().week().to_string();
+        let line = Rect::new(r.x, r.y + D.cell_pad as f32, r.w, D.number as f32);
+        let (x, y) = (r.x + r.w / 2.0, top_in(line, M.small));
+        text_centered(out, &number, M.small, x, y, p.text_dim);
+    }
 }
 
 /// The colour of a calendar; the accent for one without.
@@ -66,7 +85,7 @@ fn head(out: &mut PixmapMut, app: &App, p: Palette) {
 
 fn cell(out: &mut PixmapMut, app: &App, i: usize, p: Palette) {
     let (r, day) = (app.cell(i), app.dates.cell_day(i));
-    let inside = day.month() == app.dates.month.month();
+    let inside = day.month() == app.dates.day.month();
     let chosen = day == app.dates.day;
     let touch = app.touch.on(Target::Date(When::Day(i)));
     let ground = Rect::new(r.x + 1.0, r.y + 1.0, r.w - 2.0, r.h - 2.0);
@@ -78,7 +97,7 @@ fn cell(out: &mut PixmapMut, app: &App, i: usize, p: Palette) {
     }
     let (pad, number) = (D.cell_pad as f32, D.number as f32);
     let top = Rect::new(r.x + (r.w - number) / 2.0, r.y + pad, number, number);
-    let ink = match (day == app.dates.today, inside) {
+    let ink = match (day == app.dates.today(), inside) {
         (true, _) => {
             capsule_fill(out, top, p.accent);
             p.on_accent()
@@ -146,11 +165,9 @@ fn dots(out: &mut PixmapMut, app: &App, all: &[&Happening], (x, y): (f32, f32), 
     }
 }
 
-fn event(out: &mut PixmapMut, h: &Happening, r: Rect, day: NaiveDate, own: Color, p: Palette) {
-    let title = match h.title.is_empty() {
-        true => t!("(no title)"),
-        false => &h.title,
-    };
+/// A line that stands for an appointment.
+pub fn event(out: &mut PixmapMut, h: &Happening, r: Rect, day: NaiveDate, own: Color, p: Palette) {
+    let title = title_of(h);
     let (pad, y) = (D.cell_pad as f32, top_in(r, M.small));
     if h.whole_day || h.start.date() != day {
         let (ground, ink) = match h.cancelled {
@@ -173,12 +190,13 @@ fn event(out: &mut PixmapMut, h: &Happening, r: Rect, day: NaiveDate, own: Color
 
 fn day(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Option<Pixmap>) {
     let (sheet, list) = (app.sheet(), app.day_list());
+    let Some(page) = sheet.day else { return };
     let edge = match sheet.beside {
-        true => Rect::new(sheet.day.x, 0.0, 1.0, app.height as f32),
-        false => Rect::new(sheet.day.x, sheet.day.y, sheet.day.w, 1.0),
+        true => Rect::new(page.x, 0.0, 1.0, app.height as f32),
+        false => Rect::new(page.x, page.y, page.w, 1.0),
     };
     hairline(out, p, edge);
-    let at = (list.x, sheet.day.y + M.gap_small as f32);
+    let at = (list.x, page.y + M.gap_small as f32);
     strong(out, &app.dates.day_title(), M.text, at, list.w, p.text);
     if app.dates.entries.is_empty() {
         let said = t!("Nothing on this day");
@@ -229,80 +247,4 @@ fn day(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Option<Pixmap>)
     if let Some(r) = scroll::handle(lane, list.h, app.dates.height, app.dates.scroll.0) {
         scroll_handle(out, p, r, false);
     }
-}
-
-// ---- the accounts ----
-
-fn accounts(out: &mut PixmapMut, app: &App, p: Palette) {
-    let body = app.body();
-    let at = (body.x, body.y);
-    strong(out, t!("Calendar"), M.title, at, body.w, p.text);
-    let (r, lines) = app.dates_note();
-    for (i, line) in lines.iter().enumerate() {
-        let y = r.y + i as f32 * line_height(M.text);
-        text(out, line, M.text, r.x, y, p.text_dim);
-    }
-    let first = app.dates_account(0);
-    let all = app.accounts.all.len();
-    let card = Rect::new(first.x, first.y, first.w, first.h * all as f32);
-    round_fill(out, card, M.card_radius as f32, FileDialog::fill(p));
-    let pad = M.card_pad as f32;
-    for (i, account) in app.accounts.all.iter().enumerate() {
-        let r = app.dates_account(i);
-        if i > 0 {
-            let line = Rect::new(r.x + pad, r.y, r.w - 2.0 * pad, 1.0);
-            round_fill(out, line, 0.0, FileDialog::selected(p));
-        }
-        let state = app.dates.states.get(&account.id);
-        let connected = account.calendar.is_some();
-        let (said, wrong) = doing(connected, state, app.dates.places.get(&account.id));
-        let (sign, ink) = match (wrong, connected) {
-            (true, _) => (Symbol::Warning, p.warning),
-            (false, true) => (Symbol::Calendar, p.accent),
-            (false, false) => (Symbol::Calendar, p.text_dim),
-        };
-        symbol(out, sign, ink, M.icon, r.x + pad, r.middle());
-        let x = r.x + 2.0 * pad + M.icon as f32;
-        let mut room = r.right() - pad - x;
-        if let Some((what, word, at)) = app.dates_button(i) {
-            let main = matches!(what, When::Connect(_));
-            let touch = app.touch.on(Target::Date(what));
-            button(out, at, word, (main, true), touch, p);
-            room = at.x - pad - x;
-        }
-        let (a, b) = (line_height(M.text), line_height(M.small));
-        let top = (r.middle() - (a + b) / 2.0).round();
-        text_fit(out, &account.address, M.text, x, top, room, p.text);
-        text_fit(out, &said, M.small, x, top + a, room, p.text_dim);
-    }
-    if let Some(r) = app.dates_again() {
-        let touch = app.touch.on(Target::Date(When::Again));
-        button(out, r, t!("Try again"), (false, true), touch, p);
-    }
-}
-
-/// How the calendars of an account are doing, and whether that is wrong.
-fn doing(connected: bool, state: Option<&State>, place: Option<&Option<Place>>) -> (String, bool) {
-    let said = match (connected, state, place) {
-        (true, Some(State::Fresh), _) => t!("Up to date"),
-        (true, Some(State::Stuck(why)), _) => {
-            let why = match why {
-                Trouble::Rejected => t!("The calendar server refuses the password"),
-                Trouble::Unsafe => t!("No safe connection to the server"),
-                Trouble::Network | Trouble::Timeout => t!("Not connected"),
-                _ => t!("The calendar server gives no answer that makes sense"),
-            };
-            return (why.into(), true);
-        }
-        (true, _, _) => t!("Fetching the appointments …"),
-        (false, _, Some(Some(Place::At(url)))) => {
-            return (url.host_str().unwrap_or_default().into(), false);
-        }
-        (false, _, Some(Some(Place::Browser))) => {
-            t!("Only with the login in the browser, which NIWOE cannot do yet")
-        }
-        (false, _, Some(Some(Place::Nowhere))) => t!("The provider names no calendar server"),
-        (false, _, _) => t!("Looking for the calendar server …"),
-    };
-    (said.into(), false)
 }

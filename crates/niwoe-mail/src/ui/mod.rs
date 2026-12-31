@@ -1,13 +1,17 @@
 //! The window and its event loop. The network is asked on threads.
 
 mod app;
+mod area;
 mod art;
 mod ask;
 mod behind;
 mod clip;
 mod dates;
+mod dates_accounts;
+mod dates_place;
 mod desk;
 mod files;
+mod hours;
 mod input;
 mod mails;
 mod naming;
@@ -16,7 +20,9 @@ mod place;
 #[cfg(test)]
 mod preview;
 mod render;
+mod render_accounts;
 mod render_dates;
+mod render_hours;
 mod render_mails;
 mod render_writing;
 mod search;
@@ -71,6 +77,8 @@ use render_mails::Scratch;
 
 /// So long after a change it is kept.
 const KEEP: Duration = Duration::from_secs(2);
+
+const MINUTE: Duration = Duration::from_secs(60);
 
 const APP_ID: &str = "org.niwoe.Mail";
 const WINDOW: Kind = Kind {
@@ -127,6 +135,8 @@ struct Ui {
     drawings: u32,
     /// What is written is kept in a moment.
     keeps: bool,
+    /// It is drawn again within the minute.
+    waits: bool,
     /// The window goes as soon as the last mail is out.
     ends: bool,
     /// How it is called back once its window is gone.
@@ -169,6 +179,7 @@ pub fn run(mut words: Vec<String>) -> Result<(), String> {
         asked: 0,
         drawings: 0,
         keeps: false,
+        waits: false,
         ends: false,
         behind,
         begins: None,
@@ -378,6 +389,20 @@ impl Ui {
         self.keeps = set.is_ok();
     }
 
+    /// The line of the time it is goes on by itself.
+    fn wait_minute(&mut self) {
+        if self.waits || !self.app.shows_now() {
+            return;
+        }
+        let timer = Timer::from_duration(MINUTE);
+        let set = self.handle.insert_source(timer, |_, _, ui| {
+            ui.waits = false;
+            ui.redraw();
+            TimeoutAction::Drop
+        });
+        self.waits = set.is_ok();
+    }
+
     /// Have the open mail drawn, if it has a design.
     fn picture(&mut self) {
         let colors = art::colors(self.window.palette());
@@ -458,11 +483,12 @@ impl Program for Ui {
     }
 
     fn draw(&mut self) {
-        self.app.dates.today = dates::today();
+        self.app.dates.now = dates::now();
         self.app.arrange();
         self.ask();
         self.picture();
         self.keep_soon();
+        self.wait_minute();
         let (app, scratch) = (&self.app, &mut self.scratch);
         self.window
             .picture(&self.wl, scratch, |bytes, w, h, frame| {

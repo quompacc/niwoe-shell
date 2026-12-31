@@ -1,34 +1,44 @@
-//! The calendar: which month and day show, what takes place then, and where
-//! it all is. Drawn in `render_dates.rs`.
+//! The calendar: what of it shows, what takes place then, and what a press
+//! does. Where it all is: `dates_place.rs`, the hours `hours.rs`.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use chrono::{Datelike, Days, Months, NaiveDate, NaiveDateTime};
 use niwoe_i18n::t;
-use niwoe_mail::accounts::Account;
 use niwoe_mail::cal::place::Place;
-use niwoe_mail::cal::{Calendar, Happening, State};
+use niwoe_mail::cal::{Calendar, Happening, State, View};
 use niwoe_scene::draw::line_height;
-use niwoe_scene::input::{button_width, wrap};
+use niwoe_scene::input::wrap;
 use niwoe_scene::keys::Key;
-use niwoe_scene::kit::Rect;
 use niwoe_scene::scroll::Scroll;
-use niwoe_scene::{clock, scroll, window};
+use niwoe_scene::{clock, scroll};
 use niwoe_sys::local_time;
-use niwoe_tokens::{Dates as Sizes, Input};
+use niwoe_tokens::Dates as Sizes;
 
-use super::app::{Action, App, Target, M};
+use super::app::{Action, App, M};
+use super::area::Area;
+use super::hours::Block;
 use super::mails::Want;
 
 pub const D: Sizes = Sizes::DEFAULT;
 /// Six weeks hold every month.
 pub const CELLS: usize = 42;
+/// In the order of the switch.
+pub const VIEWS: [View; 4] = [View::Day, View::Week, View::Month, View::Year];
+/// The hours begin here, until the user scrolls.
+const MORNING: i32 = 7;
 
 /// A part of the calendar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum When {
-    /// The row in the left column that opens it.
-    Sheet,
+    /// A day, a week, a month or a year.
+    View(View),
+    /// The small month in the left column: one back, one on, a day.
+    SmallBack,
+    SmallOn,
+    Small(usize),
+    /// Whose calendars follow in the left column.
+    Owner(u32),
     /// A calendar in the left column: shows it, or not.
     Calendar(i64),
     /// The page with the accounts.
@@ -39,8 +49,15 @@ pub enum When {
     Previous,
     Next,
     Today,
-    /// A day of the sheet.
+    /// A day of the month, and a row of it.
     Day(usize),
+    Week(usize),
+    /// A day over its hours, and something on it.
+    Column(usize),
+    Block(usize),
+    /// A month of the year, and a day in it.
+    Month(usize),
+    Inside(usize, usize),
     /// An appointment of the day that is chosen.
     Event(usize),
 }
@@ -57,15 +74,15 @@ pub struct Entry {
 }
 
 pub struct Dates {
-    pub on: bool,
     /// The page with the accounts shows.
     pub accounts: bool,
-    pub today: NaiveDate,
-    /// The first day of the month that shows.
-    pub month: NaiveDate,
+    pub now: NaiveDateTime,
+    pub view: View,
     pub day: NaiveDate,
+    /// The month in the left column.
+    pub small: NaiveDate,
     pub calendars: Vec<Calendar>,
-    /// Everything on the days of the sheet.
+    /// Everything on the days that show.
     pub all: Vec<Happening>,
     pub states: HashMap<u32, State>,
     /// Where an account's calendars could be; `None` while it is looked for.
@@ -74,26 +91,44 @@ pub struct Dates {
     pub entries: Vec<Entry>,
     pub height: f32,
     pub scroll: Scroll,
+    /// What lies over the hours, and how far they or the year are scrolled.
+    pub blocks: Vec<Block>,
+    pub grid: Scroll,
 }
 
-pub fn today() -> NaiveDate {
+pub fn now() -> NaiveDateTime {
     let now = local_time::now();
-    now.and_then(|(y, m, d, _, _)| NaiveDate::from_ymd_opt(y, m, d))
+    now.and_then(|(y, m, d, h, min)| NaiveDate::from_ymd_opt(y, m, d)?.and_hms_opt(h, min, 0))
         .unwrap_or_default()
 }
 
-fn first(day: NaiveDate) -> NaiveDate {
+pub fn first(day: NaiveDate) -> NaiveDate {
     day.with_day(1).unwrap_or(day)
 }
 
+fn monday(day: NaiveDate) -> NaiveDate {
+    day - Days::new(day.weekday().num_days_from_monday().into())
+}
+
+/// The day in a cell of a month's sheet; weeks begin on Monday.
+pub fn cell_day(month: NaiveDate, i: usize) -> NaiveDate {
+    monday(first(month)) + Days::new(i as u64)
+}
+
+/// "Januar 2027".
+pub fn month_title(month: NaiveDate) -> String {
+    let word = clock::month_word(month.month0() as usize);
+    format!("{word} {}", month.year())
+}
+
 impl Dates {
-    pub fn new(today: NaiveDate) -> Dates {
+    pub fn new(now: NaiveDateTime, view: View) -> Dates {
         Dates {
-            on: false,
             accounts: false,
-            today,
-            month: first(today),
-            day: today,
+            now,
+            view,
+            day: now.date(),
+            small: first(now.date()),
             calendars: Vec::new(),
             all: Vec::new(),
             states: HashMap::new(),
@@ -102,18 +137,46 @@ impl Dates {
             entries: Vec::new(),
             height: 0.0,
             scroll: Scroll::default(),
+            blocks: Vec::new(),
+            grid: Scroll::default(),
         }
     }
 
-    /// The day in this cell of the sheet; weeks begin on Monday.
-    pub fn cell_day(&self, i: usize) -> NaiveDate {
-        let before = self.month.weekday().num_days_from_monday();
-        let start = self.month - Days::new(before.into());
-        start + Days::new(i as u64)
+    pub fn today(&self) -> NaiveDate {
+        self.now.date()
     }
 
+    pub fn cell_day(&self, i: usize) -> NaiveDate {
+        cell_day(self.day, i)
+    }
+
+    /// One of the months of the year.
+    pub fn month(&self, i: usize) -> NaiveDate {
+        let day = NaiveDate::from_ymd_opt(self.day.year(), i as u32 + 1, 1);
+        day.unwrap_or(self.day)
+    }
+
+    /// The first and the last day that show.
     pub fn span(&self) -> (NaiveDate, NaiveDate) {
-        (self.cell_day(0), self.cell_day(CELLS - 1))
+        let day = self.day;
+        match self.view {
+            View::Day => (day, day),
+            View::Week => (monday(day), monday(day) + Days::new(6)),
+            View::Month => (self.cell_day(0), self.cell_day(CELLS - 1)),
+            View::Year => {
+                let last = NaiveDate::from_ymd_opt(day.year(), 12, 31);
+                (self.month(0), last.unwrap_or(day))
+            }
+        }
+    }
+
+    /// The days whose hours show.
+    pub fn columns(&self) -> Vec<NaiveDate> {
+        let (from, to) = self.span();
+        match self.view {
+            View::Day | View::Week => from.iter_days().take_while(|d| *d <= to).collect(),
+            View::Month | View::Year => Vec::new(),
+        }
     }
 
     /// What is on a day.
@@ -122,14 +185,32 @@ impl Dates {
         all.filter(move |(_, h)| h.is_on(day))
     }
 
+    /// The days that show and have something on them.
+    pub fn busy(&self) -> HashSet<NaiveDate> {
+        let (from, to) = self.span();
+        let days = |h: &Happening| {
+            let (h, days) = (h.clone(), h.start.date().max(from).iter_days());
+            days.take_while(move |d| *d <= to && h.is_on(*d))
+        };
+        self.all.iter().flat_map(days).collect()
+    }
+
     pub fn calendar(&self, id: i64) -> Option<&Calendar> {
         self.calendars.iter().find(|c| c.id == id)
     }
 
-    /// "Januar 2027".
+    /// "KW 2 · Januar 2027": the month most days of the week are in.
     pub fn title(&self) -> String {
-        let month = clock::month_word(self.month.month0() as usize);
-        format!("{month} {}", self.month.year())
+        match self.view {
+            View::Day => format!("{} {}", self.day_title(), self.day.year()),
+            View::Week => {
+                let week = t!("Week {n}", n = self.day.iso_week().week());
+                let middle = monday(self.day) + Days::new(3);
+                format!("{week} · {}", month_title(middle))
+            }
+            View::Month => month_title(self.day),
+            View::Year => self.day.year().to_string(),
+        }
     }
 
     /// "Freitag, 1. Januar".
@@ -144,11 +225,7 @@ impl Dates {
         let mut top = 0.0;
         let mut entries = Vec::new();
         for (which, h) in self.on_day(self.day) {
-            let title = match h.title.is_empty() {
-                true => t!("(no title)"),
-                false => &h.title,
-            };
-            let title = wrap(title, M.text, room);
+            let title = wrap(title_of(h), M.text, room);
             let mut more = Vec::new();
             if self.open == Some((h.event, h.start)) {
                 if h.repeats {
@@ -165,14 +242,9 @@ impl Dates {
                 }
             }
             let lines = 1 + usize::from(!h.place.is_empty()) + more.len();
-            let height = title.len() as f32 * line
-                + lines as f32 * small
-                + 2.0 * M.gap_small as f32
-                + if more.is_empty() {
-                    0.0
-                } else {
-                    M.gap_small as f32
-                };
+            let gap = M.gap_small as f32;
+            let apart = if more.is_empty() { 2.0 } else { 3.0 };
+            let height = title.len() as f32 * line + lines as f32 * small + apart * gap;
             entries.push(Entry {
                 which,
                 top,
@@ -180,10 +252,17 @@ impl Dates {
                 title,
                 more,
             });
-            top += height + M.gap_small as f32;
+            top += height + gap;
         }
         self.entries = entries;
         self.height = top;
+    }
+}
+
+pub fn title_of(h: &Happening) -> &str {
+    match h.title.is_empty() {
+        true => t!("(no title)"),
+        false => &h.title,
     }
 }
 
@@ -218,40 +297,15 @@ pub fn hours(h: &Happening) -> String {
     }
 }
 
-/// The month, and the day beside or below it.
-pub struct Sheet {
-    pub month: Rect,
-    pub day: Rect,
-    pub beside: bool,
-}
-
 impl App {
-    /// An account's row in the left column opens this.
+    /// The strip at the edge opens this.
     pub fn open_dates(&mut self) {
-        self.leave_letter();
-        (self.setup, self.removing) = (None, false);
-        self.dates.on = true;
+        self.area = Area::Dates;
         let none = self.accounts.all.iter().all(|a| a.calendar.is_none());
         self.show_accounts(none);
-        self.turn_to(self.dates.today);
-    }
-
-    fn show_accounts(&mut self, on: bool) {
-        self.dates.accounts = on;
-        if !on {
-            return;
-        }
-        for account in self.accounts.all.iter().filter(|a| a.calendar.is_none()) {
-            if self.dates.places.contains_key(&account.id) {
-                continue;
-            }
-            self.dates.places.insert(account.id, None);
-            self.mails.wants.push(Want::FindDates(account.id));
-        }
-    }
-
-    pub fn dates_found(&mut self, id: u32, place: Place) {
-        self.dates.places.insert(id, Some(place));
+        self.dates.open = None;
+        (self.dates.day, self.dates.small) = (self.dates.today(), first(self.dates.today()));
+        self.begin_view();
     }
 
     pub fn dates_heard(&mut self, calendars: Vec<Calendar>) {
@@ -260,218 +314,103 @@ impl App {
     }
 
     fn ask_days(&mut self) {
-        if self.dates.on {
+        if self.area == Area::Dates {
             let (from, to) = self.dates.span();
             self.mails.wants.push(Want::Days(from, to));
         }
     }
 
-    /// Show this day, and its month.
-    fn turn_to(&mut self, day: NaiveDate) {
-        let dates = &mut self.dates;
-        (dates.day, dates.open, dates.scroll) = (day, None, Scroll::default());
-        dates.month = first(day);
+    /// From the morning on, or the month of the year it is about.
+    fn begin_view(&mut self) {
+        self.dates.scroll = Scroll::default();
+        self.dates.grid = Scroll((MORNING * D.hour - M.pad) as f32);
+        if self.dates.view == View::Year {
+            self.dates.grid = Scroll::default();
+            let i = self.dates.day.month0() as usize;
+            let (r, area) = (self.year_month(i), self.sheet().main);
+            let end = r.bottom() - area.y + D.small_gap as f32;
+            self.dates.grid.show(r.y - area.y, end, area.h);
+        }
         self.ask_days();
     }
 
-    fn turn_month(&mut self, on: bool) {
-        let (day, one) = (self.dates.day, Months::new(1));
-        let to = match on {
-            true => day.checked_add_months(one),
-            false => day.checked_sub_months(one),
+    fn show_view(&mut self, view: View) {
+        self.dates.accounts = false;
+        if std::mem::replace(&mut self.dates.view, view) != view {
+            self.accounts.view = view;
+            self.mails.wants.push(Want::Accounts);
+        }
+        self.dates.open = None;
+        self.begin_view();
+    }
+
+    /// Show this day. What shows already is not asked for again.
+    fn turn_to(&mut self, day: NaiveDate) {
+        let before = self.dates.span();
+        let dates = &mut self.dates;
+        (dates.day, dates.open, dates.scroll) = (day, None, Scroll::default());
+        (dates.accounts, dates.small) = (false, first(day));
+        if self.dates.span() != before {
+            self.ask_days();
+        }
+    }
+
+    /// One back or on of what shows.
+    fn turn(&mut self, on: bool) {
+        let day = self.dates.day;
+        let days = |n| match on {
+            true => day.checked_add_days(Days::new(n)),
+            false => day.checked_sub_days(Days::new(n)),
         };
-        // Of another month the day is today, or the first.
-        let to = first(to.unwrap_or(day));
-        match first(self.dates.today) == to {
-            true => self.turn_to(self.dates.today),
-            false => self.turn_to(to),
+        let months = |n| match on {
+            true => day.checked_add_months(Months::new(n)),
+            false => day.checked_sub_months(Months::new(n)),
+        };
+        let to = match self.dates.view {
+            View::Day => return self.turn_to(days(1).unwrap_or(day)),
+            View::Week => return self.turn_to(days(7).unwrap_or(day)),
+            View::Month => first(months(1).unwrap_or(day)),
+            View::Year => months(12).and_then(|d| d.with_ordinal(1)).unwrap_or(day),
+        };
+        // Of another month or year the day is today, or the first.
+        self.turn_to(to);
+        let ((from, last), today) = (self.dates.span(), self.dates.today());
+        let same = match self.dates.view {
+            View::Month => first(today) == to,
+            _ => (from..=last).contains(&today),
+        };
+        if same {
+            self.turn_to(today);
         }
     }
 
     pub fn arrange_dates(&mut self) {
-        if self.dates.on {
-            let sheet = self.sheet();
-            self.dates.arrange(sheet.day.w - 2.0 * M.pad as f32);
-            let (area, height) = (self.day_list(), self.dates.height);
-            self.dates.scroll.by(0.0, area.h, height);
+        if self.area != Area::Dates {
+            return;
         }
-    }
-
-    /// The calendars in the left column.
-    pub fn dates_rows(&self) -> Vec<Target> {
-        if self.accounts.all.is_empty() || !self.desk.ready {
-            return Vec::new();
-        }
-        let mut rows = vec![Target::Date(When::Sheet)];
-        if self.dates.on {
-            let all = self.dates.calendars.iter();
-            rows.extend(all.map(|c| Target::Date(When::Calendar(c.id))));
-            rows.push(Target::Date(When::Accounts));
-        }
-        rows
-    }
-
-    // ---- where things are ----
-
-    pub fn sheet(&self) -> Sheet {
-        let (x, y) = (M.side as f32, M.head as f32);
-        let (w, h) = (self.width as f32 - x, self.height as f32 - y);
-        let day = D.day as f32;
-        if w >= day + D.month_min as f32 {
-            return Sheet {
-                month: Rect::new(x, y, w - day, h),
-                day: Rect::new(x + w - day, y, day, h),
-                beside: true,
-            };
-        }
-        let month = (D.names + CELLS as i32 / 7 * D.low) as f32;
-        Sheet {
-            month: Rect::new(x, y, w, month),
-            day: Rect::new(x, y + month, w, h - month),
-            beside: false,
-        }
-    }
-
-    /// The names of the days, then the days.
-    pub fn names(&self) -> Rect {
-        let pad = M.side_pad as f32;
-        let r = self.sheet().month;
-        Rect::new(r.x + pad, r.y, r.w - 2.0 * pad, D.names as f32)
-    }
-
-    pub fn cell(&self, i: usize) -> Rect {
-        let (names, month) = (self.names(), self.sheet().month);
-        let rows = (CELLS / 7) as f32;
-        let below = match self.sheet().beside {
-            true => M.side_pad as f32,
-            false => 0.0,
-        };
-        let (w, h) = (names.w / 7.0, (month.h - names.h - below) / rows);
-        let (column, row) = ((i % 7) as f32, (i / 7) as f32);
-        // Whole pixels, or the lines between them blur.
-        let edge = |n: f32, size: f32| (n * size).round();
-        let (x, y) = (edge(column, w), edge(row, h));
-        Rect::new(
-            names.x + x,
-            names.bottom() + y,
-            edge(column + 1.0, w) - x,
-            edge(row + 1.0, h) - y,
-        )
-    }
-
-    /// Over the month: back, on, and to today where the window's own buttons
-    /// leave room for that.
-    pub fn turners(&self) -> Vec<(When, Rect)> {
-        let side = M.row as f32;
-        let y = (M.head as f32 - side) / 2.0;
-        let x = (M.side + M.side_pad) as f32;
-        let gap = M.line_gap as f32;
-        let title = niwoe_ui::measure_text(&self.dates.title(), M.text).0 as f32;
-        let after = self.dates_title().x + title * 1.1 + M.gap as f32;
-        let word = button_width(t!("Today"));
-        let h = Input::DEFAULT.button as f32;
-        let own = window::places(self.frame, self.width as f32);
-        let own = own.map(|(_, r)| r.x).fold(self.width as f32, f32::min);
-        let mut all = vec![
-            (When::Previous, Rect::new(x, y, side, side)),
-            (When::Next, Rect::new(x + side + gap, y, side, side)),
-        ];
-        let today = Rect::new(after, (M.head as f32 - h) / 2.0, word, h);
-        if today.right() + M.gap_small as f32 <= own {
-            all.push((When::Today, today));
-        }
-        all
-    }
-
-    pub fn dates_title(&self) -> Rect {
-        let x = (M.side + M.side_pad + 2 * M.row + M.line_gap + M.row_pad) as f32;
-        Rect::new(x, 0.0, self.width as f32 - x, M.head as f32)
-    }
-
-    /// The appointments of the day, below its name.
-    pub fn day_list(&self) -> Rect {
-        let r = self.sheet().day;
-        let pad = M.pad as f32;
-        let head = line_height(M.text) + (M.gap_small + M.gap) as f32;
-        Rect::new(r.x + pad, r.y + head, r.w - 2.0 * pad, r.h - head)
-    }
-
-    fn entry_place(&self, entry: &Entry) -> Rect {
+        self.arrange_hours();
         let list = self.day_list();
-        let y = list.y + entry.top - self.dates.scroll.0;
-        Rect::new(list.x, y, list.w, entry.height)
-    }
-
-    /// What connecting means, and below it the accounts.
-    pub fn dates_note(&self) -> (Rect, Vec<String>) {
-        let body = self.body();
-        let w = body.w.min(M.card as f32);
-        let said = t!("NIWOE shows the appointments of your mail accounts. It asks the calendar server of the same provider, with the password of the account, and changes nothing there.");
-        let lines = wrap(said, M.text, w);
-        let y = body.y + line_height(M.title) + M.gap_small as f32;
-        let h = lines.len() as f32 * line_height(M.text);
-        (Rect::new(body.x, y, w, h), lines)
-    }
-
-    pub fn dates_account(&self, i: usize) -> Rect {
-        let note = self.dates_note().0;
-        let (h, gap) = (M.server as f32, M.gap as f32);
-        Rect::new(note.x, note.bottom() + gap + i as f32 * h, note.w, h)
-    }
-
-    /// The button of an account's row.
-    pub fn dates_button(&self, i: usize) -> Option<(When, &'static str, Rect)> {
-        let account = self.accounts.all.get(i)?;
-        let (what, word) = match (&account.calendar, self.dates.places.get(&account.id)) {
-            (Some(_), _) => (When::Disconnect(i), t!("Disconnect")),
-            (None, Some(Some(Place::At(_)))) => (When::Connect(i), t!("Connect")),
-            _ => return None,
-        };
-        let r = self.dates_account(i);
-        let (w, h) = (button_width(word), Input::DEFAULT.button as f32);
-        let x = r.right() - M.card_pad as f32 - w;
-        Some((what, word, Rect::new(x, r.middle() - h / 2.0, w, h)))
-    }
-
-    /// Asks once more, when a provider did not answer.
-    pub fn dates_again(&self) -> Option<Rect> {
-        let stuck = |s: &State| matches!(s, State::Stuck(_));
-        self.dates.states.values().any(stuck).then(|| {
-            let r = self.dates_account(self.accounts.all.len());
-            let (w, h) = (button_width(t!("Try again")), Input::DEFAULT.button as f32);
-            Rect::new(r.x, r.y + M.gap as f32, w, h)
-        })
-    }
-
-    pub fn dates_at(&self, x: f64, y: f64) -> Target {
-        let hit = |r: Rect| r.contains(x, y);
-        if self.dates.accounts {
-            let mut buttons = (0..self.accounts.all.len()).filter_map(|i| self.dates_button(i));
-            let button = buttons.find(|b| hit(b.2)).map(|b| b.0);
-            let again = || self.dates_again().filter(|r| hit(*r)).map(|_| When::Again);
-            return button.or_else(again).map_or(Target::Ground, Target::Date);
-        }
-        if let Some((what, _)) = self.turners().into_iter().find(|(_, r)| hit(*r)) {
-            return Target::Date(what);
-        }
-        if let Some(i) = (0..CELLS).find(|i| hit(self.cell(*i))) {
-            return Target::Date(When::Day(i));
-        }
-        let entry = self.dates.entries.iter().enumerate();
-        let entry = entry
-            .filter(|_| hit(self.day_list()))
-            .find(|(_, e)| hit(self.entry_place(e)));
-        entry.map_or(Target::Ground, |(i, _)| Target::Date(When::Event(i)))
+        self.dates.arrange(list.w);
+        self.dates.scroll.by(0.0, list.h, self.dates.height);
+        let (area, height) = self.dates_grid();
+        self.dates.grid.by(0.0, area.h, height);
     }
 
     // ---- what a press does ----
 
     pub fn use_date(&mut self, what: When) {
         match what {
-            When::Sheet if self.dates.on && self.dates.accounts => self.show_accounts(false),
-            When::Sheet if self.dates.on => self.turn_to(self.dates.today),
-            When::Sheet => self.open_dates(),
-            When::Accounts => self.show_accounts(true),
+            When::View(view) => self.show_view(view),
+            When::SmallBack => {
+                let back = self.dates.small.checked_sub_months(Months::new(1));
+                self.dates.small = back.unwrap_or(self.dates.small);
+            }
+            When::SmallOn => {
+                let on = self.dates.small.checked_add_months(Months::new(1));
+                self.dates.small = on.unwrap_or(self.dates.small);
+            }
+            When::Small(i) => self.turn_to(cell_day(self.dates.small, i)),
+            When::Accounts | When::Owner(_) => self.show_accounts(true),
             When::Again => self.mails.wants.push(Want::DatesAgain),
             When::Calendar(id) => {
                 let known = self.dates.calendars.iter_mut().find(|c| c.id == id);
@@ -481,64 +420,82 @@ impl App {
                     self.mails.wants.push(Want::ShowCalendar(id, shown));
                 }
             }
-            When::Connect(i) => {
-                let place = |a: &Account| match self.dates.places.get(&a.id) {
-                    Some(Some(Place::At(url))) => Some(url.to_string()),
-                    _ => None,
-                };
-                let at = self.accounts.all.get(i).and_then(place);
-                if let (Some(at), Some(account)) = (at, self.accounts.all.get_mut(i)) {
-                    account.calendar = Some(at);
-                    self.dates.states.insert(account.id, State::Asking);
-                    self.mails.wants.push(Want::Staff);
+            When::Connect(i) => self.connect_dates(i),
+            When::Disconnect(i) => self.disconnect_dates(i),
+            When::Previous => self.turn(false),
+            When::Next => self.turn(true),
+            When::Today => self.turn_to(self.dates.today()),
+            When::Day(i) => self.turn_to(self.dates.cell_day(i)),
+            When::Week(row) => {
+                self.turn_to(self.dates.cell_day(row * 7));
+                self.show_view(View::Week);
+            }
+            When::Column(i) => {
+                if let Some(day) = self.dates.columns().get(i) {
+                    self.turn_to(*day);
                 }
             }
-            When::Disconnect(i) => {
-                if let Some(account) = self.accounts.all.get_mut(i) {
-                    account.calendar = None;
-                    self.dates.states.remove(&account.id);
-                    self.dates.places.remove(&account.id);
-                    self.mails.wants.push(Want::Staff);
-                    self.show_accounts(true);
+            When::Month(i) => {
+                self.turn_to(self.dates.month(i));
+                self.show_view(View::Month);
+            }
+            When::Inside(month, i) => {
+                self.turn_to(cell_day(self.dates.month(month), i));
+                self.show_view(View::Day);
+            }
+            When::Block(i) => {
+                let block = self.dates.blocks.get(i);
+                let day = block.and_then(|b| self.dates.columns().get(b.column).copied());
+                let which = block.map(|b| b.which);
+                if let (Some(day), Some(which)) = (day, which) {
+                    let same = self.dates.day == day;
+                    let open = self.dates.open.filter(|_| same);
+                    self.turn_to(day);
+                    self.dates.open = open;
+                    self.turn_open(which);
                 }
             }
-            When::Previous => self.turn_month(false),
-            When::Next => self.turn_month(true),
-            When::Today => self.turn_to(self.dates.today),
-            When::Day(i) => self.turn_day(self.dates.cell_day(i)),
             When::Event(i) => {
-                let entry = self.dates.entries.get(i);
-                let which = entry.and_then(|e| self.dates.all.get(e.which));
-                let which = which.map(|h| (h.event, h.start));
-                self.dates.open = which.filter(|_| which != self.dates.open);
+                if let Some(which) = self.dates.entries.get(i).map(|e| e.which) {
+                    self.turn_open(which);
+                }
             }
         }
         self.arrange();
     }
 
-    /// Within the month nothing new has to be asked for.
-    fn turn_day(&mut self, day: NaiveDate) {
-        if first(day) != self.dates.month {
-            return self.turn_to(day);
+    /// Opens an appointment on the page of its day, or closes it.
+    fn turn_open(&mut self, which: usize) {
+        let key = self.dates.all.get(which).map(|h| (h.event, h.start));
+        self.dates.open = key.filter(|_| key != self.dates.open);
+        self.arrange_dates();
+        let view = self.day_list().h;
+        if let Some(entry) = self.dates.entries.iter().find(|e| e.which == which) {
+            let (top, end) = (entry.top, entry.top + entry.height);
+            self.dates.scroll.show(top, end, view);
         }
-        let dates = &mut self.dates;
-        (dates.day, dates.open, dates.scroll) = (day, None, Scroll::default());
     }
 
     pub fn dates_wheel(&mut self, steps: f64, x: f64, y: f64) -> bool {
         if self.dates.accounts {
             return false;
         }
-        if self.sheet().month.contains(x, y) {
-            // A touchpad sends parts of a step.
-            if steps.abs() >= 1.0 {
-                self.turn_month(steps > 0.0);
-                self.arrange();
-            }
-            return steps.abs() >= 1.0;
+        let list = self.day_list();
+        if list.contains(x, y) {
+            let height = self.dates.height;
+            return self.dates.scroll.by(scroll::way(steps), list.h, height);
         }
-        let (area, height) = (self.day_list(), self.dates.height);
-        self.dates.scroll.by(scroll::way(steps), area.h, height)
+        if self.dates.view != View::Month {
+            let (area, height) = self.dates_grid();
+            return self.dates.grid.by(scroll::way(steps), area.h, height);
+        }
+        // A touchpad sends parts of a step.
+        let turns = steps.abs() >= 1.0 && self.sheet().main.contains(x, y);
+        if turns {
+            self.turn(steps > 0.0);
+            self.arrange();
+        }
+        turns
     }
 
     pub fn dates_key(&mut self, key: Key) -> Action {
@@ -547,34 +504,39 @@ impl App {
             return Action::Redraw;
         }
         if self.dates.accounts {
-            return match key {
-                Key::Escape => {
-                    self.show_accounts(false);
-                    Action::Redraw
-                }
-                _ => Action::None,
-            };
+            if key != Key::Escape {
+                return Action::None;
+            }
+            self.show_accounts(false);
+            self.ask_days();
+            return Action::Redraw;
         }
         let day = self.dates.day;
+        let hours = matches!(self.dates.view, View::Day | View::Week);
         let to = match key {
             Key::Left => day.checked_sub_days(Days::new(1)),
             Key::Right => day.checked_add_days(Days::new(1)),
+            Key::Up | Key::Down if hours => {
+                let way = if key == Key::Down { D.hour } else { -D.hour };
+                let (area, height) = self.dates_grid();
+                self.dates.grid.by(way as f32, area.h, height);
+                None
+            }
             Key::Up => day.checked_sub_days(Days::new(7)),
             Key::Down => day.checked_add_days(Days::new(7)),
             Key::PageUp | Key::PageDown => {
-                self.turn_month(key == Key::PageDown);
-                self.arrange();
-                return Action::Redraw;
+                self.turn(key == Key::PageDown);
+                None
             }
-            Key::Home => Some(self.dates.today),
+            Key::Home => Some(self.dates.today()),
             Key::Escape => {
-                self.dates.on = false;
-                return Action::Redraw;
+                self.dates.open = None;
+                None
             }
             _ => return Action::None,
         };
         if let Some(to) = to {
-            self.turn_day(to);
+            self.turn_to(to);
         }
         self.arrange();
         Action::Redraw

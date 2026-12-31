@@ -17,6 +17,7 @@ use niwoe_scene::touch::Touch;
 use niwoe_scene::window::{self, Button, Buttons};
 use niwoe_tokens::{Input, Mail};
 
+use super::area::Area;
 use super::dates::{self, Dates, When};
 use super::desk::Desk;
 use super::mails::{Mails, Want};
@@ -81,6 +82,8 @@ pub enum Target {
     Setup(Part),
     /// A part of the calendar.
     Date(When),
+    /// Mail or calendar, in the strip at the edge.
+    Area(Area),
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -116,6 +119,7 @@ pub struct App {
     pub chosen: usize,
     pub mails: Mails,
     pub desk: Desk,
+    pub area: Area,
     pub dates: Dates,
     /// The field for the name of an account, while it is written in.
     pub naming: Option<(u32, Field)>,
@@ -139,6 +143,7 @@ impl App {
             Ok(accounts) => (accounts, None),
             Err(e) => (Accounts::default(), Some(e)),
         };
+        let view = accounts.view;
         let first = accounts.all.is_empty() && broken.is_none();
         App {
             width: M.width,
@@ -151,7 +156,8 @@ impl App {
             chosen: 0,
             mails: Mails::default(),
             desk: Desk::default(),
-            dates: Dates::new(dates::today()),
+            area: Area::default(),
+            dates: Dates::new(dates::now(), view),
             naming: None,
             draws: None,
             doing: None,
@@ -278,8 +284,8 @@ impl App {
 
     /// A list shows, no page of an account and no card.
     pub fn shows_mails(&self) -> bool {
-        let page = self.setup.is_some() || self.broken.is_some() || self.dates.on;
-        !page && self.mails.scope.is_some()
+        let page = self.setup.is_some() || self.broken.is_some();
+        !page && self.area == Area::Mail && self.mails.scope.is_some()
     }
 
     /// What the service is to be asked for.
@@ -324,12 +330,14 @@ impl App {
 
     /// The rows of the left column.
     pub fn side(&self) -> Vec<Target> {
+        if self.area == Area::Dates {
+            return self.dates_rows();
+        }
         let accounts = &self.accounts.all;
         let mut rows = Vec::new();
         if !accounts.is_empty() && self.desk.ready {
             rows.push(Target::New);
         }
-        rows.extend(self.dates_rows());
         rows.extend(self.desk.letters.iter().map(|l| Target::Letter(l.id)));
         if accounts.len() > 1 {
             rows.push(Target::All);
@@ -344,9 +352,16 @@ impl App {
 
     /// Between the head and "Add account".
     pub fn side_rows(&self) -> Rect {
-        let (pad, y) = (M.side_pad as f32, M.head as f32);
-        let w = (M.side - 2 * M.side_pad) as f32;
-        Rect::new(pad, y, w, self.add_row().y - pad - y)
+        let y = match self.area {
+            Area::Mail => M.head as f32,
+            Area::Dates => self.dates_top(),
+        };
+        let add = self.add_row();
+        Rect {
+            y,
+            h: add.y - M.side_pad as f32 - y,
+            ..add
+        }
     }
 
     pub fn row(&self, i: usize) -> Rect {
@@ -364,8 +379,16 @@ impl App {
 
     pub fn add_row(&self) -> Rect {
         let (pad, h) = (M.side_pad as f32, M.row as f32);
-        let w = (M.side - 2 * M.side_pad) as f32;
-        Rect::new(pad, self.height as f32 - pad - h, w, h)
+        let w = (M.side - M.rail) as f32 - 2.0 * pad;
+        Rect::new(M.rail as f32 + pad, self.height as f32 - pad - h, w, h)
+    }
+
+    /// The row at the foot of the left column.
+    pub fn add_target(&self) -> Target {
+        match self.area {
+            Area::Mail => Target::Add,
+            Area::Dates => Target::Date(When::Accounts),
+        }
     }
 
     /// Beside the accounts, below the window's buttons.
@@ -448,15 +471,18 @@ impl App {
         if self.broken.is_some() {
             return Target::Ground;
         }
+        if let Some(area) = self.area_at(x, y) {
+            return Target::Area(area);
+        }
         if self.add_row().contains(x, y) {
-            return Target::Add;
+            return self.add_target();
         }
         if self.side_rows().contains(x, y) {
             let mut rows = self.side().into_iter().enumerate();
             let hit = rows.find(|(i, _)| self.row(*i).contains(x, y));
             return hit.map_or(Target::Ground, |(_, target)| target);
         }
-        if self.dates.on {
+        if self.area == Area::Dates {
             return self.dates_at(x, y);
         }
         match self.spot_at(x, y) {

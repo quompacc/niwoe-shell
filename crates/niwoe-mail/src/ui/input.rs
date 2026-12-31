@@ -8,6 +8,7 @@ use niwoe_scene::scroll;
 use niwoe_scene::window::Button;
 
 use super::app::{Action, App, Target, M};
+use super::area::{Area, AREAS};
 use super::setup::{Draft, Wish};
 
 impl App {
@@ -126,6 +127,7 @@ impl App {
             Target::Do(what) => self.act(what),
             Target::Date(what) => self.use_date(what),
             Target::Back => self.mails.close(),
+            Target::Area(area) => self.go_to(area),
             Target::Again => return Action::Again,
             Target::Anew => return Action::Anew,
             Target::Keep => self.removing = false,
@@ -157,7 +159,7 @@ impl App {
         let moved = if x < f64::from(M.side) {
             let height = (self.side().len() as i32 * M.row) as f32;
             self.side_scroll.by(way, area.h, height)
-        } else if self.dates.on {
+        } else if self.area == Area::Dates {
             self.dates_wheel(steps, x, y)
         } else if self.desk.writing.is_some() && x >= f64::from(self.writing_pane().x) {
             let pane = self.writing_pane();
@@ -233,11 +235,16 @@ impl App {
         if self.naming.is_some() {
             return self.name_key(key, mods, text);
         }
+        if let (true, Key::Char(c @ '1'..='9')) = (mods.ctrl, key) {
+            let area = AREAS.get(c as usize - '1' as usize);
+            area.into_iter().for_each(|a| self.go_to(*a));
+            return Action::Redraw;
+        }
         if mods.ctrl && key == Key::Char('n') {
             self.write_new(Letter::default());
             return Action::Redraw;
         }
-        if self.dates.on {
+        if self.area == Area::Dates {
             return self.dates_key(key);
         }
         if self.shows_mails() && mods.ctrl && key == Key::Char('f') {

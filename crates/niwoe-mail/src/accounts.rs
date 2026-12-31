@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use niwoe_sys::atomic_file::{write_atomic, MODE_PRIVATE};
 use serde::{Deserialize, Serialize};
 
+use crate::cal::View;
 use crate::server::Server;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -31,6 +32,8 @@ pub struct Account {
 pub struct Accounts {
     /// The number the next account gets.
     next: u32,
+    /// How the calendar showed last.
+    pub view: View,
     #[serde(rename = "account")]
     pub all: Vec<Account>,
 }

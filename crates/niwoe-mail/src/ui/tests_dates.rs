@@ -2,12 +2,13 @@
 
 use chrono::NaiveDate;
 use niwoe_mail::cal::place::Place;
-use niwoe_mail::cal::{Calendar, Happening, State};
+use niwoe_mail::cal::{Calendar, Happening, State, View};
 use niwoe_mail::net::Trouble;
 use niwoe_mail::post::News;
 use niwoe_scene::keys::{Key, Mods};
 
 use super::app::{App, Target, M};
+use super::area::{Area, AREAS};
 use super::dates::{hours, When, CELLS};
 use super::mails::Want;
 use super::tests::{german, with_accounts};
@@ -41,7 +42,7 @@ pub fn january(width: i32, height: i32) -> App {
     let mut app = with_accounts(&["erika@gmx.de", "erika@ik.me"]);
     app.accounts.all[0].calendar = Some("https://caldav.gmx.net/".into());
     app.resize(width, height);
-    app.dates.today = day("2027-01-14");
+    app.dates.now = "2027-01-14T10:40:00".parse().unwrap();
     app.open_dates();
     let calendar = |id, name: &str, color| Calendar {
         id,
@@ -127,6 +128,35 @@ pub fn opened(width: i32, height: i32) -> App {
     let long = |e: &super::dates::Entry| app.dates.all[e.which].event == 3;
     let i = app.dates.entries.iter().position(long).unwrap();
     press(&mut app, When::Event(i));
+    app
+}
+
+/// The same in another view.
+pub fn viewed(view: View, width: i32, height: i32) -> App {
+    let mut app = january(width, height);
+    press(&mut app, When::View(view));
+    let all = [
+        ("Frühstück mit Ben", "09:00", "10:30"),
+        ("Telefonat", "10:00", "10:30"),
+        ("Einkaufen", "17:15", "18:00"),
+    ];
+    let more = all.iter().enumerate().map(|(i, (title, from, to))| {
+        let at = |t: &str| format!("2027-01-14T{t}:00");
+        happening(20 + i as i64, 1 + i as i64 % 2, title, &at(from), &at(to))
+    });
+    let mut all: Vec<_> = app.dates.all.iter().cloned().chain(more).collect();
+    niwoe_mail::cal::dates::in_order(&mut all);
+    app.heard(News::Days(app.dates.span(), all));
+    app.wants();
+    app
+}
+
+/// A week with one of its appointments open.
+pub fn week_opened(width: i32, height: i32) -> App {
+    let mut app = viewed(View::Week, width, height);
+    let long = |b: &super::hours::Block| app.dates.all[b.which].event == 3;
+    let i = app.dates.blocks.iter().position(long).unwrap();
+    press(&mut app, When::Block(i));
     app
 }
 
@@ -228,7 +258,7 @@ fn a_day_has_what_lasts_over_it() {
 #[test]
 fn nobody_is_asked_before_the_user_connects() {
     let mut app = with_accounts(&["erika@icloud.com"]);
-    app.use_date(When::Sheet);
+    app.go_to(Area::Dates);
     assert!(app.dates.accounts);
     assert!(app.wants().contains(&Want::FindDates(0)));
     assert!(app.dates_button(0).is_none());
@@ -252,5 +282,123 @@ fn nobody_is_asked_before_the_user_connects() {
         },
         "",
     );
-    assert!(!app.dates.on && app.desk.writing.is_some());
+    assert!(app.area == Area::Mail && app.desk.writing.is_some());
+}
+
+fn middle(r: niwoe_scene::kit::Rect) -> (f64, f64) {
+    (f64::from(r.x + r.w / 2.0), f64::from(r.middle()))
+}
+
+#[test]
+fn every_part_of_every_view_can_be_pressed() {
+    for view in [View::Day, View::Week, View::Month, View::Year] {
+        for (w, h) in [
+            (M.width, M.height),
+            (M.min_width, M.min_height),
+            (2600, 1500),
+        ] {
+            let mut app = viewed(view, w, h);
+            (app.frame.minimize, app.frame.fill) = (true, true);
+            let mut parts: Vec<_> = app.dates_views().1.map(|v| (When::View(v.0), v.1)).into();
+            parts.extend(app.small_turners());
+            parts.extend(app.turners());
+            let small = app.dates_small();
+            let day = |i| (When::Small(i), super::dates_place::small_cell(small, i));
+            parts.extend((0..CELLS).map(day));
+            let list = app.hours_area();
+            for (i, block) in app.dates.blocks.iter().enumerate() {
+                let r = app.block(block);
+                if list.contains(middle(r).0, middle(r).1) {
+                    parts.push((When::Block(i), r));
+                }
+            }
+            for (what, r) in parts {
+                let (x, y) = middle(r);
+                assert_eq!(app.at(x, y), Target::Date(what), "{view:?} {w}x{h}");
+            }
+            for (i, area) in AREAS.into_iter().enumerate() {
+                let (x, y) = middle(app.area_place(i));
+                assert_eq!(app.at(x, y), Target::Area(area));
+            }
+        }
+    }
+}
+
+#[test]
+fn a_view_asks_for_its_days_and_is_remembered() {
+    german(|| {
+        let mut app = january(M.width, M.height);
+        let asked = |from, to| Want::Days(day(from), day(to));
+        press(&mut app, When::View(View::Week));
+        let week = asked("2027-01-11", "2027-01-17");
+        assert_eq!(app.wants(), [Want::Accounts, week]);
+        assert_eq!(app.accounts.view, View::Week);
+        assert_eq!(app.dates.title(), "KW 2 · Januar 2027");
+        press(&mut app, When::Next);
+        assert_eq!(app.wants(), [asked("2027-01-18", "2027-01-24")]);
+        press(&mut app, When::View(View::Year));
+        app.wants();
+        press(&mut app, When::Next);
+        assert_eq!(app.dates.title(), "2028");
+        assert_eq!(app.wants(), [asked("2028-01-01", "2028-12-31")]);
+        // Friday, the 4th of February.
+        press(&mut app, When::Inside(1, 4));
+        assert_eq!(
+            (app.dates.view, app.dates.day),
+            (View::Day, day("2028-02-04"))
+        );
+        press(&mut app, When::Previous);
+        assert_eq!(app.dates.title(), "Donnerstag, 3. Februar 2028");
+        press(&mut app, When::Today);
+        assert_eq!(app.dates.day, day("2027-01-14"));
+        press(&mut app, When::View(View::Month));
+        press(&mut app, When::Week(0));
+        assert_eq!(app.dates.span(), (day("2026-12-28"), day("2027-01-03")));
+        assert_eq!(app.dates.title(), "KW 53 · Dezember 2026");
+    });
+}
+
+#[test]
+fn something_over_the_hours_opens_on_the_page_of_its_day() {
+    for (w, h) in [(M.width, M.height), (M.min_width, M.min_height)] {
+        let mut app = viewed(View::Week, w, h);
+        let of = |app: &App, event| {
+            let mut blocks = app.dates.blocks.iter();
+            blocks.position(|b| app.dates.all[b.which].event == event)
+        };
+        let training = of(&app, 3).unwrap();
+        press(&mut app, When::Block(training));
+        assert!(app.sheet().day.is_some_and(|r| r.h > 100.0));
+        assert!(app.dates.open.is_some_and(|o| o.0 == 3));
+        assert!(app.dates.entries.iter().any(|e| !e.more.is_empty()));
+        let training = of(&app, 3).unwrap();
+        press(&mut app, When::Block(training));
+        assert_eq!(app.dates.open, None);
+    }
+}
+
+#[test]
+fn mail_and_calendar_keep_what_is_open() {
+    let mut app = january(M.width, M.height);
+    assert!(!app.side().contains(&Target::New));
+    app.go_to(Area::Mail);
+    assert!(app.side().contains(&Target::New));
+    assert!(!app.side().iter().any(|t| matches!(t, Target::Date(_))));
+    app.write_new(Default::default());
+    app.go_to(Area::Dates);
+    assert!(app.desk.writing.is_some() && !app.shows_mails());
+    app.go_to(Area::Mail);
+    assert!(app.desk.writing.is_some());
+}
+
+#[test]
+fn calendars_of_several_accounts_have_their_names_over_them() {
+    let mut app = january(M.width, M.height);
+    assert_eq!(app.side().len(), 3);
+    let mut all = app.dates.calendars.clone();
+    all[2].account = 1;
+    app.heard(News::Calendars(all));
+    let owner = |id| Target::Date(When::Owner(id));
+    let own = |id| Target::Date(When::Calendar(id));
+    assert_eq!(app.side(), [owner(0), own(1), own(2), owner(1), own(3)]);
 }
