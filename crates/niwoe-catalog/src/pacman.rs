@@ -95,6 +95,13 @@ pub fn show_value<'a>(stdout: &'a str, key: &str) -> Option<&'a str> {
     })
 }
 
+/// The names after `key` in the output of `-Qi`; "None" is none.
+pub fn show_list(stdout: &str, key: &str) -> Vec<String> {
+    let names = show_value(stdout, key).unwrap_or_default();
+    let names = names.split_whitespace().filter(|name| *name != "None");
+    names.map(str::to_owned).collect()
+}
+
 /// pacman writes sizes as `950.00 B`, `1434.87 KiB`, `9.65 MiB`; in bytes.
 pub fn parse_size(text: &str) -> Option<u64> {
     let (number, unit) = text.trim().split_once(' ')?;

@@ -14,7 +14,7 @@ depends=("niwoe-shell=$_v" "niwoe-greeter=$_v" "niwoe-boot=$_v"
 	xwayland-satellite networkmanager bluez bluez-utils swayidle brightnessctl playerctl
 	wf-recorder wl-mirror wl-clipboard ffmpeg kitty ttf-dejavu
 	ttf-nerd-fonts-symbols inter-font breeze-icons qt6ct xdg-utils
-	cups restic fuse2 flatpak pam-u2f)
+	cups cups-filters cups-pk-helper nss-mdns restic fuse2 flatpak pam-u2f)
 # The file manager of our own until 0.32.1.
 conflicts=(niwoe-files)
 replaces=(niwoe-files)

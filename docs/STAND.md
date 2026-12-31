@@ -7,6 +7,20 @@ Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-und-boot.md](login-und-boot.md) und
 [pflege.md](pflege.md).
 
+
+## Für 0.33.0 (31.12.2026, noch nicht veröffentlicht)
+
+- **Dateimanager:** GNOMEs `nautilus` statt `niwoe-files` (Entscheidung des Nutzers); Dateidialoge bleiben unsere.
+- **Bereitschaft:** Mit eingehängter Netzfreigabe brach das Einschlafen ab, wenn NetworkManager das Netz trennte, während
+  eine Anfrage unterwegs war. Bei Rechnern mit Freigabe und Kabel bleibt das Netz nun an, bis alles steht
+  (`system/network/niwoe-shares`, setzt Wake-on-LAN nur für „Magic Packet“). In der VM nachgestellt: vorher jeder Versuch
+  gescheitert, danach keiner. Vor dem Schlafen zeichnet der Kompositor nichts mehr, damit NVIDIAs Treiber kein Programm
+  hängen lässt; das ist auf echter Hardware noch nicht geprüft.
+- **Drucker:** werden dauerhaft eingerichtet (CUPS „everywhere“ über cups-pk-helper). Vorher waren gefundene nur geliehen,
+  und „Standard“ kam aus einer übernommenen Datei.
+- **Store:** sagt vor der Passwortfrage, welches Programm ein anderes noch braucht.
+- **Startmenü:** ohne Technik-Einträge (`NON_LAUNCHER_DESKTOP_IDS`).
+
 ## Pflege und Überwachung (30.12.2026)
 
 Der Nutzer will keine großen neuen Funktionen mehr; wichtig sind Aktualität und bekannte Lücken binnen 72 Stunden, soweit
@@ -248,7 +262,7 @@ echter Geräte.
 - Fund des Nutzers: Strg+N tat nichts. Das offene Fenster stammte von vor dem Update
   und suchte sein Programm unter dem Namen der gelöschten Datei. Behoben mit
   `niwoe_sys::own::program`, auch in der Vorschau; in der VM nachgestellt.
-- Zwei Ordner nebeneinander mit F3, siehe [dateimanager.md](dateimanager.md).
+- Zwei Ordner nebeneinander mit F3, siehe seit 0.33.0 durch GNOMEs `nautilus` ersetzt.
 - In der VM gesehen: F3 auf und zu, Klick und Tab wechseln, Datei hinüberziehen, über das
   Rechtsklickmenü kopieren, Änderungen von außen in beiden Ordnern, Strg+N. Nur mit
   automatischen Tests geprüft: schmale Fenster, Netzordner auf einer der Seiten.
@@ -355,7 +369,7 @@ Bildschirmfoto und Dateimanager sind veröffentlicht, die Videos werden neu aufg
     niri das Band (`src/input/move_grab.rs`, fest eingebaut, auch in main). Mit
     `Super` geht es immer. Lösung wäre ein Schalter in niri selbst;
     der Nutzer möchte dazu erst einmal keinen Vorschlag an niri.
-- [ ] **Dateimanager** (mit 0.21.0, `niwoe-files`, [dateimanager.md](dateimanager.md)): eigenes
+- [ ] **Dateimanager** (mit 0.21.0, `niwoe-files`, seit 0.33.0 durch GNOMEs `nautilus` ersetzt): eigenes
   Programm statt Thunar. Entwurf, Reihenfolge und `usbmuxd` als neue Abhängigkeit
   vom Nutzer angenommen (25.12.2026):
   - [x] 1. Fenster, Seitenleiste, Ansichten und Menü. In der Test-VM gesehen: Ordner

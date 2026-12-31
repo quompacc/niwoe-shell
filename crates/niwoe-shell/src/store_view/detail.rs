@@ -21,6 +21,21 @@ const CAPTION: f32 = Typography::DEFAULT.caption_size as f32;
 const BODY: f32 = Typography::DEFAULT.body_size as f32;
 const TITLE: f32 = Typography::DEFAULT.title_size as f32;
 
+/// Why a program stays: what needs it.
+fn needed_note(by: &[String]) -> Option<String> {
+    let ours = |name: &String| name.starts_with("niwoe-");
+    let first = by.first()?;
+    Some(match by.len() {
+        _ if by.iter().any(ours) => t!("Part of NIWOE").into(),
+        1 => t!("Needed by {package}", package = first),
+        n => t!(
+            "Needed by {package} and {count} more",
+            package = first,
+            count = n - 1
+        ),
+    })
+}
+
 pub(super) fn build(
     program: &Program,
     inner: Inner,
@@ -64,7 +79,11 @@ pub(super) fn build(
         if program.app.is_some() {
             actions.push(ActionButton::new(Some(ids::LAUNCH), t!("Open"), true));
         }
-        let remove = (!state.busy()).then_some(ids::REMOVE);
+        // Asked before the password, not after it.
+        let needed = detail.and_then(|d| needed_note(&d.needed_by));
+        let free = needed.is_none() && !state.busy();
+        let remove = free.then_some(ids::REMOVE);
+        note = needed.unwrap_or_default();
         actions.push(ActionButton::new(remove, t!("Remove"), false));
     } else if program.available.is_some() {
         // From Flathub only once the page can say what it may access.

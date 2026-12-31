@@ -337,6 +337,26 @@ pub(crate) const PRINTER_DEFAULT_IDS: &[&str] = &[
     "printer-default-6",
     "printer-default-7",
 ];
+pub(crate) const PRINTER_REMOVE_IDS: &[&str] = &[
+    "printer-remove-0",
+    "printer-remove-1",
+    "printer-remove-2",
+    "printer-remove-3",
+    "printer-remove-4",
+    "printer-remove-5",
+    "printer-remove-6",
+    "printer-remove-7",
+];
+pub(crate) const PRINTER_SET_UP_IDS: &[&str] = &[
+    "printer-setup-0",
+    "printer-setup-1",
+    "printer-setup-2",
+    "printer-setup-3",
+    "printer-setup-4",
+    "printer-setup-5",
+    "printer-setup-6",
+    "printer-setup-7",
+];
 
 pub(crate) const BT_DEVICE_IDS: &[&str] = &[
     "bt-device-0",

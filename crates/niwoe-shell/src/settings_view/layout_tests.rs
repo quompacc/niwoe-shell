@@ -296,6 +296,7 @@ fn test_tree_with_config(
     config: &ThemeConfig,
 ) -> Box<dyn Widget> {
     let printer = PrinterSnapshot {
+        with_driver: false,
         service: PrinterServiceState::Unavailable,
         default_printer: None,
         list_available: false,

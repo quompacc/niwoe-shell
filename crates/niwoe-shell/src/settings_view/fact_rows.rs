@@ -71,14 +71,13 @@ fn bluetooth_device_row(index: usize, device: &crate::bluetooth::BluetoothDevice
     )
 }
 
-fn printer_row(id: &'static str, printer: &PrinterInfo) -> FormRow {
+/// A printer of this computer. What "default" means stands with it.
+fn printer_row(index: usize, printer: &PrinterInfo) -> FormRow {
     // Translate only known CUPS states; retain an unknown diagnostic from the provider.
-    let status = if printer.discovered {
-        t!("Found in the network")
-    } else if printer.accepting == Some(false) {
+    let status = if printer.accepting == Some(false) {
         t!("Rejects jobs")
     } else if printer.status == "is idle" {
-        t!("Idle")
+        t!("Ready##printer")
     } else if ["now printing", "is printing"]
         .iter()
         .any(|state| printer.status.starts_with(state))
@@ -93,17 +92,23 @@ fn printer_row(id: &'static str, printer: &PrinterInfo) -> FormRow {
     };
     let jobs = printer.job_count.filter(|jobs| *jobs > 0);
     let parts = [
+        printer
+            .is_default
+            .then(|| t!("Default: programs print here unless you choose another").into()),
         Some(status.to_string()),
         printer.trouble.text(),
         jobs.map(printer_job_count_label),
     ];
     let note = parts.into_iter().flatten().collect::<Vec<_>>().join(" · ");
-    choice_row(
-        &printer.label(),
-        note,
-        (!printer.is_default).then_some(id),
-        (t!("Use as default"), t!("Default")),
-    )
+    let remove = (PRINTER_REMOVE_IDS[index], t!("Remove"));
+    if printer.is_default {
+        return button_row_of(&printer.label(), note, remove.0, remove.1);
+    }
+    let buttons = two_buttons([
+        (PRINTER_DEFAULT_IDS[index], t!("Use as default"), false),
+        (remove.0, remove.1, false),
+    ]);
+    FormRow::new(printer.label(), note, Some(buttons))
 }
 
 fn printer_job_count_label(count: usize) -> String {

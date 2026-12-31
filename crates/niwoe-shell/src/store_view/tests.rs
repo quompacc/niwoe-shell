@@ -94,6 +94,7 @@ fn ui(section: crate::store::Section) -> crate::store::StoreUi {
                 download: 38 << 20,
                 installed_size: 142 << 20,
             }),
+            needed_by: Vec::new(),
             flathub: None,
         }),
     );
@@ -393,6 +394,20 @@ fn pages_offer_what_one_can_do() {
     let firefox = ids("detail-firefox");
     assert!(firefox.contains(&ids::REMOVE) && firefox.contains(&ids::LAUNCH));
     assert!(!firefox.contains(&ids::INSTALL));
+    // What something else needs cannot be taken away.
+    let (_, mut ui, view) = pages()
+        .into_iter()
+        .find(|(n, ..)| *n == "detail-firefox")
+        .unwrap();
+    let needed = Detail {
+        needed_by: vec!["niwoe-desktop".into()],
+        ..Default::default()
+    };
+    ui.details
+        .insert("firefox".into(), DetailState::Ready(needed));
+    let root = tree(width, height, &ui, &view, &ThemeConfig::default());
+    let there = targets(width, height, root.as_ref());
+    assert!(!there.iter().any(|(id, _)| *id == ids::REMOVE));
     // While a job runs nothing else starts; it can be cancelled.
     let busy = ids("detail-installiert-gerade");
     assert!(busy.contains(&ids::CANCEL) && !busy.contains(&ids::INSTALL));

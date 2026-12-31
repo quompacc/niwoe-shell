@@ -204,24 +204,45 @@ impl NiwoeShell {
 
     /// Printers: the user's default, the test page and a new search.
     fn dispatch_printer_action(&mut self, qh: &QueueHandle<NiwoeShell>, action: WidgetAction) {
-        use crate::printers::{print_test_page, set_default, PrinterNotice};
+        use crate::printers::{print_test_page, remove, set_default, set_up, PrinterNotice};
+        let printers = &mut self.settings.printers;
         match action {
+            WidgetAction::SearchPrinters => {
+                self.request_settings_refresh(crate::settings_view::SettingsCategory::Printers);
+            }
+            WidgetAction::PrinterWithDriver => {
+                let command = std::process::Command::new(crate::printers::WITH_DRIVER);
+                crate::spawn::detached_logged(command, "printer with a driver");
+            }
+            // One after the other: the password may just be asked for.
+            _ if printers.busy() => {}
+            WidgetAction::SetUpPrinter(idx) => {
+                let first = printers.default_printer.is_none();
+                let printer = printers.printers.get(idx).cloned();
+                if let Some((name, uri)) = printer.and_then(|p| Some((p.name, p.found?))) {
+                    printers.notice = PrinterNotice::Working;
+                    self.change_printers(move || set_up(&name, &uri, first));
+                }
+            }
+            WidgetAction::RemovePrinter(idx) => {
+                let printer = printers.printers.get(idx).cloned();
+                if let Some(printer) = printer.filter(|p| p.found.is_none()) {
+                    let other = printers.set_up().find(|p| p.name != printer.name);
+                    let next = other.filter(|_| printer.is_default).map(|p| p.name.clone());
+                    printers.notice = PrinterNotice::Working;
+                    self.change_printers(move || remove(&printer.name, next.as_deref()));
+                }
+            }
             WidgetAction::SetDefaultPrinter(idx) => {
-                if let Some(name) = self.settings.printers.choose_default(idx) {
+                if let Some(name) = printers.choose_default(idx) {
                     self.change_printers(move || set_default(&name));
                 }
             }
             WidgetAction::PrintTestPage => {
-                let printers = &mut self.settings.printers;
-                if printers.notice != PrinterNotice::TestSending {
-                    if let Some(name) = printers.default_printer.clone() {
-                        printers.notice = PrinterNotice::TestSending;
-                        self.change_printers(move || print_test_page(&name));
-                    }
+                if let Some(name) = printers.default_printer.clone() {
+                    printers.notice = PrinterNotice::TestSending;
+                    self.change_printers(move || print_test_page(&name));
                 }
-            }
-            WidgetAction::SearchPrinters => {
-                self.request_settings_refresh(crate::settings_view::SettingsCategory::Printers);
             }
             _ => unreachable!("non printer action routed to printer dispatcher"),
         }

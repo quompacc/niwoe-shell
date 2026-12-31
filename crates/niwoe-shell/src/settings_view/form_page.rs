@@ -154,6 +154,15 @@ fn open_list_rows<'a>(
 }
 
 fn button_row(title: &'static str, note: &'static str, id: &'static str, label: &'static str) -> FormRow {
+    button_row_of(title, note, id, label)
+}
+
+fn button_row_of(
+    title: &str,
+    note: impl Into<std::borrow::Cow<'static, str>>,
+    id: &'static str,
+    label: &'static str,
+) -> FormRow {
     let button = FormButton {
         id: Some(id),
         label: label.into(),

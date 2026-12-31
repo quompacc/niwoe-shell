@@ -66,8 +66,11 @@ impl NiwoeShell {
             | WidgetAction::ToggleBluetoothScan
             | WidgetAction::BluetoothDevice(_)
             | WidgetAction::SetDefaultPrinter(_)
+            | WidgetAction::SetUpPrinter(_)
+            | WidgetAction::RemovePrinter(_)
             | WidgetAction::PrintTestPage
             | WidgetAction::SearchPrinters
+            | WidgetAction::PrinterWithDriver
             | WidgetAction::BrowseWallpaper
             | WidgetAction::SetPrimaryOutput(_)
             | WidgetAction::SetDisplayUse(_)
@@ -179,8 +182,11 @@ impl NiwoeShell {
             | WidgetAction::ToggleBluetoothScan
             | WidgetAction::BluetoothDevice(_) => self.dispatch_network_action(qh, action),
             WidgetAction::SetDefaultPrinter(_)
+            | WidgetAction::SetUpPrinter(_)
+            | WidgetAction::RemovePrinter(_)
             | WidgetAction::PrintTestPage
-            | WidgetAction::SearchPrinters => self.dispatch_printer_action(qh, action),
+            | WidgetAction::SearchPrinters
+            | WidgetAction::PrinterWithDriver => self.dispatch_printer_action(qh, action),
             WidgetAction::SetPrimaryOutput(_)
             | WidgetAction::SetDisplayUse(_)
             | WidgetAction::SetOutputScale(_)

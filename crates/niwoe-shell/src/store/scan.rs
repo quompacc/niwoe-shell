@@ -59,6 +59,8 @@ pub(crate) struct Detail {
     pub(crate) installed_size: u64,
     /// For a program not installed: what installing it fetches.
     pub(crate) plan: Option<pacman::Plan>,
+    /// The installed packages that need it: it cannot be removed.
+    pub(crate) needed_by: Vec<String>,
     /// For a program from Flathub.
     pub(crate) flathub: Option<Box<crate::flathub::Facts>>,
 }
@@ -342,9 +344,14 @@ fn read_detail(package: &str, installed: bool) -> Option<Detail> {
             .and_then(pacman::parse_size)
             .unwrap_or(0),
         plan: None,
+        needed_by: Vec::new(),
         flathub: None,
     };
-    if !installed {
+    if installed {
+        if let Some(show) = query(&["-Qi", "--", package]) {
+            detail.needed_by = pacman::show_list(&show, "Required By");
+        }
+    } else {
         detail.plan = plan(package);
         if let Some(plan) = detail.plan.filter(|p| p.installed_size > 0) {
             detail.installed_size = plan.installed_size;
@@ -407,6 +414,7 @@ mod tests {
             assert_eq!(detail.plan.is_some(), !installed);
         }
         let mines = super::plan("gnome-mines").unwrap();
-        assert!(mines.extra > 5 && mines.installed_size > mines.download);
+        // How much comes along depends on what is installed here.
+        assert!(mines.download > 0 && mines.installed_size > mines.download);
     }
 }

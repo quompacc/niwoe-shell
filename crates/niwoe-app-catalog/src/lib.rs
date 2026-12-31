@@ -36,6 +36,16 @@ const NON_LAUNCHER_DESKTOP_IDS: &[&str] = &[
     "thunar-bulk-rename.desktop",
     "thunar-settings.desktop",
     "xfce4-about.desktop",
+    // The settings have their own pages for these; `system-config-printer`
+    // opens from there for a printer that needs a driver.
+    "cups.desktop",
+    "system-config-printer.desktop",
+    "qt5ct.desktop",
+    "qt6ct.desktop",
+    // Tools for testing hardware that come along with libraries.
+    "lstopo.desktop",
+    "qv4l2.desktop",
+    "qvidcap.desktop",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]

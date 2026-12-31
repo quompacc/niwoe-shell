@@ -172,6 +172,8 @@ Bucharest	Bukarest
 By hand	Von Hand
 C##key	K
 CATEGORIES	KATEGORIEN
+Choose a driver	Treiber wählen
+Choose one below. It then stays and is offered in every program.	Wähle unten einen aus. Er bleibt dann und steht in jedem Programm zur Auswahl.
 CHOSEN	GEWÄHLT
 COLLECTION	SAMMLUNG
 CONNECTIONS	VERBINDUNGEN
@@ -206,7 +208,6 @@ Choose a folder	Ordner wählen
 Choose a mail to read it.	Wähle eine Mail, um sie zu lesen.
 Choose a master password first	Wähle zuerst ein Hauptpasswort
 Choose a music folder	Musikordner wählen
-Choose a printer first.	Wähle zuerst einen Drucker.
 Choose an app for a single file type.	Eine App für einen einzelnen Dateityp wählen.
 Choose an area	Bereich wählen
 Choose database	Datenbank auswählen
@@ -264,6 +265,7 @@ Creating …	Wird angelegt …
 Ctrl	Strg
 Ctrl+L	Strg+L
 Current master password	Bisheriges Hauptpasswort
+Default: programs print here unless you choose another	Standard: Hier wird gedruckt, wenn du nichts anderes wählst
 DEVICES	GERÄTE
 Dark	Dunkel
 Dark mode	Dunkles Design
@@ -272,7 +274,6 @@ Date and time	Datum und Uhrzeit
 Date in the panel	Datum in der Leiste
 Dec	Dez.
 December	Dezember
-Default	Standard
 Default apps	Standard-Apps
 Default for {kind}	Standard für {kind}
 Default printer unavailable	Standard-Drucker nicht verfügbar
@@ -455,7 +456,6 @@ IMAP is switched off for this account at the provider	IMAP ist für dieses Konto
 IMAP must be switched on once in the settings of {name}, in the browser.	IMAP muss einmal in den Einstellungen von {name} eingeschaltet werden, im Browser.
 IN USE	BELEGT
 Icons and menus of open apps	Symbole und Menüs geöffneter Apps
-Idle	Warteschlange im Leerlauf
 If something better comes, NIWOE offers it.	Gibt es später etwas Besseres, bietet NIWOE es an.
 If the YubiKey is lost, only one with the same secret opens it.	Ist der YubiKey weg, öffnet sie nur einer mit demselben Geheimnis.
 If the system does not start	Wenn das System nicht startet
@@ -656,6 +656,8 @@ Music folders	Musikordner
 Mute	Stumm
 Mute microphone	Mikrofon stumm
 Muted	Stumm
+Needed by {package}	Wird von {package} gebraucht
+Needed by {package} and {count} more	Wird von {package} und {count} weiteren gebraucht
 NETWORK	NETZ
 New password for a key	Neues Passwort für einen Schlüssel
 NIWOE catches up on missed backups.	Verpasste Sicherungen holt NIWOE nach.
@@ -666,6 +668,8 @@ NIWOE test page	NIWOE Testseite
 NIWOE with niri	NIWOE mit niri
 NIWOE's own compositor did not start. Everything works, windows behave a little differently. Its log: {file}	Der eigene Kompositor von NIWOE ist nicht gestartet. Alles funktioniert, nur Fenster verhalten sich etwas anders. Sein Protokoll: {file}
 NIWOE: key of the backup	NIWOE: Schlüssel der Datensicherung
+No other printer found	Kein weiterer Drucker gefunden
+No printer set up yet	Noch kein Drucker eingerichtet
 NOTE	NOTIZ
 Name	Name
 Name in the panel and for niri	Name in der Leiste und für niri
@@ -730,7 +734,6 @@ No pictures in “{name}”	Keine Bilder in „{name}“
 No pinned apps.	Keine angehefteten Anwendungen.
 No place to save	Kein Ablageort
 No preview	Keine Vorschau
-No printer found	Kein Drucker gefunden
 No safe connection to the server	Keine sichere Verbindung zum Server
 No safe connection to the server for receiving	Keine sichere Verbindung zum Server für den Empfang
 No safe connection to the server for sending	Keine sichere Verbindung zum Server zum Senden
@@ -791,7 +794,11 @@ Notifications	Benachrichtigungen
 Nov	Nov.
 November	November
 O##key	T
+Older printer	Älterer Drucker
+On this computer	Auf diesem Rechner
 Once more, please	Bitte noch einmal
+One moment …	Einen Moment …
+One on a USB cable that is not listed may need a driver.	Fehlt einer am USB-Kabel in der Liste, braucht er vielleicht einen Treiber.
 Open again with a touch	Mit einer Berührung wieder öffnen
 OPEN ANYWAY WITH	TROTZDEM ÖFFNEN MIT
 OTHER APPS	WEITERE PROGRAMME
@@ -861,6 +868,7 @@ Otherwise undone in {seconds} s.	Sonst in {seconds} s wieder wie vorher.
 Output	Ausgabe
 Overwrite slot {slot}	Platz {slot} überschreiben
 P##key	Z
+Part of NIWOE	Gehört zu NIWOE
 Password needed	Passwort nötig
 PERSONAL	PERSÖNLICH
 PLACES	ORTE
@@ -953,6 +961,7 @@ Quick settings and notifications	Schnelleinstellungen und Benachrichtigungen
 Quiet and frugal, or as fast as it can.	Leise und sparsam oder so schnell wie möglich.
 Quit	Beenden
 Ready until you quit	Bereit, bis du das Programm beendest
+Ready##printer	Bereit
 RECOMMENDED	EMPFOHLEN
 Read again	Neu einlesen
 Reading apps	Programme werden gelesen
@@ -1021,6 +1030,8 @@ Run command	Befehl ausführen
 Run programs outside its sandbox	Programme außerhalb der Abschottung starten
 S##key	S
 SAVE IN	SPEICHERN IN
+Set up a printer first.	Richte zuerst einen Drucker ein.
+Set up##printer	Einrichten
 Show as text	Als Text zeigen
 Show with its design	Mit Gestaltung zeigen
 Sleep after	Bereitschaft nach
@@ -1215,6 +1226,8 @@ System bus: {error}	Systembus: {error}
 System status	Systemstatus
 System##language	System
 The package libfido2 is missing	Das Paket libfido2 fehlt
+The printer could not be removed	Der Drucker wurde nicht entfernt
+The printer could not be set up	Der Drucker wurde nicht eingerichtet
 The two passwords differ	Die beiden Passwörter sind verschieden
 This is another YubiKey than before	Das ist ein anderer YubiKey als vorhin
 This YubiKey asks for its PIN, that does not work here	Dieser YubiKey verlangt seine PIN, das geht hier nicht
