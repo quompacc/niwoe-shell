@@ -8,6 +8,11 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
+## 0.35.3 (31.12.2026)
+
+- **Kompositor:** Ein GNOME-Fenster, das man aus einer Bildschirmhälfte zieht, bleibt unter der Maus; vorher sprang es
+  nach unten weg. Im Probemodus mit sieben Programmen nach links, rechts und oben gezogen. Nicht auf Hardware.
+
 ## 0.35.2 (veröffentlicht am 31.12.2026)
 
 - **Mail:** Gestaltete Mails wachsen mit dem Fenster, bis zum Anderthalbfachen; vorher blieb das Bild bei 760 Punkten
