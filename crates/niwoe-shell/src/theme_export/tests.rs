@@ -296,9 +296,12 @@ fn window_buttons_show_our_signs_everywhere() {
     signs::write(&dir, &modes());
     for theme in ["breeze", "breeze-dark"] {
         for name in ["minimize", "maximize", "restore", "close"] {
-            let file = format!("icons/{theme}/actions/16/window-{name}-symbolic.svg");
-            let svg = fs::read_to_string(dir.join(file)).unwrap();
-            assert!(svg.contains("<path") && is_niwoe_generated(&svg));
+            // Sharp screens have folders of their own.
+            for size in ["16", "16@2x", "24@3x"] {
+                let file = format!("icons/{theme}/actions/{size}/window-{name}-symbolic.svg");
+                let svg = fs::read_to_string(dir.join(file)).unwrap();
+                assert!(svg.contains("<path") && is_niwoe_generated(&svg));
+            }
         }
     }
     fs::remove_dir_all(dir).unwrap();

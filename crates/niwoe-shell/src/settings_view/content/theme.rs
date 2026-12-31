@@ -39,7 +39,9 @@ fn build_theme_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
 fn world_picture(world: &niwoe_tokens::World) -> Option<Pixmap> {
     let c = SETTINGS_CHROME;
     let (width, height) = (c.wallpaper_thumbnail_width, c.wallpaper_thumbnail_height);
-    let mut picture = Pixmap::new(width, height)?;
+    // As sharp as the screen: the shapes below are drawn at its scale.
+    let len = niwoe_ui::scale::len;
+    let mut picture = Pixmap::new(len(width), len(height))?;
     let (half, gap) = (width as i32 / 2, c.option_gap);
     let inside = |area: Rect, by: i32| Rect {
         x: area.x + by,

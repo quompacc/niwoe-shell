@@ -10,8 +10,11 @@ use niwoe_ui::window::Button;
 use super::palette::app_icon_theme;
 use super::Modes;
 
-/// The folders of Breeze that have these signs.
-const SIZES: [&str; 3] = ["16", "22", "24"];
+/// The folders of Breeze that have these signs, those for sharp screens
+/// (from 125 % on) as well.
+const SIZES: [&str; 9] = [
+    "16", "16@2x", "16@3x", "22", "22@2x", "22@3x", "24", "24@2x", "24@3x",
+];
 
 const SIGNS: [(&str, Button, bool); 4] = [
     ("minimize", Button::Minimize, false),

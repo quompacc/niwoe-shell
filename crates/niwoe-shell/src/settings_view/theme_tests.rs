@@ -47,3 +47,18 @@ fn every_look_can_be_chosen_from_every_other() {
     let expected = [false, true].map(|light| Some(WidgetAction::SetLookLight(light)));
     assert_eq!(sides, expected);
 }
+
+/// Both sides are in the picture at every scale of a screen.
+#[test]
+fn a_world_shows_its_light_side_on_sharp_screens_too() {
+    let world = &niwoe_tokens::World::ALL[0];
+    for steps in [120, 180, 300] {
+        let _scale = niwoe_ui::scale::enter(niwoe_ui::scale::Scale::from_steps(steps));
+        let picture = world_picture(world).unwrap();
+        let right = picture.pixel(picture.width() - 2, picture.height() / 2);
+        let right = right.unwrap().demultiply();
+        let light = world.light.background;
+        let shown = (right.red(), right.green(), right.blue());
+        assert_eq!(shown, (light.r, light.g, light.b), "{steps}");
+    }
+}
