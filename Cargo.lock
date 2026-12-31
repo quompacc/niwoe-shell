@@ -1554,33 +1554,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "niwoe-files"
-version = "0.32.1"
-dependencies = [
- "image",
- "libc",
- "niwoe-client",
- "niwoe-config",
- "niwoe-ctl",
- "niwoe-folder",
- "niwoe-i18n",
- "niwoe-mime",
- "niwoe-scene",
- "niwoe-sys",
- "niwoe-tokens",
- "niwoe-ui",
- "serde",
- "smithay-client-toolkit",
- "tiny-skia",
- "tokio",
- "toml",
- "tracing",
- "wayland-client",
- "wayland-protocols",
- "zbus",
-]
-
-[[package]]
 name = "niwoe-folder"
 version = "0.32.1"
 dependencies = [

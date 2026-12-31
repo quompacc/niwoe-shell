@@ -264,7 +264,6 @@ impl DefaultAppCategory {
                 "evolution.desktop",
             ],
             Self::FileManager => &[
-                "org.niwoe.Files.desktop",
                 "org.gnome.Nautilus.desktop",
                 "org.kde.dolphin.desktop",
                 "thunar.desktop",
@@ -346,15 +345,8 @@ pub fn pick_file_manager_at(dir: String) -> (String, Vec<String>) {
     let home = dir;
     // Distribution packages live in /usr/bin; /usr/local/bin covers local builds.
     let bindirs = ["/usr/local/bin", "/usr/bin"];
-    // Ours leads. No KDE/Dolphin — that pulls the whole KIO stack.
-    for fm in [
-        "niwoe-files",
-        "nemo",
-        "nautilus",
-        "thunar",
-        "pcmanfm",
-        "caja",
-    ] {
+    // No KDE/Dolphin: that pulls the whole KIO stack.
+    for fm in ["nautilus", "nemo", "thunar", "pcmanfm", "caja"] {
         if bindirs
             .iter()
             .any(|dir| std::path::Path::new(dir).join(fm).exists())

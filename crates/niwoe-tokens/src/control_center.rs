@@ -1,8 +1,8 @@
 //! The window of the settings and the store: its size and navigation.
 
-use crate::Files;
+use crate::{Radius, Spacing};
 
-const F: Files = Files::DEFAULT;
+const S: Spacing = Spacing::DEFAULT;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ControlCenter {
@@ -12,7 +12,7 @@ pub struct ControlCenter {
     pub outer_pad: i32,
     pub card_gap: i32,
     pub card_pad: i32,
-    /// The navigation on the window's left, as the file manager's: groups with a
+    /// The navigation on the window's left: groups with a
     /// caps heading, one row per page.
     pub nav_pad_x: i32,
     pub nav_pad_y: i32,
@@ -33,19 +33,19 @@ impl ControlCenter {
     pub const DEFAULT: ControlCenter = ControlCenter {
         canvas_min_width: 1040,
         canvas_min_height: 700,
-        sidebar_width: F.side,
+        sidebar_width: 216,
         outer_pad: 24,
         card_gap: 16,
         card_pad: 20,
-        nav_pad_x: F.side_pad,
-        nav_pad_y: F.side_top,
+        nav_pad_x: S.sm,
+        nav_pad_y: S.md + 2,
         nav_heading_height: 24,
-        nav_group_gap: F.group_gap,
-        nav_item_height: F.place,
+        nav_group_gap: S.md + 2,
+        nav_item_height: 32,
         nav_item_min_height: 24,
-        nav_item_gap: F.place_gap,
-        nav_item_pad: F.place_pad,
-        nav_item_radius: F.radius,
+        nav_item_gap: 0,
+        nav_item_pad: 10,
+        nav_item_radius: Radius::DEFAULT.md,
         window_width: 1200,
         window_height: 820,
     };

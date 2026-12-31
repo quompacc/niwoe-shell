@@ -5,9 +5,8 @@ license.workspace = true
 edition = "2021"
 
 # Folders and files without a window: listings on a worker thread, places,
-# search, previews. Shared by the file dialog (niwoe-portal) and the file
-# manager (niwoe-files). No crate here that the workspace does not already
-# use.
+# search, previews: for the file dialog (niwoe-portal) and niwoe-preview. No
+# crate here that the workspace does not already use.
 [dependencies]
 # Previews with the decoders the shell already uses (same versions and
 # features): image for PNG/JPEG/WebP, resvg for SVG, png for the text

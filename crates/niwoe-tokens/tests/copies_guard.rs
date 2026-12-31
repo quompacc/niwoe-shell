@@ -13,7 +13,7 @@ const RUN: usize = 8;
 const LETTERS: usize = 120;
 /// Lines that are still copies (mostly the lock, the login and the
 /// password question, which share little on purpose). Only ever lowered.
-const MOST: usize = 1231;
+const MOST: usize = 1123;
 
 fn sources(dir: &Path, out: &mut Vec<PathBuf>) {
     for entry in fs::read_dir(dir).unwrap().flatten() {

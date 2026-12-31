@@ -1,8 +1,7 @@
 //! The files a window shows, without the window itself: reading folders (on
 //! a worker thread), the places of the sidebar, an app's filters, previews
 //! and the browsing state (folder, history, order, selection, focus).
-//! Used by the file dialog (`niwoe-portal`) and the file manager
-//! (`niwoe-files`).
+//! Used by the file dialog (`niwoe-portal`).
 
 pub mod browser;
 pub mod choices;

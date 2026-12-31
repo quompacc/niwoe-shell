@@ -49,7 +49,7 @@ pub(in crate::wayland) fn warm_common(
         &[
             "firefox",
             "kitty",
-            "org.niwoe.Files",
+            "org.gnome.Nautilus",
             "org.niwoe.Mail",
             "org.niwoe.Settings",
             "org.niwoe.Store",

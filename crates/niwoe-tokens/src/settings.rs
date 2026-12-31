@@ -50,7 +50,7 @@ impl Settings {
         // Round 6 draft: "‹ Hub" and the search pill (the Hub's), then the
         // place and the title.
         sidebar_width: 224,
-        content_pad: crate::Files::DEFAULT.pad,
+        content_pad: 20,
         group_pad: 24,
         group_gap: 16,
         group_heading_height: 40,

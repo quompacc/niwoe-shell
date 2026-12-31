@@ -3,7 +3,7 @@
 //! row keeps the same distance to every rim, and the width follows the text.
 
 use niwoe_config::{ThemeConfig, ThemeSurface};
-use niwoe_tokens::{spacing::ContextMenu as T, Files, Radius, Spacing, Typography};
+use niwoe_tokens::{spacing::ContextMenu as T, Radius, Spacing, Typography};
 use niwoe_ui::effect::{measure_text, truncate_to_fit, Symbol};
 use niwoe_ui::paint::Rect;
 use tiny_skia::Pixmap;
@@ -11,7 +11,7 @@ use tiny_skia::Pixmap;
 use crate::glass_kit::{draw_symbol, fill, text_at};
 use crate::ui::tokens::{palette_from_config, surface_radius_from_config};
 
-const ICON: i32 = Files::DEFAULT.icon as i32;
+const ICON: i32 = 16;
 const ICON_GAP: i32 = Spacing::DEFAULT.md;
 const TEXT: f32 = Typography::DEFAULT.body_size as f32;
 

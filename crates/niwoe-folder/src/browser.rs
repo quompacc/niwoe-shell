@@ -13,9 +13,6 @@ use std::sync::Arc;
 use super::filter::Filter;
 use super::Entry;
 
-#[path = "browser_beside.rs"]
-mod beside;
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Sort {
     Name,
@@ -471,16 +468,6 @@ impl Browser {
             let e = &mut self.entries[i as usize];
             e.chosen = !e.dir || self.folders_only || self.folders_too;
         }
-    }
-
-    /// Choose exactly the shown items `which` says yes to (a frame drawn
-    /// around them; nobody: a click beside them).
-    pub fn choose_where(&mut self, which: impl Fn(usize) -> bool) {
-        for (vis, &i) in self.visible.iter().enumerate() {
-            self.entries[i as usize].chosen = which(vis);
-        }
-        self.focus = self.focus.filter(|&vis| which(vis));
-        self.anchor = None;
     }
 
     fn choose_only(&mut self, vis: usize) {

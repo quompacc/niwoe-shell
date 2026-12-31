@@ -29,7 +29,10 @@ mod tests {
     fn after_an_update_the_new_program_is_started() {
         let dir = crate::scrap::Scrap::new("own");
         std::fs::create_dir_all(&dir).unwrap();
-        let (file, old) = (dir.join("niwoe-files"), dir.join("niwoe-files (deleted)"));
+        let (file, old) = (
+            dir.join("niwoe-preview"),
+            dir.join("niwoe-preview (deleted)"),
+        );
         assert_eq!(there(&old), None);
         std::fs::write(&file, "").unwrap();
         assert_eq!(there(&file).as_deref(), Some(&*file));

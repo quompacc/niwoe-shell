@@ -18,5 +18,7 @@ package() {
 	_put_licenses
 	_put 755 usr/bin "$_bin/niwoe-preview"
 	_put 644 usr/share/applications system/preview/org.niwoe.{Preview,Viewer}.desktop
+	# Small pictures in the file manager
+	_put 644 usr/share/thumbnailers system/preview/niwoe-preview.thumbnailer
 	_put 644 usr/share/icons/hicolor/scalable/apps assets/icons/org.niwoe.{Preview,Viewer}.svg
 }

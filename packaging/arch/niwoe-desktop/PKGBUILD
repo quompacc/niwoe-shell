@@ -7,17 +7,25 @@ pkgdesc="NIWOE desktop (meta package)"
 arch=(any)
 depends=("niwoe-shell=$_v" "niwoe-greeter=$_v" "niwoe-boot=$_v"
 	"niwoe-compositor=$_v" "niwoe-pkgd=$_v" "niwoe-portal=$_v"
-	"niwoe-preview=$_v" "niwoe-player=$_v" "niwoe-music=$_v" "niwoe-files=$_v"
+	"niwoe-preview=$_v" "niwoe-player=$_v" "niwoe-music=$_v"
 	"niwoe-passwords=$_v" "niwoe-mail=$_v" "niwoe-cursors=$_v" niwoe-keyring niwoe-catalog
 	xdg-desktop-portal xdg-desktop-portal-gtk
+	nautilus gvfs gvfs-afc gvfs-gphoto2 gvfs-mtp gvfs-smb gnome-keyring avahi udisks2 usbmuxd
 	xwayland-satellite networkmanager bluez bluez-utils swayidle brightnessctl playerctl
 	wf-recorder wl-mirror wl-clipboard ffmpeg kitty ttf-dejavu
 	ttf-nerd-fonts-symbols inter-font breeze-icons qt6ct xdg-utils
 	cups restic fuse2 flatpak pam-u2f)
+# The file manager of our own until 0.32.1.
+conflicts=(niwoe-files)
+replaces=(niwoe-files)
 
 package() {
 	_put 644 usr/lib/systemd/system-preset "$NIWOE_SRC/system/systemd/80-niwoe.preset"
 	install -Dm644 "$NIWOE_SRC/system/systemd/80-niwoe-user.preset" \
 		"$pkgdir/usr/lib/systemd/user-preset/80-niwoe.preset"
 	_put 644 usr/lib/systemd/resolved.conf.d "$NIWOE_SRC/system/systemd/10-niwoe-resolved.conf"
+	# A mounted share would keep the computer from sleeping.
+	_put 755 usr/lib/NetworkManager/dispatcher.d "$NIWOE_SRC/system/network/niwoe-shares"
+	install -d "$pkgdir/usr/lib/NetworkManager/dispatcher.d/pre-down.d"
+	ln -s ../niwoe-shares "$pkgdir/usr/lib/NetworkManager/dispatcher.d/pre-down.d/niwoe-shares"
 }

@@ -1,0 +1,35 @@
+#!/bin/sh
+# Gets network shares out of the way before the computer sleeps. NetworkManager cuts the network before the kernel
+# sleeps. A question to the server that is on its way then never gets an answer, and the kernel gives up after 20
+# seconds: the screens go dark, and the computer stays on.
+# As /usr/lib/NetworkManager/dispatcher.d/niwoe-shares, and linked from pre-down.d.
+# With a cable the network stays on until everything stands still: NetworkManager leaves a card alone that can wake the
+# computer. It wakes only for a packet made for that, and only computers with a share are set up so.
+# Without a cable a share of /etc/fstab that nobody uses is taken off and put back on afterwards.
+taken=/run/niwoe-shares
+
+case "$2" in
+pre-down)
+    [ "$(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager PreparingForSleep)" = "b true" ] || exit 0
+    findmnt -rno TARGET -t cifs,nfs,nfs4 | while read -r where; do
+        where=$(printf '%b' "$where")
+        if findmnt -sn "$where" >/dev/null; then
+            # It is off at once; then it waits for the server, which can no longer answer
+            timeout 1 umount -- "$where"
+            findmnt -n "$where" >/dev/null || systemd-escape -p --suffix=mount "$where" >>"$taken"
+        fi
+    done
+    ;;
+up)
+    # For this connection as it is now, not stored
+    if [ -e "/sys/class/net/$1/device" ] && [ ! -e "/sys/class/net/$1/wireless" ] && findmnt -sn -t cifs,nfs,nfs4 >/dev/null; then
+        nmcli device modify "$1" 802-3-ethernet.wake-on-lan magic >/dev/null
+    fi
+    [ -s "$taken" ] || exit 0
+    units=$(sort -u "$taken")
+    rm -f "$taken"
+    # shellcheck disable=SC2086 # systemd-escape leaves no spaces
+    systemctl start --no-block -- $units
+    ;;
+esac
+exit 0

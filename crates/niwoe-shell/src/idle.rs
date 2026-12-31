@@ -30,6 +30,11 @@ use crate::wayland::NiwoeShell;
 /// few seconds at most).
 const LOCK: &str = "niwoe-lock -f";
 const BLANK: &str = "niri msg action power-off-monitors";
+/// Before sleep: once locked, no program draws any more until the computer is
+/// back. NVIDIA's driver would leave some of them hanging. Under niri both do
+/// nothing.
+const REST: &str = "niwoe-lock -f; niwoe-compositor rest";
+const WAKE: &str = "niwoe-compositor wake";
 /// A swayidle that ends sooner than this after its start counts as failing.
 const QUICK: Duration = Duration::from_secs(10);
 /// Quick ends in a row after which swayidle is not started again.
@@ -193,7 +198,9 @@ fn arguments(settings: Settings) -> Vec<String> {
     }
     args.extend([
         "before-sleep".into(),
-        LOCK.into(),
+        REST.into(),
+        "after-resume".into(),
+        WAKE.into(),
         "lock".into(),
         LOCK.into(),
     ]);
@@ -221,7 +228,7 @@ mod tests {
         });
         assert_eq!(args[1..3], ["timeout", "1800"]);
         assert!(args[3].starts_with("systemctl suspend"));
-        assert_eq!(args[4..6], ["before-sleep", "niwoe-lock -f"]);
+        assert_eq!(args[4..6], ["before-sleep", super::REST]);
     }
 
     #[test]
@@ -234,7 +241,9 @@ mod tests {
                 "300",
                 "niwoe-lock -f; niri msg action power-off-monitors",
                 "before-sleep",
-                "niwoe-lock -f",
+                super::REST,
+                "after-resume",
+                super::WAKE,
                 "lock",
                 "niwoe-lock -f"
             ]
@@ -256,7 +265,9 @@ mod tests {
             [
                 "-w",
                 "before-sleep",
-                "niwoe-lock -f",
+                super::REST,
+                "after-resume",
+                super::WAKE,
                 "lock",
                 "niwoe-lock -f"
             ]

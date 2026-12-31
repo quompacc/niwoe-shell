@@ -91,7 +91,7 @@ pub fn opener(path: &Path) -> Option<Command> {
         command.arg("--").arg(path);
         return Some(command);
     }
-    let mut command = Command::new("niwoe-files");
+    let mut command = Command::new("nautilus");
     if !meta.is_dir() {
         command.arg("--select");
     }

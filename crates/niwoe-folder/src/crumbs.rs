@@ -43,17 +43,12 @@ fn drive(dir: &Path) -> Option<&Path> {
 /// from an open share or a drive, else from the root; leading steps give way
 /// to "…" when they do not fit.
 pub fn crumbs(dir: &Path, home: &Path, bar: Rect) -> Vec<Crumb> {
-    crumbs_called(dir, home, bar, None)
-}
-
-/// [`crumbs`], with the open share called `share` instead of by its address.
-pub fn crumbs_called(dir: &Path, home: &Path, bar: Rect, share: Option<String>) -> Vec<Crumb> {
     let mut steps: Vec<(Box<str>, PathBuf)> = Vec::new();
     let rest = if !home.as_os_str().is_empty() && dir.starts_with(home) {
         steps.push((t!("Home folder").into(), home.to_path_buf()));
         dir.strip_prefix(home).unwrap_or(Path::new(""))
     } else if let Some((name, root)) = shares::root(dir) {
-        steps.push((share.unwrap_or(name).into(), root.to_path_buf()));
+        steps.push((name.into(), root.to_path_buf()));
         dir.strip_prefix(root).unwrap_or(Path::new(""))
     } else if let Some(root) = drive(dir) {
         steps.push((place_name(root, home).into(), root.to_path_buf()));
@@ -71,7 +66,7 @@ pub fn crumbs_called(dir: &Path, home: &Path, bar: Rect, share: Option<String>) 
 }
 
 /// Lay `steps` out inside `bar`, the last always in sight.
-pub fn lay(steps: Vec<(Box<str>, PathBuf)>, bar: Rect) -> Vec<Crumb> {
+fn lay(steps: Vec<(Box<str>, PathBuf)>, bar: Rect) -> Vec<Crumb> {
     let pad = D.crumb_pad as f32;
     let sep = D.crumb_icon as f32 + 2.0 * D.nav_gap as f32;
     let width = |label: &str| niwoe_ui::measure_text(label, D.body_size).0 as f32 + 2.0 * pad;

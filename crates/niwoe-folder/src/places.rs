@@ -148,15 +148,6 @@ pub fn toggle_bookmark(text: &str, path: &Path) -> (String, bool) {
 /// Add or take out the bookmark for `path` in `config`/gtk-3.0/bookmarks,
 /// written to a new file and renamed over the old one.
 pub fn store_bookmark(config: &Path, path: &Path) -> std::io::Result<bool> {
-    change_bookmarks(config, |text| toggle_bookmark(text, path))
-}
-
-/// Write the bookmarks as `change` makes them of the old ones; one after
-/// the other, so none is lost.
-pub fn change_bookmarks<T>(
-    config: &Path,
-    change: impl FnOnce(&str) -> (String, T),
-) -> std::io::Result<T> {
     static ONE: Mutex<()> = Mutex::new(());
     let _one = ONE.lock().unwrap_or_else(PoisonError::into_inner);
     let dir = config.join("gtk-3.0");
@@ -167,12 +158,12 @@ pub fn change_bookmarks<T>(
         // Not to be written over.
         Err(e) => return Err(e),
     };
-    let (text, said) = change(&old);
+    let (text, added) = toggle_bookmark(&old, path);
     std::fs::create_dir_all(&dir)?;
     let tmp = dir.join("bookmarks.niwoe-neu");
     std::fs::write(&tmp, text)?;
     std::fs::rename(&tmp, &file)?;
-    Ok(said)
+    Ok(added)
 }
 
 /// Mounted drives under `/run/media/<user>/` from `/proc/self/mountinfo`.

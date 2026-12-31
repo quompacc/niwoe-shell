@@ -2,10 +2,6 @@
  Hidden files are not included.	 Versteckte Dateien sind nicht dabei.
  · Minimized	 · Minimiert
  · minimized	 · minimiert
- · {count} h left	 · noch {count} h
- · {count} min left	 · noch {count} min
- · {count} s left	 · noch {count} s
- · {speed}/s	 · {speed}/s
 (no subject)	(kein Betreff)
 + Add app	+ Anwendung hinzufügen
 --cancel-label=Cancel	--cancel-label=Abbrechen
@@ -34,20 +30,16 @@
 A change to the system	Eine Änderung am System
 A copy on a USB drive or in the network, every day and encrypted	Eine Kopie auf einer USB-Platte oder im Netz, täglich und verschlüsselt
 A cover is open	Eine Klappe ist offen
-A drive is mounted in it.	Darin ist ein Laufwerk eingebunden.
 A field has no name yet	Eine Angabe hat noch keinen Namen
-A folder cannot be put into itself.	Ein Ordner passt nicht in sich selbst.
 A mail did not go out. It is on the left, with the reason.	Eine Mail ging nicht hinaus. Sie steht links, mit dem Grund.
 A mail is still being sent. Then the window closes.	Eine Mail wird noch gesendet. Danach schließt sich das Fenster.
 A name must not contain “/”. Suggestion: “{name}”.	Ein Name darf kein „/“ enthalten. Vorschlag: „{name}“.
 A package has no valid signature. It was not installed.	Ein Paket hat keine gültige Signatur. Es wurde nicht installiert.
 A package was not found in the repositories.	Ein Paket wurde in den Paketquellen nicht gefunden.
-A password for ZIP takes no umlauts. 7Z can do that.	Bei ZIP darf das Passwort keine Umlaute haben. 7Z kann das.
 A port is a number up to 65535	Ein Port ist eine Zahl bis 65535
 A repository uses a key that is not confirmed yet. An administrator has to confirm it once in the terminal.	Eine Paketquelle nutzt einen Schlüssel, der noch nicht bestätigt ist. Ein Administrator muss ihn einmal im Terminal bestätigen.
 A restart finishes an update.	Ein Neustart schließt ein Update ab.
 A secret is stored in the slot. The database then opens	Auf den Platz kommt ein Geheimnis. Die Datenbank öffnet dann
-A server can also be reached by its address.	Ein Server ist auch über seine Adresse erreichbar.
 A##key	B
 ACTIVE	AKTIV
 After the first time, until you quit	Nach dem ersten Mal, bis du beendest
@@ -58,7 +50,6 @@ AUDIO	TON
 About this device	Über dieses Gerät
 About you	Über dich
 Above	Oben
-Access is not allowed.	Der Zugriff ist nicht erlaubt.
 Accessibility	Barrierefreiheit
 Accessories	Zubehör
 Account	Konto
@@ -71,11 +62,8 @@ Add account	Konto hinzufügen
 Add bookmark	Lesezeichen hinzufügen
 Add songs with the second mouse button	Titel kommen mit der rechten Maustaste hinein
 Add to a new list …	Zu einer neuen Liste …
-Add to the sidebar	In die Seitenleiste
 Add to “{list}”	Zu „{list}“ hinzufügen
 Add …	Hinzufügen …
-Adding up …	Wird zusammengezählt …
-Address	Adresse
 Administrator	Administrator
 Africa	Afrika
 After the check for updates	Erst nach der Prüfung auf Updates
@@ -98,7 +86,6 @@ All windows · {count}	Alle Fenster · {count}
 Also in Arch	Auch in Arch
 Always use for {files}	Immer für {files} verwenden
 America	Amerika
-And {count} more.	Und {count} weitere.
 Another change is still being saved	Eine andere Änderung wird noch gespeichert
 Another folder	Anderer Ordner
 Another package manager task is already running.	Es läuft bereits ein anderer Vorgang der Paketverwaltung.
@@ -106,7 +93,6 @@ Another program has changed the file.	Eine andere Anwendung hat die Datei geänd
 Another program is using the backup right now.	Ein anderes Programm benutzt die Sicherung gerade.
 Another program is using the package manager right now.	Ein anderes Programm benutzt gerade die Paketverwaltung.
 Another program wants to show it to others	Ein Programm möchte es anderen zeigen
-Another program …	Anderes Programm …
 Answers would go to another provider.	Antworten gingen an einen anderen Anbieter.
 Antarctica	Antarktis
 Anything installed or updated since then has to be installed again.	Was seitdem installiert oder aktualisiert wurde, muss danach neu installiert werden.
@@ -130,7 +116,6 @@ Archives	Archive
 Arctic	Arktis
 Area	Bereich
 Artists	Künstler
-As a guest, without a password	Als Gast, ohne Passwort
 As found	Wie gefunden
 Asia	Asien
 Asking Flathub …	Flathub wird gefragt …
@@ -181,7 +166,6 @@ Both slots are in use. Take one only if you no longer	Beide Plätze sind belegt.
 Brighter	Heller
 Bring window into the column	Fenster in die Spalte holen
 Brings along	Bringt mit
-Browse	Durchsuchen
 Browser	Browser
 Brussels	Brüssel
 Bucharest	Bukarest
@@ -193,9 +177,7 @@ COLLECTION	SAMMLUNG
 CONNECTIONS	VERBINDUNGEN
 Caches and the trash never are in the backup.	Zwischenspeicher und Papierkorb sind nie dabei.
 Cairo	Kairo
-Can be unplugged now	Kann jetzt abgezogen werden
 Cancel	Abbrechen
-Cancel and close	Abbrechen und schließen
 Cancelled.	Abgebrochen.
 Cancelling …	Wird abgebrochen …
 Caps Lock is on	Feststelltaste ist an
@@ -249,62 +231,39 @@ Close the overview	Übersicht schließen
 Close window	Fenster schließen
 Code	Code
 Colors	Farben
-Columns	Spalten
-Columns …	Spalten …
 Command line	Kommandozeile
 Compact	Kompakt
 Completing the configuration …	Einrichtung wird nachgeholt …
-Compress	Komprimieren
-Compress {what}	{what} komprimieren
-Compress …	Komprimieren …
-Compressing	Wird komprimiert
 Configuring …	Wird eingerichtet …
 Confirm	Bestätigen
 Conflict: the configuration changed	Konflikt: Konfiguration geändert
 Conflict: the panel was changed in the meantime. Check your draft and save again.	Konflikt: Leiste wurde zwischenzeitlich geändert. Entwurf prüfen und erneut speichern.
 Connect	Verbinden
 Connect to Wi-Fi	Mit WLAN verbinden
-Connect to server	Mit Server verbinden
-Connect to server …	Mit Server verbinden …
-Connect##share	Verbinden
 Connected	Verbunden
 Connected · battery {percent} %	Verbunden · Akku {percent} %
-Connecting	Verbinden
 Connecting …	Verbinde …
 Connection	Verbindung
 Connection lost	Verbindung unterbrochen
 Connections	Verbindungen
 Content	Inhalt
-Continue	Weiter
 Continue in the store	Im Store weitersuchen
 Control other programs and services	Andere Programme und Dienste steuern
 Copenhagen	Kopenhagen
 Copied to the clipboard	In die Zwischenablage kopiert
 Copy	Kopieren
-Copy here	Hierher kopieren
 Copy the link	Link kopieren
 Copy the whole text	Ganzen Text kopieren
-Copy to	Kopieren nach
-Copy to the other side	Auf die andere Seite kopieren
-Copy to …	Kopieren nach …
 Copy what you need from there.	Kopiere von dort heraus, was du brauchst.
 Copy##mail	Kopie
 Copy, also with a right click	Kopieren, auch mit Rechtsklick
-Copying	Wird kopiert
 Count	Anzahl
 Create	Anlegen
-Created##file	Erstellt
 Creating a folder is not allowed here.	Hier darf kein Ordner angelegt werden.
 Creating …	Wird angelegt …
 Ctrl	Strg
-Ctrl C	Strg C
-Ctrl N	Strg N
-Ctrl V	Strg V
-Ctrl X	Strg X
-Ctrl Z	Strg Z
 Ctrl+L	Strg+L
 Current master password	Bisheriges Hauptpasswort
-Cut	Ausschneiden
 DEVICES	GERÄTE
 Dark	Dunkel
 Dark mode	Dunkles Design
@@ -324,8 +283,6 @@ Delete for ever?	Endgültig löschen?
 Delete list	Liste löschen
 Delete permanently	Endgültig löschen
 Delete this workspace	Diese Arbeitsfläche löschen
-Delete {what} permanently?	{what} endgültig löschen?
-Deleting	Wird gelöscht
 Dependencies cannot be resolved right now.	Abhängigkeiten lassen sich gerade nicht auflösen.
 Description	Beschreibung
 Desktop folder	Ordner Schreibtisch
@@ -365,10 +322,7 @@ E-mail and phone cannot be read	E-Mail und Telefon lassen sich nicht lesen
 Earlier versions	Frühere Stände
 Eco	Eco
 Edit	Bearbeiten
-Eject	Auswerfen
 Email	E-Mail
-Empty the trash for good?	Papierkorb endgültig leeren?
-Empty trash	Papierkorb leeren
 Encryption	Verschlüsselung
 End	Ende
 End session	Sitzung beenden
@@ -377,7 +331,6 @@ English (US)	Englisch (US)
 Enter a name.	Gib einen Namen ein.
 Enter confirms, Esc cancels	Enter bestätigt, Esc bricht ab
 Enter the code of the device	Code des Geräts eingeben
-Enter##key	Enter
 Error	Fehler
 Europe	Europa
 Every day	Täglich
@@ -393,13 +346,6 @@ Expires today	Läuft heute ab
 Expires tomorrow	Läuft morgen ab
 Expires##password	Läuft ab
 Extend	Erweitern
-Extract	Entpacken
-Extract here	Hier entpacken
-Extract into its own folder	In eigenen Ordner entpacken
-Extract to	Entpacken nach
-Extract to …	Entpacken nach …
-Extracting	Wird entpackt
-F2	F2
 FALSE	FALSCH
 FILES · {count}	DATEIEN · {count}
 Films and running updates keep it awake.	Filme und laufende Updates halten den Rechner wach.
@@ -422,7 +368,6 @@ File manager	Dateimanager
 Files	Dateien
 Files cannot be chosen at the moment	Dateien lassen sich gerade nicht auswählen
 Files in {path}	Dateien in {path}
-Files of the apps	Dateien der Apps
 Files of the system	Dateien des Systems
 Files that still exist	Dateien, die es noch gibt
 Files you have now are never overwritten.	Vorhandene Dateien werden nie überschrieben.
@@ -455,7 +400,6 @@ Folders that are left out	Ausgenommene Ordner
 For NIWOE and programs.	Für NIWOE und Programme.
 For NIWOE and the lock screen.	Für NIWOE und den Sperrbildschirm.
 For a spare YubiKey, from your paper	Für einen Ersatz-YubiKey, von deinem Zettel
-For all that follow	Für alle weiteren
 For opening and for every saving	Beim Öffnen und bei jedem Speichern
 For programs. NIWOE stays at {percent} %, for lack of room.	Für Programme. NIWOE bleibt aus Platzgründen bei {percent} %.
 Forgets everything listed above	Vergisst alles, was oben steht
@@ -484,7 +428,6 @@ Give shortcuts to the app or take them back	Tastenkürzel für das Programm frei
 Go back	Zurückkehren
 Go back to the state of {time}?	Zum Stand vom {time} zurückkehren?
 Go back …	Zurückkehren …
-Go on	Weitermachen
 Go on with it	Fortsetzen
 Go to workspace {number}	Zu Arbeitsfläche {number}
 Good	Gut
@@ -529,7 +472,6 @@ In use	In Benutzung
 In use##slot	Belegt
 In use: answers questions already	Belegt: beantwortet schon Fragen
 In {months} months · {date}	In {months} Monaten · {date}
-In “{place}” a file and a folder would have the same name.	In „{place}“ hätten eine Datei und ein Ordner denselben Namen.
 Inbox	Posteingang
 Indian Ocean	Indischer Ozean
 Ink or toner is empty	Tinte oder Toner ist leer
@@ -553,14 +495,11 @@ Is a printer set up?	Ist ein Drucker eingerichtet?
 Is opened when you choose it	Wird beim Auswählen geöffnet
 Is there space left on this computer?	Ist auf diesem Rechner noch Platz?
 It gets the same secret.	Er bekommt dasselbe Geheimnis.
-It is in use.	Es wird gerade benutzt.
 It is not clear whether this mail arrived: the connection broke at the last moment. Look into “Sent” before you send it again.	Es ist unklar, ob diese Mail ankam: Die Verbindung brach im letzten Moment ab. Sieh in „Gesendet“ nach, bevor du sie noch einmal sendest.
 It is not clear who sent this mail.	Es ist nicht eindeutig, wer diese Mail geschickt hat.
 It is not said yet who gets this mail.	Es fehlt noch, an wen die Mail geht.
 It is set up and answers. A spare one is recommended.	Er ist eingerichtet und antwortet. Ein Ersatz ist ratsam.
 It is set up, but was not touched for the check.	Er ist eingerichtet, wurde zum Prüfen aber nicht berührt.
-It is the same file.	Es ist dieselbe Datei.
-It no longer exists.	Es ist nicht mehr da.
 It stays even when empty.	Sie bleibt auch leer bestehen.
 It takes effect at the next start. Until then nothing can be installed.	Er gilt ab dem nächsten Start. Bis dahin lässt sich nichts installieren.
 Its format is too old for a YubiKey	Das Format ist zu alt für einen YubiKey
@@ -574,7 +513,6 @@ Jun	Juni
 June	Juni
 Keep	Behalten
 Keep both	Beide behalten
-Keep in the sidebar	In der Seitenleiste behalten
 Keep the change?	Änderung behalten?
 Keep this key	Diesen Schlüssel aufbewahren
 Kept in memory only, until you log out. Passwords from password managers are left out.	Nur im Arbeitsspeicher, bis zum Abmelden. Passwörter aus Passwortmanagern bleiben draußen.
@@ -609,7 +547,6 @@ Level 5	Ebene 5
 License	Lizenz
 Light	Hell
 Lisbon	Lissabon
-List	Liste
 Little paper left	Papier geht zur Neige
 Load again	Neu laden
 Load pictures	Bilder laden
@@ -621,7 +558,6 @@ Location	Ort
 Lock	Sperren
 Lock at the same time	Dabei sperren
 Lock screen	Bildschirm sperren
-Log in to “{name}”	Bei „{name}“ anmelden
 Log out	Abmelden
 Log out needed	Abmelden nötig
 Login name	Anmeldename
@@ -630,7 +566,6 @@ Look again	Neu suchen
 Look for it	Suchen
 Look for printers	Drucker suchen
 Look inside	Durchsuchen
-Looking around in the network …	Das Netzwerk wird durchsucht …
 Looking at the place	Der Ort wird geprüft
 Looking for drives	Platten werden gesucht
 Looking for it …	Wird gesucht …
@@ -662,12 +597,9 @@ Maximize window	Fenster maximieren
 Maximum	Maximal
 May	Mai
 May access	Darf zugreifen auf
-May run as a program	Darf als Programm laufen
 Medium	Mittel
 Memory	Speicher
 Memory##RAM	Arbeitsspeicher
-Merge	Zusammenführen
-Merge folder “{name}”?	Ordner „{name}“ zusammenführen?
 Microphone	Mikrofon
 Microphone off	Mikrofon aus
 Microphone off or on	Mikrofon aus oder an
@@ -691,13 +623,9 @@ Mouse wheel ←	Mausrad ←
 Mouse wheel ↑	Mausrad ↑
 Mouse wheel →	Mausrad →
 Mouse wheel ↓	Mausrad ↓
-Move here	Hierher verschieben
 Move requested	Verschieben angefordert
 Move to	Verschieben nach
 Move to the archive	Archivieren
-Move to the other side	Auf die andere Seite verschieben
-Move to trash	In den Papierkorb
-Move to …	Verschieben nach …
 Move window down	Fenster nach unten schieben
 Move window left	Fenster nach links schieben
 Move window left into a column	Fenster nach links in eine Spalte
@@ -721,10 +649,6 @@ Move workspace to the display on the right	Arbeitsfläche auf den Bildschirm rec
 Move workspace up	Arbeitsfläche nach oben schieben
 Move …	Verschieben …
 Move: {window}	Verschieben: {window}
-Moved	Verschoben
-Moved to trash	Liegt im Papierkorb
-Moving	Wird verschoben
-Moving to trash	Kommt in den Papierkorb
 Multimedia	Multimedia
 Music	Musik
 Music folder	Ordner Musik
@@ -767,11 +691,8 @@ New list	Neue Liste
 New master password	Neues Hauptpasswort
 New ones are added; only those are cleaned up later.	Neue kommen dazu; nur die werden später aufgeräumt.
 New text	Neuer Text
-New text file	Neue Textdatei
-New text file.txt	Neue Textdatei.txt
 New window	Neues Fenster
 New workspace	Neue Arbeitsfläche
-New##file	Neu
 Newest first	Zuletzt hinzugefügt zuerst
 Next	Weiter
 Next track	Nächster Titel
@@ -792,10 +713,8 @@ No backup for {days} days	Seit {days} Tagen nicht gesichert
 No connection to the login service.	Keine Verbindung zum Anmeldedienst.
 No connection to the repositories.	Keine Verbindung zu den Paketquellen.
 No connection to the tool	Keine Verbindung zum Werkzeug
-No connection to “{name}”	Keine Verbindung zu „{name}“
 No devices available	Keine Geräte verfügbar
 No displays available	Keine Bildschirme verfügbar
-No files used recently	Keine zuletzt verwendeten Dateien
 No folder	Kein Ordner
 No mails here	Keine Mails
 No modes available	Keine Modi verfügbar
@@ -838,13 +757,10 @@ Not compared yet; this needs a connection.	Noch nicht abgeglichen; dafür ist ei
 Not confirmed. Nothing was changed.	Nicht bestätigt. Es wurde nichts verändert.
 Not connected	Nicht verbunden
 Not enough free space for the update.	Nicht genug freier Speicher für die Aktualisierung.
-Not enough room: {need} needed, {room} free.	Nicht genug Platz: {need} nötig, {room} frei.
-Not everything could be read, so no archive was made.	Nicht alles ließ sich lesen, darum gibt es kein Archiv.
 Not everything could be searched. Try again	Nicht alles ließ sich durchsuchen. Noch einmal
 Not given	Nicht angegeben
 Not in the file yet, kept here encrypted	Noch nicht in der Datei, hier verschlüsselt gesichert
 Not installed.	Nicht installiert.
-Not logged in	Nicht angemeldet
 Not paired	Nicht gekoppelt
 Not printed: {error}	Nicht gedruckt: {error}
 Not printed: {reason}	Nicht gedruckt: {reason}
@@ -865,14 +781,12 @@ Not sent: the server for sending does not accept the password.	Nicht gesendet: D
 Not set	Nicht festgelegt
 Nothing found	Nichts gefunden
 Nothing found for “{text}”	Nichts gefunden für „{text}“
-Nothing found in the network	Nichts im Netzwerk gefunden
 Nothing found. Please write the servers down.	Nichts gefunden. Bitte trage die Server ein.
 Nothing found. There are more apps on the page “Flathub”.	Nichts gefunden. Mehr Programme gibt es auf der Seite „Flathub“.
 Nothing is backed up yet	Noch ist nichts gesichert
 Nothing more	Nichts weiter
 Nothing used yet	Noch nichts verwendet
 Nothing was heard. Is the microphone muted?	Nichts gehört. Ist das Mikrofon stumm?
-Nothing##access	Nichts
 Notifications	Benachrichtigungen
 Nov	Nov.
 November	November
@@ -900,7 +814,6 @@ One backup per month	Ein Stand je Monat
 One backup per week	Ein Stand je Woche
 One is not reachable	Einer ist nicht erreichbar
 One-time code	Einmalcode
-Only ZIP and 7Z can have a password.	Nur ZIP und 7Z können ein Passwort haben.
 Only an app that knows the type can open {kind} ({short}).	{kind} ({short}) öffnet nur ein Programm, das den Typ kennt.
 Only by hand	Nur von Hand
 Only caches and the trash	Nur Zwischenspeicher und Papierkorb
@@ -910,7 +823,6 @@ Only installed apps are updated.	Aktualisiert werden nur Programme, die installi
 Only its own data and the files you open with it.	Nur die eigenen Daten und Dateien, die du damit öffnest.
 Only the address	Nur die Adresse
 Only the beginning is shown.	Nur der Anfang wird gezeigt.
-Only this folder	Nur dieser Ordner
 Only while the place of the backup can be reached	Geht nur, solange das Ziel der Sicherung erreichbar ist
 Open	Öffnen
 Open Hub	Hub öffnen
@@ -920,8 +832,6 @@ Open file manager	Dateimanager öffnen
 Open files	Dateien öffnen
 Open in LibreOffice	In LibreOffice öffnen
 Open in another window	In einem anderen Fenster offen
-Open in new window	In neuem Fenster öffnen
-Open in terminal	Im Terminal öffnen
 Open it there as smb://nas/folder and have the password kept. Then it is listed here.	Dort als smb://nas/ordner öffnen und das Passwort nie vergessen lassen. Dann steht es hier.
 Open network	Offenes WLAN
 Open or close notifications	Benachrichtigungen öffnen oder schließen
@@ -935,7 +845,6 @@ Open the overview	Übersicht öffnen
 Open windows	Offene Fenster
 Open windows · {count}	Offene Fenster · {count}
 Open with	Öffnen mit
-Open with one click	Mit einem Klick öffnen
 Open {count}	{count} öffnen
 Open {host} anyway	{host} trotzdem öffnen
 Opening it would overload the computer	Öffnen würde den Rechner überlasten
@@ -948,11 +857,9 @@ Other field	Weitere Angabe
 Other file	Andere Datei
 Other people on this computer	Andere Personen an diesem Computer
 Other repository	Weitere Paketquelle
-Others may	Andere dürfen
 Otherwise undone in {seconds} s.	Sonst in {seconds} s wieder wie vorher.
 Output	Ausgabe
 Overwrite slot {slot}	Platz {slot} überschreiben
-Owner	Besitzer
 P##key	Z
 Password needed	Passwort nötig
 PERSONAL	PERSÖNLICH
@@ -976,7 +883,6 @@ Paired	Gekoppelt
 Panel	Leiste
 Paper jam	Papierstau
 Password	Passwort
-Password (optional)	Passwort (freiwillig)
 Password manager or paper	Passwortmanager oder Papier
 Password or YubiKey is wrong	Passwort oder YubiKey ist falsch
 Password or key file is wrong	Passwort oder Schlüsseldatei ist falsch
@@ -990,7 +896,6 @@ Paste it into your password manager.	Füge ihn in deinen Passwortmanager ein.
 Pause	Pause
 Paused	Angehalten
 Performance	Leistung
-Permissions	Rechte
 Personal	Persönlich
 Phone	Telefon
 Photo	Foto
@@ -1025,7 +930,6 @@ Power profile	Energieprofil
 Prague	Prag
 Preparing the backup	Die Sicherung wird vorbereitet
 Preparing …	Wird vorbereitet …
-Preview beside the files	Vorschau daneben
 Preview unavailable	Vorschau nicht verfügbar
 Preview: nobody is signed in here.	Vorschau: Hier wird niemand angemeldet.
 Previous	Zurück
@@ -1041,11 +945,9 @@ Processor	Prozessor
 Profile list unavailable	Profilliste nicht verfügbar
 Project website ›	Webseite des Projekts ›
 Projects	Projekte
-Properties	Eigenschaften
 Proprietary	Proprietär
 Public##folder	Öffentlich
 Put music into your music folder, or choose another one at the bottom left	Lege Musik in deinen Musikordner oder wähle unten links einen anderen
-Question from “{name}”	Rückfrage von „{name}“
 Queue disabled	Warteschlange deaktiviert
 Quick settings and notifications	Schnelleinstellungen und Benachrichtigungen
 Quiet and frugal, or as fast as it can.	Leise und sparsam oder so schnell wie möglich.
@@ -1053,8 +955,6 @@ Quit	Beenden
 Ready until you quit	Bereit, bis du das Programm beendest
 RECOMMENDED	EMPFOHLEN
 Read again	Neu einlesen
-Read and change	Lesen und ändern
-Read only	Nur lesen
 Reading apps	Programme werden gelesen
 Reading apps and associations …	Programme und Zuordnungen werden gelesen …
 Reading shortcuts	Tastenkürzel werden gelesen
@@ -1077,12 +977,10 @@ Recording not started	Aufnahme nicht gestartet
 Records four seconds and plays them back.	Nimmt vier Sekunden auf und spielt sie ab.
 Refresh rate unknown	Bildwiederholrate unbekannt
 Rejects jobs	Nimmt keine Aufträge an
-Remember the password	Passwort merken
 Remove	Entfernen
 Remove account	Konto entfernen
 Remove apps	Programme entfernen
 Remove bookmark	Lesezeichen entfernen
-Remove from the sidebar	Aus der Seitenleiste nehmen
 Remove from this list	Aus dieser Liste entfernen
 Remove the mark	Markierung entfernen
 Remove {count} apps	{count} Programme entfernen
@@ -1092,7 +990,6 @@ Removing	Wird entfernt
 Removing …	Wird entfernt …
 Rename	Umbenennen
 Rename folder	Ordner umbenennen
-Renaming	Wird umbenannt
 Renew	Erneuern
 Renew encryption	Verschlüsselung erneuern
 Renew encryption?	Verschlüsselung erneuern?
@@ -1111,11 +1008,9 @@ Restart needed	Neustart nötig
 Restart##login	Neustart
 Restore	Wiederherstellung
 Restore snapshot	Snapshot wiederherstellen
-Restore##trash	Wiederherstellen
 Restored files	Wiederhergestellt
 Restoring the snapshot	Snapshot wird wiederhergestellt
 Restoring …	Wird wiederhergestellt …
-Restoring##trash	Wird wiederhergestellt
 Results	Treffer
 Right	Rechts
 Right click on a program pins it here.	Rechtsklick auf ein Programm heftet es hier an.
@@ -1131,7 +1026,6 @@ Show with its design	Mit Gestaltung zeigen
 Sleep after	Bereitschaft nach
 Sleep now	Jetzt in Bereitschaft
 SPEED	TEMPO
-SSH server	SSH-Server
 Start with the login	Mit der Anmeldung starten
 SUBTITLES	UNTERTITEL
 SYSTEM	SYSTEM
@@ -1211,7 +1105,6 @@ Sep	Sep.
 September	September
 Server	Server
 Session	Sitzung
-Set as wallpaper	Als Hintergrundbild einstellen
 Set date and time	Datum und Uhrzeit ändern
 Set every value yourself	Jeden Wert selbst einstellen
 Set the time from the network	Uhrzeit aus dem Netz stellen
@@ -1230,13 +1123,10 @@ Settings · System	Einstellungen · System
 Settings › {area}	Einstellungen › {area}
 Several places	Mehrere Orte
 Shanghai	Shanghai
-Share##network	Freigabe
 Share##screen	Freigeben
 Shared##screen	Freigegeben
 Shell not reachable	Shell nicht erreichbar
 Shift	Umschalt
-Shift Ctrl N	Umschalt Strg N
-Shift Del	Umschalt Entf
 Short	Kurz
 Short. Four or five random words are better.	Kurz. Vier oder fünf zufällige Wörter sind besser.
 Shortcuts	Tastenkürzel
@@ -1258,13 +1148,11 @@ Signal	Signal
 Signing in is not possible right now.	Anmelden ist gerade nicht möglich.
 Singapore	Singapur
 Size	Größe
-Skip	Überspringen
 Sleep	Bereitschaft
 Slot 1 · short touch	Platz 1 · kurz berühren
 Slot 2 · long touch	Platz 2 · lang berühren
 Slot {slot}	Platz {slot}
 Slow	Langsam
-Small	Klein
 Small · 16 px	Klein · 16 px
 Snapshot	Snapshot
 Snapshot not restored	Snapshot nicht wiederhergestellt
@@ -1272,10 +1160,8 @@ Snapshot restored	Snapshot wiederhergestellt
 Snapshots	Snapshots
 Snapshots cannot be read	Snapshots nicht lesbar
 Some pictures could not be loaded.	Einige Bilder ließen sich nicht laden.
-Something in it changed meanwhile. That is still at the old place.	Darin hat sich inzwischen etwas geändert. Das liegt noch am alten Ort.
 Something went wrong. It is tried again later.	Etwas ist schiefgegangen. NIWOE versucht es später noch einmal.
 Songs	Titel
-Sort by	Sortieren nach
 Sound	Ton
 Sound and microphone	Ton und Mikrofon
 Sound off or on	Ton aus oder an
@@ -1356,7 +1242,6 @@ Text size	Textgröße
 Text · {count} lines	Text · {count} Zeilen
 That could not be saved	Das konnte nicht gespeichert werden
 That did not work	Das hat nicht geklappt
-That did not work for {count} items	Bei {count} Objekten hat das nicht geklappt
 That is all, at the provider, too.	Das ist alles, auch beim Anbieter.
 The CUPS print service is not running.	Der CUPS-Druckdienst läuft nicht.
 The USB stick is gone	Der USB-Stick ist nicht mehr da
@@ -1372,7 +1257,6 @@ The address has an unusual port.	Die Adresse hat einen ungewöhnlichen Port.
 The address is only a number.	Die Adresse ist nur eine Zahl.
 The address only looks like a known one.	Die Adresse sieht einer bekannten nur ähnlich.
 The app does not open this type.	Das Programm öffnet diesen Typ nicht.
-The archive is damaged.	Das Archiv ist beschädigt.
 The association was not fully applied. What was read is shown.	Zuordnung nicht vollständig übernommen. Angezeigt wird der gelesene Stand.
 The associations could not be read. Open the page again.	Zuordnungen konnten nicht gelesen werden. Seite erneut öffnen.
 The available Wi-Fi networks could not be read.	Die verfügbaren WLANs konnten nicht gelesen werden.
@@ -1392,7 +1276,6 @@ The compositor cannot copy the screen (wlr-screencopy)	Der Compositor kann keine
 The compositor cannot enlarge pictures (wp_viewporter)	Der Compositor kann keine Bilder vergrößern (wp_viewporter)
 The compositor lacks wl_compositor, wl_shm or the layer shell	Dem Compositor fehlt wl_compositor, wl_shm oder die Layer-Shell
 The configuration directory is missing	Konfigurationsverzeichnis fehlt
-The connection is there, but its files cannot be shown.	Die Verbindung steht, aber die Dateien lassen sich nicht zeigen.
 The current password is wrong	Das bisherige Passwort ist falsch
 The database needs it once you press “Change”.	Die Datenbank braucht ihn, sobald du „Ändern“ drückst.
 The date of expiry is not right	Das Ablaufdatum stimmt nicht
@@ -1402,9 +1285,6 @@ The device has to be ready for pairing.	Das Gerät muss zum Koppeln bereit sein.
 The device list or pairing status could not be read.	Geräteliste oder Kopplungsstatus konnten nicht gelesen werden.
 The display information has not arrived yet.	Die Anzeigeinformationen wurden noch nicht empfangen.
 The drive could not be opened	Die Platte ließ sich nicht öffnen
-The drive is no longer there.	Das Laufwerk ist nicht mehr da.
-The drive is read-only.	Das Laufwerk ist schreibgeschützt.
-The drive no longer answers.	Das Laufwerk antwortet nicht mehr.
 The drive or the folder it is in	Die Platte oder der Ordner, in dem sie liegt
 The entry and its earlier versions go.	Der Eintrag und seine früheren Stände verschwinden.
 The file cannot be read: {error}	Die Datei lässt sich nicht lesen: {error}
@@ -1414,7 +1294,6 @@ The file dialog does not open.	Der Dateidialog öffnet sich nicht.
 The file gets the strongest encryption phones can open.	Die Datei bekommt die stärkste, die auch Handys öffnen.
 The file is no longer in its place.	Die Datei ist nicht mehr an ihrem Platz.
 The file is not there	Die Datei ist nicht da
-The file is too large for this drive.	Die Datei ist zu groß für dieses Laufwerk.
 The file opens by itself after the installation.	Nach der Installation öffnet die Datei von selbst.
 The file with your details cannot be written.	Die Datei mit deinen Angaben lässt sich nicht schreiben.
 The files are back	Die Dateien sind wieder da
@@ -1429,7 +1308,6 @@ The folder cannot be read.	Der Ordner lässt sich nicht lesen.
 The folder could not be created ({error}).	Der Ordner ließ sich nicht anlegen ({error}).
 The folder needs a name	Der Ordner braucht einen Namen
 The folder of this file is gone.	Den Ordner dieser Datei gibt es nicht mehr.
-The folder was deleted or moved.	Der Ordner wurde gelöscht oder verschoben.
 The history is off: nothing you copy is kept.	Der Verlauf ist aus: Nichts Kopiertes wird aufbewahrt.
 The includes in {file} have an error.	Die Einbindungen in {file} sind fehlerhaft.
 The key could not be printed	Der Schlüssel konnte nicht gedruckt werden
@@ -1449,8 +1327,6 @@ The local accounts could not be read.	Die lokalen Konten konnten nicht gelesen w
 The mail cannot be stored on this disk	Die Mails lassen sich nicht speichern
 The mail could not be fetched.	Die Mail ließ sich nicht holen.
 The microphone could not be used.	Das Mikrofon ließ sich nicht verwenden.
-The name is already taken.	Den Namen gibt es hier schon.
-The name is too long.	Der Name ist zu lang.
 The name is too long. Suggestion: shortened.	Der Name ist zu lang. Vorschlag: gekürzt.
 The name shows another address than the one it comes from.	Der Name zeigt eine andere Adresse als die, von der die Mail kommt.
 The name was not changed	Der Name wurde nicht geändert
@@ -1480,7 +1356,6 @@ The printer driver is missing	Der Druckertreiber fehlt
 The program chrony is not installed.	Das Programm chrony ist nicht installiert.
 The program restic is missing.	Das Programm restic fehlt.
 The program that reads PDF files is missing.	Das Programm zum Lesen von PDF-Dateien fehlt.
-The program {name} is missing.	Das Programm {name} fehlt.
 The provider did not delete the mail. It is back.	Der Anbieter hat die Mail nicht gelöscht. Sie ist wieder da.
 The provider did not move the mail. It is back.	Der Anbieter hat die Mail nicht verschoben. Sie ist wieder da.
 The provider refused the change.	Der Anbieter hat die Änderung abgelehnt.
@@ -1511,11 +1386,9 @@ The test page could not be printed	Testseite konnte nicht gedruckt werden
 The text shows another address.	Der Text zeigt eine andere Adresse.
 The time could not be read.	Die Uhrzeit ist nicht lesbar.
 The tool gave no answer	Das Werkzeug hat keine Antwort gegeben
-The trash is empty	Der Papierkorb ist leer
 The two passwords are not the same	Die beiden Passwörter sind verschieden
 The update failed. Details are in the log.	Die Aktualisierung ist fehlgeschlagen. Details im Protokoll.
 The waste container is full	Der Resttintenbehälter ist voll
-The window is still at work	Das Fenster arbeitet noch
 The window was closed	Fenster wurde geschlossen
 Then the first backup begins.	Danach beginnt die erste Sicherung.
 There are backups here already	Hier gibt es schon Sicherungen
@@ -1527,13 +1400,10 @@ There is no 3D shape in this file.	In dieser Datei ist kein 3D-Körper.
 There is no backup in this place	Hier ist keine Sicherung
 There is no backup yet	Es gibt noch keinen Stand
 There is no room left on the drive.	Auf dem Laufwerk ist kein Platz mehr.
-There is no room left.	Es ist kein Platz mehr frei.
 There is no space left on “{place}”.	Auf „{place}“ ist kein Platz mehr.
 There is no text to paste	Es gibt keinen Text zum Einfügen
-There is no trash on this drive.	Auf diesem Laufwerk gibt es keinen Papierkorb.
 There is nothing in this category right now.	In dieser Kategorie ist gerade nichts zu haben.
 There is nothing more to set.	Mehr ist nicht einzustellen.
-There now	Vorhanden
 These are not 40 characters	Das sind keine 40 Zeichen
 They are installed for you alone, without a password.	Sie werden nur für dich installiert, ohne Passwort.
 This PDF is damaged and cannot be shown.	Dieses PDF ist beschädigt und lässt sich nicht anzeigen.
@@ -1556,16 +1426,12 @@ This file is too large to show.	Diese Datei ist zu groß zum Anzeigen.
 This folder belongs to another user.	Dieser Ordner gehört einem anderen Benutzer.
 This folder is empty	Dieser Ordner ist leer
 This is no KeePass database, or it is damaged	Das ist keine KeePass-Datenbank, oder sie ist beschädigt
-This is no address of a server.	Das ist keine Adresse eines Servers.
 This is no date and time that can be set.	Das ist kein Datum mit Uhrzeit, das sich einstellen lässt.
-This is no file that can be copied.	Das ist keine Datei, die sich kopieren lässt.
 This is no mail address	Das ist keine Mailadresse
 This is no name of a server	Das ist kein Name eines Servers
 This is not a file.	Das ist keine Datei.
-This is not an archive, or it is damaged.	Das ist kein Archiv, oder es ist beschädigt.
 This is not spam	Das ist kein Spam
 This is spam	Das ist Spam
-This kind of archive cannot be opened.	Diese Art von Archiv lässt sich nicht öffnen.
 This list is still empty	Diese Liste ist noch leer
 This mail could not be drawn. Here is its text.	Diese Mail lässt sich nicht zeichnen. Hier ist ihr Text.
 This mail could not be put together.	Diese Mail konnte nicht erstellt werden.
@@ -1586,7 +1452,6 @@ Throw this mail away	Diese Mail verwerfen
 Thu	Do
 Thursday	Donnerstag
 Tile	Kacheln
-Tiles	Kacheln
 Time	Uhrzeit
 Time to open	Zeit zum Öffnen
 Time zone	Zeitzone
@@ -1622,7 +1487,6 @@ Turn off the screen after	Bildschirm ausschalten nach
 Turn on Flathub	Flathub einschalten
 Turned off	Ausgeschaltet
 Turned on · {count} apps in the categories and the search	Eingeschaltet · {count} Programme in den Kategorien und der Suche
-Two folders side by side	Zwei Ordner nebeneinander
 Type	Typ
 Type the new password	Neues Passwort eingeben
 Type this code on the device, then Enter	Diesen Code am Gerät eintippen, dann Enter
@@ -1633,10 +1497,7 @@ UP NEXT	ALS NÄCHSTES
 USB devices	USB-Geräte
 Unavailable	Nicht verfügbar
 Unchanged for {months} months	Seit {months} Monaten unverändert
-Under way …	Läuft …
 Undo	Zurücknehmen
-Undo##files	Rückgängig
-Undoing	Wird rückgängig gemacht
 Unexpected answer from the shell	Unerwartete Antwort der Shell
 Unexpected error in the package service.	Unerwarteter Fehler im Paketdienst.
 Unknown	Unbekannt
@@ -1677,7 +1538,6 @@ Videos folder	Ordner Videos
 Vienna	Wien
 View	Ansehen
 View only: the package service is not installed, so nothing can be installed here.	Nur Anzeige: Der Paketdienst ist nicht installiert, hier wird nichts installiert.
-View##files	Ansicht
 View##the page, not its text	Ansicht
 Volume	Lautstärke
 Volume down	Leiser
@@ -1698,7 +1558,6 @@ What is in this slot is lost for ever.	Was auf diesem Platz liegt, ist danach f�
 What you copied last	Was du zuletzt kopiert hast
 What you write cannot be kept at the moment. Is the disk full?	Was du schreibst, lässt sich gerade nicht sichern. Ist die Platte voll?
 Where is the backup?	Wo ist die Sicherung?
-Where it was is not known.	Es ist nicht bekannt, wo es war.
 Whoever has this key and the drive can read all files. Keep it safe.	Wer diesen Schlüssel und die Platte hat, kann alle Dateien lesen. Sicher aufbewahren.
 Wi-Fi	WLAN
 Wi-Fi list unavailable	WLAN-Liste nicht verfügbar
@@ -1732,7 +1591,6 @@ Writable	Schreibrecht
 Write a mail	Mail schreiben
 Write the secret down first: it is shown only now.	Schreibe zuerst das Geheimnis auf: Es wird nur jetzt gezeigt.
 Write this down on paper: it is shown only now.	Schreibe es auf Papier: Es wird nur jetzt gezeigt.
-Wrong name or password	Falscher Name oder falsches Passwort
 Wrong password	Falsches Passwort
 XDG_RUNTIME_DIR is not set	XDG_RUNTIME_DIR ist nicht gesetzt
 Yesterday	Gestern
@@ -1741,7 +1599,6 @@ You are not allowed to change this file.	Du darfst diese Datei nicht ändern.
 You are not allowed to open this file.	Du darfst diese Datei nicht öffnen.
 You can change this at any time in the settings.	Jederzeit in den Einstellungen änderbar.
 You can go back again once the task is finished.	Zurückkehren geht wieder, wenn der Vorgang fertig ist.
-You may	Du darfst
 YouTube does not answer	YouTube antwortet nicht
 Your GPG keys	Deine GPG-Schlüssel
 Your backup is here	Hier liegt deine Sicherung
@@ -1784,7 +1641,6 @@ now	jetzt
 on {date}	am {date}
 only with the master password and this YubiKey.	nur mit dem Hauptpasswort und diesem YubiKey.
 removed	entfernt
-smb://nas/photos or sftp://name@server	smb://nas/fotos oder sftp://name@server
 text editor##search	Texteditor
 the printer does not answer	der Drucker antwortet nicht
 unknown	unbekannt
@@ -1818,14 +1674,12 @@ yes	ja
 {count} print jobs	{count} Druckaufträge
 {count} results	{count} Treffer
 {count} results · names	{count} Treffer · Namen
-{count} selected	{count} ausgewählt
 {count} selected · {size} in total	{count} ausgewählt · zusammen {size}
 {count} songs	{count} Titel
 {count} updates	{count} Aktualisierungen
 {count} updates ready	{count} Aktualisierungen bereit
 {count} weeks	{count} Wochen
 {day} {month}##panel	{day}. {month}
-{done} of {total}	{done} von {total}
 {done} of {total}. You can go on working.	{done} von {total}. Du kannst normal weiterarbeiten.
 {file} has an error (line {line}).	{file} ist fehlerhaft (Zeile {line}).
 {file} is missing.	{file} fehlt.
@@ -1849,8 +1703,6 @@ yes	ja
 {size} download	{size} Download
 {size} free	{size} frei
 {size}, changed {date}	{size}, geändert {date}
-{size}, {count} files	{size}, {count} Dateien
-{size}, {date}	{size}, {date}
 {source}, not signed	{source}, nicht signiert
 {source}, signed	{source}, signiert
 {time}. Files that could not be read: {count}	{time}. Nicht lesbare Dateien: {count}
@@ -1864,17 +1716,13 @@ yes	ja
 “Everything” makes a copy of all files	„Alles“ legt eine Kopie aller Dateien an
 “Look inside” opens the backup in the file manager	„Durchsuchen“ öffnet den Stand im Dateimanager
 “{address}” is no mail address.	„{address}“ ist keine Mailadresse.
-“{name}”	„{name}“
-“{name}” already exists	„{name}“ gibt es schon
 “{name}” already exists in “{place}”.	„{name}“ gibt es in „{place}“ schon.
 “{name}” already exists.	„{name}“ gibt es schon.
 “{name}” cannot be shown	„{name}“ lässt sich nicht anzeigen
 “{name}” has changed	„{name}“ hat sich geändert
-“{name}” is locked	„{name}“ ist geschützt
 “{name}” is not a name for a file.	„{name}“ ist kein Name für eine Datei.
 “{name}” is there twice	„{name}“ gibt es doppelt
 “{name}” no longer exists	„{name}“ gibt es nicht mehr
-“{name}”: {why}	„{name}“: {why}
 “{place}” cannot be reached. It goes on by itself once it is there again.	„{place}“ ist nicht erreichbar. Sobald es da ist, geht es von selbst weiter.
 “{place}” cannot be written to.	Auf „{place}“ kann nicht geschrieben werden.
 “{text}”	„{text}“
