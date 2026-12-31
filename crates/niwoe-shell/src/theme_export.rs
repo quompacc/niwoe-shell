@@ -7,7 +7,8 @@
 //!   `GSETTINGS_BACKEND=keyfile` (see [`crate::session_env`]), so only
 //!   programs in this session read it. Other desktops keep their dconf.
 //! - GTK3 and plain GTK4: the themes `NIWOE-Dark` and `NIWOE-Light` in
-//!   `~/.local/share/themes`, GTK's built-in theme recoloured.
+//!   `~/.local/share/themes`, GTK's built-in theme recoloured. Each has a
+//!   second name, so that new colours reach running programs (`gtk.rs`).
 //! - libadwaita: colour variables for both modes in
 //!   `~/.config/gtk-4.0/gtk.css`. That file is shared with every desktop, so
 //!   NIWOE writes it only while it is missing or NIWOE's own; a file the
@@ -82,8 +83,10 @@ pub(crate) fn export_theme(theme: &ThemeConfig, look: Look, cursor: Cursor) {
         tracing::warn!("theme_export: no home folder; GTK and Qt keep their defaults");
         return;
     };
-    gtk::write(&config, &data, &Modes::around(theme, look));
-    gsettings::write(&config, theme, cursor);
+    let in_use = gsettings::gtk_theme(&config);
+    let names = gtk::write(&config, &data, &Modes::around(theme, look), &in_use);
+    let gtk = if look.light { names.light } else { names.dark };
+    gsettings::write(&config, theme, gtk, cursor);
     qt::write(&config, theme);
     kde::write(&toolkit_dir(&config), theme);
     tracing::info!(

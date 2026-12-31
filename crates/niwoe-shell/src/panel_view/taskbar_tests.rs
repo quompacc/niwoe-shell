@@ -118,7 +118,7 @@ fn tasks_in(clicks: &[ClickZone]) -> Vec<usize> {
 }
 
 #[test]
-fn the_bar_floats_and_its_buttons_reach_to_the_edges() {
+fn the_bar_floats_and_its_buttons_reach_to_the_edge() {
     let theme = niwoe_config::ThemeConfig::default();
     for width in [1280, 1920] {
         let (canvas, clicks, ground) = draw(width, &programs(), &theme);
@@ -143,10 +143,16 @@ fn the_bar_floats_and_its_buttons_reach_to_the_edges() {
                 .iter()
                 .find(|zone| zone.rect.contains(x, f64::from(height) - 1.0))
         };
-        assert!(matches!(
-            at(0.0).map(|zone| &zone.action),
-            Some(ClickAction::ToggleLauncher)
-        ));
+        assert!(at(0.0).is_none(), "nothing lies in the left corner");
+        // Hub and programs in the middle, as the Hub's card above them.
+        let first = &clicks[0];
+        assert!(matches!(first.action, ClickAction::ToggleLauncher));
+        let last = clicks
+            .iter()
+            .rfind(|z| matches!(z.action, ClickAction::Task(_)));
+        let last = last.unwrap().rect;
+        let (left, right) = (first.rect.x, width as i32 - last.x - last.w);
+        assert!((left - right).abs() <= 1, "{left} left, {right} right");
         let end = at(f64::from(width) - 1.0).map(|zone| &zone.action);
         assert!(matches!(end, Some(ClickAction::Clock)));
         for pair in clicks.windows(2) {
@@ -161,6 +167,8 @@ fn the_bar_floats_and_its_buttons_reach_to_the_edges() {
 fn the_session_is_in_the_hub_only() {
     let theme = niwoe_config::ThemeConfig::default();
     let (plain, clicks, _) = draw(1280, &programs(), &theme);
+    let hub = clicks[0].rect;
+    let hub = f64::from(hub.x)..f64::from(hub.x + hub.w);
     let (dotted, ..) = draw_with(1280, &programs(), &theme, true);
     assert!(!clicks
         .iter()
@@ -169,7 +177,7 @@ fn the_session_is_in_the_hub_only() {
         .filter(|i| plain[i * 4..][..4] != dotted[i * 4..][..4])
         .map(|i| (i % 1280) as i32)
         .collect();
-    assert!(!changed.is_empty() && changed.iter().all(|x| *x < 2 * HUB_BUTTON));
+    assert!(!changed.is_empty() && changed.iter().all(|x| hub.contains(&f64::from(*x))));
 }
 
 #[test]
@@ -205,8 +213,8 @@ fn the_mark_tells_the_state_of_a_program() {
             .rect;
         let row = (T.shadow_room + PANEL_H - T.task_inset - 1 - T.mark_height / 2) as usize * 1280;
         let pixel = |x: i32| canvas[(row + x as usize) * 4..][..4].to_vec();
-        // Between the programs and the bar's right end.
-        let ground = pixel(700);
+        // Between the bar's left end and the programs.
+        let ground = pixel(300);
         (zone.x..zone.x + zone.w)
             .filter(|x| pixel(*x) != ground)
             .count() as i32

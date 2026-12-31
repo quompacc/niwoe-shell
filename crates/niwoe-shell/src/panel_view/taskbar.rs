@@ -174,8 +174,8 @@ fn fitting_tasks(tasks: &[crate::tasks::Task], slots: usize) -> Vec<usize> {
     order
 }
 
-/// A row of buttons at one end of the bar.
-fn bar_end(children: Vec<Box<dyn Widget>>) -> Container {
+/// A row of buttons, `lead` pixels in.
+fn bar_end(children: Vec<Box<dyn Widget>>, lead: i32) -> Container {
     Container::new(
         WidgetStyle {
             flex_direction: FlexDirection::Row,
@@ -184,6 +184,12 @@ fn bar_end(children: Vec<Box<dyn Widget>>) -> Container {
             gap: UiSize {
                 width: ui_length(ISLAND_ITEM_GAP as f32),
                 height: ui_length(0.0_f32),
+            },
+            padding: TaffyRect {
+                left: ui_length(lead as f32),
+                right: ui_length(0.0_f32),
+                top: ui_length(0.0_f32),
+                bottom: ui_length(0.0_f32),
             },
             ..Default::default()
         },
@@ -200,8 +206,15 @@ fn row_width(buttons: &[Box<dyn Widget>]) -> i32 {
     buttons.iter().map(|button| width(button.as_ref())).sum()
 }
 
-/// Start button and programs on the left; workspaces, status and clock on
-/// the right.
+/// Where the Hub's button and the programs begin in a row `room` wide: in
+/// the middle of it, or left of that when the right end needs the place.
+fn centred(start_w: i32, room: i32, end_w: i32) -> i32 {
+    let middle = (room - start_w) / 2;
+    middle.min(room - end_w - T.card_gap - start_w).max(0)
+}
+
+/// Start button and programs in the middle, under the Hub's card;
+/// workspaces, status and clock on the right.
 fn taskbar_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
     let width = input.width as i32 - 2 * T.edge_gap;
     let pad = PanelTokens::DEFAULT.island_padding_start;
@@ -257,6 +270,8 @@ fn taskbar_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
     if hidden > 0 && slots > 0 {
         start.push(Box::new(MoreTasks { hidden }));
     }
+    let start_w = row_width(&start) + (start.len() as i32 - 1) * ISLAND_ITEM_GAP;
+    let lead = centred(start_w, width - 2 * pad, end_w);
 
     // One island in a track as wide as itself.
     let whole = Container::new(
@@ -276,7 +291,7 @@ fn taskbar_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
             },
             ..Default::default()
         },
-        vec![Box::new(bar_end(start)), Box::new(bar_end(end))],
+        vec![Box::new(bar_end(start, lead)), Box::new(bar_end(end, 0))],
     );
     Box::new(Container::new(
         WidgetStyle {

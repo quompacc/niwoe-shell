@@ -285,10 +285,11 @@ Wahl unter „Schreibtisch“ neben dem Standard „Schwebend“.
 
 - Leiste unten, eine Insel von Seite zu Seite, 6 px vom Rand, Radius 12 wie die Karten. Glas, Schatten, Höhe und Knöpfe
   sind die der Leiste oben; eigene Maße nur für die Programme (`niwoe-tokens::Taskbar`). Die Klickflächen reichen bis an
-  den Bildschirmrand, damit auch die Ecken treffen.
+  den unteren Bildschirmrand, rechts auch in die Ecke.
 - Zwei Arbeitsbereiche sind von Anfang an zu sehen: niri hält immer einen
   leeren bereit, sonst käme der zweite erst mit dem ersten Fenster.
-- Links Hub und Programme, rechts Arbeitsbereiche, Status und die Uhr. Programme nur als Symbol: erst die angehefteten,
+- In der Mitte Hub und Programme (Nutzer, 31.12.2026), direkt unter der Karte des Hubs; rechts Arbeitsbereiche, Status
+  und die Uhr. Wird es rechts eng, rückt die Mitte nach links. Programme nur als Symbol: erst die angehefteten,
   dann die übrigen offenen, ein Knopf je Programm.
 - Strich unter dem Symbol: keiner = zu, Punkt = minimiert oder auf einer anderen
   Arbeitsfläche, kurz = offen, zwei = mehrere Fenster, lang im

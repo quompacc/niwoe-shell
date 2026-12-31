@@ -29,10 +29,25 @@ pub(super) fn keyfile_path(config_home: &Path) -> PathBuf {
         .join("keyfile")
 }
 
-pub(super) fn write(config_home: &Path, theme: &ThemeConfig, cursor: Cursor) {
+/// The GTK theme programs have loaded now; empty before the first time.
+pub(super) fn gtk_theme(config_home: &Path) -> String {
+    let text = fs::read_to_string(keyfile_path(config_home)).unwrap_or_default();
+    let header = format!("[{GROUP}]");
+    text.lines()
+        .map(str::trim)
+        .skip_while(|line| *line != header)
+        .skip(1)
+        .take_while(|line| !line.starts_with('['))
+        .find_map(|line| line.strip_prefix("gtk-theme="))
+        .map(|value| value.trim_matches('\'').to_owned())
+        .unwrap_or_default()
+}
+
+/// `gtk` is the name of the GTK theme to use.
+pub(super) fn write(config_home: &Path, theme: &ThemeConfig, gtk: &str, cursor: Cursor) {
     let path = keyfile_path(config_home);
     let existing = fs::read_to_string(&path).unwrap_or_default();
-    let text = merge(&existing, GROUP, &entries(theme, cursor));
+    let text = merge(&existing, GROUP, &entries(theme, gtk, cursor));
     let text = merge(&text, WINDOWS, &window_entries());
     super::write_file(&path, &text);
 }
@@ -46,14 +61,18 @@ pub(super) fn window_entries() -> Vec<(&'static str, String)> {
 }
 
 /// NIWOE's keys in [`GROUP`], values already in GVariant text form.
-pub(super) fn entries(theme: &ThemeConfig, cursor: Cursor) -> Vec<(&'static str, String)> {
+pub(super) fn entries(
+    theme: &ThemeConfig,
+    gtk: &str,
+    cursor: Cursor,
+) -> Vec<(&'static str, String)> {
     let scheme = if theme.appearance_is_light() {
         "prefer-light"
     } else {
         "prefer-dark"
     };
     vec![
-        ("gtk-theme", quote(super::gtk::theme_name(theme))),
+        ("gtk-theme", quote(gtk)),
         ("icon-theme", quote(&app_icon_theme(theme))),
         ("font-name", quote(&theme.fonts.ui)),
         ("cursor-theme", quote(cursor.theme)),

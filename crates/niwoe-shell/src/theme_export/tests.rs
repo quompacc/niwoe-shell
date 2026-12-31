@@ -100,22 +100,22 @@ fn libadwaita_gets_both_palettes() {
 
 #[test]
 fn index_theme_names_niwoe() {
-    let s = gtk::index_theme(&ThemeConfig::default());
+    let s = gtk::index_theme(&ThemeConfig::default(), "NIWOE-Dark");
     assert!(s.contains("Name=NIWOE-Dark"));
     assert!(s.contains("GtkTheme=NIWOE-Dark"));
-    assert!(gtk::index_theme(&light_theme()).contains("Name=NIWOE-Light"));
+    assert!(gtk::index_theme(&light_theme(), "NIWOE-Light").contains("Name=NIWOE-Light"));
 }
 
 #[test]
 fn gsettings_entries_follow_the_mode() {
-    let dark = gsettings::entries(&ThemeConfig::default(), cursor());
+    let dark = gsettings::entries(&ThemeConfig::default(), "NIWOE-Dark", cursor());
     assert!(dark.contains(&("gtk-theme", "'NIWOE-Dark'".to_string())));
     assert!(dark.contains(&("color-scheme", "'prefer-dark'".to_string())));
     assert!(dark.contains(&("accent-color", "'blue'".to_string())));
     assert!(dark.contains(&("cursor-size", "24".to_string())));
     let buttons = "'appmenu:minimize,maximize,close'".to_string();
     assert_eq!(gsettings::window_entries(), [("button-layout", buttons)]);
-    let light = gsettings::entries(&light_theme(), cursor());
+    let light = gsettings::entries(&light_theme(), "NIWOE-Light", cursor());
     assert!(light.contains(&("gtk-theme", "'NIWOE-Light'".to_string())));
     assert!(light.contains(&("color-scheme", "'prefer-light'".to_string())));
 }
@@ -227,8 +227,12 @@ fn the_users_gtk4_css_stays_untouched() {
     // A single theme from an earlier version is replaced by both modes.
     let old = data.join("themes/NIWOE");
     fs::create_dir_all(&old).unwrap();
-    fs::write(old.join("index.theme"), gtk::index_theme(&light_theme())).unwrap();
-    gtk::write(&config, &data, &modes());
+    fs::write(
+        old.join("index.theme"),
+        gtk::index_theme(&light_theme(), "NIWOE"),
+    )
+    .unwrap();
+    gtk::write(&config, &data, &modes(), "");
     assert_eq!(
         fs::read_to_string(&user_css).unwrap(),
         "window { color: red; }\n"
@@ -239,9 +243,35 @@ fn the_users_gtk4_css_stays_untouched() {
 
     // Without the user's file NIWOE writes its own.
     fs::remove_file(&user_css).unwrap();
-    gtk::write(&config, &data, &modes());
+    gtk::write(&config, &data, &modes(), "");
     let css = fs::read_to_string(&user_css).unwrap();
     assert!(css.contains("--window-bg-color: #e6eaf0;"));
+    fs::remove_dir_all(dir).unwrap();
+}
+
+/// GTK loads a theme again only under another name (Firefox kept the old
+/// colours when only the world changed, seen on 31.12.2026).
+#[test]
+fn new_colours_in_the_same_mode_get_another_name() {
+    let dir = temp_dir("turns");
+    let (config, data) = (dir.join("config"), dir.join("data"));
+    let mut modes = modes();
+    let switch = |modes: &Modes| {
+        let in_use = gsettings::gtk_theme(&config);
+        let names = gtk::write(&config, &data, modes, &in_use);
+        gsettings::write(&config, &modes.dark, names.dark, cursor());
+        let css = data.join("themes").join(names.dark).join("gtk-3.0/gtk.css");
+        let wanted = gtk::substitute(gtk::GTK3_TEMPLATE, &modes.dark);
+        assert_eq!(fs::read_to_string(css).unwrap(), wanted);
+        gsettings::gtk_theme(&config)
+    };
+    assert_eq!(switch(&modes), "NIWOE-Dark");
+    assert_eq!(switch(&modes), "NIWOE-Dark", "nothing new, nothing reloads");
+    modes.dark.colors.background = Color::rgb(0x20, 0x10, 0x10);
+    assert_eq!(switch(&modes), "NIWOE-Dark-2");
+    assert_eq!(switch(&modes), "NIWOE-Dark-2");
+    modes.dark.colors.background = Color::rgb(0x10, 0x20, 0x10);
+    assert_eq!(switch(&modes), "NIWOE-Dark");
     fs::remove_dir_all(dir).unwrap();
 }
 
@@ -309,7 +339,7 @@ fn backup_is_one_time_and_skips_generated_files() {
 fn programs_get_larger_text_and_high_contrast() {
     let mut theme = ThemeConfig::default();
     let has = |theme: &ThemeConfig, key: &str, value: &str| {
-        gsettings::entries(theme, cursor())
+        gsettings::entries(theme, "NIWOE-Dark", cursor())
             .iter()
             .any(|e| e.0 == key && e.1 == value)
     };

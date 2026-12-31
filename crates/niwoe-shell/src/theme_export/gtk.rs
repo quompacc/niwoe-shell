@@ -2,8 +2,9 @@
 //! the libadwaita colours.
 //!
 //! Both modes are written every time. GTK reloads a theme only when its
-//! name changes, so a mode switch changes the name in GSettings; running
-//! programs then load the other theme at once. libadwaita reads the user's
+//! name changes. A mode switch changes the name in GSettings anyway; for new
+//! colours in the same mode each has a second name, and the two take turns.
+//! Running programs then load the theme at once. libadwaita reads the user's
 //! `gtk.css` only at start, so that file carries both palettes and picks
 //! one with `prefers-color-scheme`, which follows the settings portal.
 
@@ -19,34 +20,65 @@ pub(super) const GTK3_TEMPLATE: &str = include_str!("../../assets/gtk/gtk3.css.i
 pub(super) const GTK4_TEMPLATE: &str = include_str!("../../assets/gtk/gtk4.css.in");
 pub(super) const LIBADWAITA_TEMPLATE: &str = include_str!("../../assets/gtk/libadwaita.css.in");
 
-/// Name of the generated GTK theme for a mode.
-pub(super) fn theme_name(theme: &ThemeConfig) -> &'static str {
+/// The two names of the generated GTK theme for a mode.
+fn theme_names(theme: &ThemeConfig) -> [&'static str; 2] {
     if theme.appearance_is_light() {
-        "NIWOE-Light"
+        ["NIWOE-Light", "NIWOE-Light-2"]
     } else {
-        "NIWOE-Dark"
+        ["NIWOE-Dark", "NIWOE-Dark-2"]
     }
 }
 
-pub(super) fn write(config_home: &Path, data_home: &Path, modes: &Modes) {
-    let themes = data_home.join("themes");
-    for theme in [&modes.dark, &modes.light] {
-        let dir = themes.join(theme_name(theme));
-        super::write_file(&dir.join("index.theme"), &index_theme(theme));
-        super::write_file(
-            &dir.join("gtk-3.0").join("gtk.css"),
-            &substitute(GTK3_TEMPLATE, theme),
-        );
-        super::write_file(
-            &dir.join("gtk-4.0").join("gtk.css"),
-            &substitute(GTK4_TEMPLATE, theme),
-        );
+/// The name to write `theme` under while programs have `in_use` loaded: the
+/// same one only if nothing in it changes.
+fn name_for(themes: &Path, theme: &ThemeConfig, in_use: &str) -> &'static str {
+    let [first, second] = theme_names(theme);
+    let loaded = if in_use == second { second } else { first };
+    let same = files(theme, loaded).iter().all(|(file, wanted)| {
+        fs::read_to_string(themes.join(loaded).join(file)).is_ok_and(|old| old == *wanted)
+    });
+    match (in_use == loaded && !same, loaded == first) {
+        (false, _) => loaded,
+        (true, true) => second,
+        (true, false) => first,
     }
+}
+
+/// What lies in the theme's folder.
+fn files(theme: &ThemeConfig, name: &str) -> [(&'static str, String); 3] {
+    [
+        ("index.theme", index_theme(theme, name)),
+        ("gtk-3.0/gtk.css", substitute(GTK3_TEMPLATE, theme)),
+        ("gtk-4.0/gtk.css", substitute(GTK4_TEMPLATE, theme)),
+    ]
+}
+
+/// The names the dark and the light theme now have.
+pub(super) struct Names {
+    pub(super) dark: &'static str,
+    pub(super) light: &'static str,
+}
+
+/// `in_use` is the theme GSettings names at the moment.
+pub(super) fn write(config_home: &Path, data_home: &Path, modes: &Modes, in_use: &str) -> Names {
+    let themes = data_home.join("themes");
+    let write = |theme: &ThemeConfig| {
+        let name = name_for(&themes, theme, in_use);
+        for (file, contents) in files(theme, name) {
+            super::write_file(&themes.join(name).join(file), &contents);
+        }
+        name
+    };
+    let names = Names {
+        dark: write(&modes.dark),
+        light: write(&modes.light),
+    };
     remove_single_theme(&themes.join("NIWOE"));
     super::write_if_ours(
         &config_home.join("gtk-4.0").join("gtk.css"),
         &libadwaita_css(modes),
     );
+    names
 }
 
 /// Earlier versions wrote one theme `NIWOE` for the active mode.
@@ -152,7 +184,7 @@ pub(super) fn substitute(template: &str, theme: &ThemeConfig) -> String {
     out
 }
 
-pub(super) fn index_theme(theme: &ThemeConfig) -> String {
+pub(super) fn index_theme(theme: &ThemeConfig, name: &str) -> String {
     format!(
         "[Desktop Entry]\n\
          Type=X-GNOME-Metatheme\n\
@@ -161,7 +193,6 @@ pub(super) fn index_theme(theme: &ThemeConfig) -> String {
          [X-GNOME-Metatheme]\n\
          GtkTheme={name}\n\
          IconTheme={icons}\n",
-        name = theme_name(theme),
         icons = app_icon_theme(theme),
     )
 }
