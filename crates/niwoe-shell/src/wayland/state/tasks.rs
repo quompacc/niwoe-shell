@@ -246,6 +246,7 @@ impl NiwoeShell {
         // The bar's glass is measured where the bar is.
         self.request_wallpaper();
         self.draw_panel(qh, RepaintReason::Pointer);
+        self.draw_settings(qh, RepaintReason::Pointer);
         self.draw_launcher(qh, RepaintReason::Pointer);
     }
 }

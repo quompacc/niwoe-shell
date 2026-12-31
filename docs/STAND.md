@@ -13,7 +13,11 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 - **Wetter in der Leiste** (Wunsch des Nutzers): unten links, mit Karte für fünf Tage. Open-Meteo, von Haus aus aus, Ort
   von Hand unter „Zeit und Wetter“. Die Ton-Karte, die kein Knopf mehr öffnete, ist dafür weg.
 - **Terminal:** Ptyxis statt kitty, mit einer Palette aus unseren Farbwelten. Der alte Pin „Terminal“ öffnet es.
+- **Leiste umschalten:** Die Seite „Schreibtisch“ zeigte danach noch die vorige Wahl.
 - **Von GNOME dazu:** Texteditor (statt FeatherPad), Taschenrechner, Ressourcen; alle über `niwoe-desktop`.
+- **Farben:** GNOME-Programme bekommen unsere auch unter ihren älteren Namen (Ressourcen und Taschenrechner blieben weiß).
+- In der Test-VM gesehen: Update von 0.34.1 mit altem kitty-Pin, Terminal und Texteditor in hell, dunkel und beim Wechsel,
+  Wetter suchen, Karte, Link und aus, beide Leisten. Nicht auf dem Rechner des Nutzers.
 
 ## 0.34.1 (veröffentlicht am 31.12.2026)
 
