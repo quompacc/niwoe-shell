@@ -77,7 +77,6 @@ const WINDOW: Kind = Kind {
     memory: c"niwoe-passwords",
     size: (M.width, M.height),
     min: (M.min_width, M.min_height),
-    glass: true,
 };
 
 /// Answers of the threads.

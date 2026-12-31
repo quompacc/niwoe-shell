@@ -92,14 +92,12 @@ pub(crate) fn export_theme(theme: &ThemeConfig, look: Look, cursor: Cursor) {
     );
 }
 
-/// Write the terminal's colours and glass. The glass cover follows the
-/// wallpaper (`backdrop`, where the cards measured it), so this runs on a
-/// mode switch and whenever the cover changes.
-pub(crate) fn export_terminal(theme: &ThemeConfig, backdrop: niwoe_tokens::Backdrop) {
+/// Write the terminal's colours.
+pub(crate) fn export_terminal(theme: &ThemeConfig) {
     let Some(config) = config_home() else {
         return;
     };
-    kitty::write(&config, theme, backdrop);
+    kitty::write(&config, theme);
 }
 
 /// NIWOE's own folder for toolkit files that only the session points to.

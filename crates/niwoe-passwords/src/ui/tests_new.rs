@@ -133,17 +133,10 @@ fn an_old_encryption_is_renewed_only_when_wanted() {
     });
 }
 
-/// Without the rule niri paints the colour of the edge behind the glass.
 #[test]
-fn niri_knows_the_window_as_glass() {
+fn niri_keeps_the_window_out_of_pictures() {
     let config = include_str!("../../../../system/niri/config.kdl");
     let name = super::APP_ID.rsplit('.').next().unwrap();
-    let rules = config.split("window-rule {").filter(|r| r.contains(name));
-    assert!(rules
-        .clone()
-        .any(|r| r.contains("block-out-from \"screen-capture\"")));
-    assert!(rules
-        .clone()
-        .any(|r| r.contains("draw-border-with-background false")));
-    assert!(rules.clone().any(|r| r.contains("xray false")));
+    let mut rules = config.split("window-rule {").filter(|r| r.contains(name));
+    assert!(rules.any(|r| r.contains("block-out-from \"screen-capture\"")));
 }

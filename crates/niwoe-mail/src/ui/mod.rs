@@ -75,7 +75,6 @@ const WINDOW: Kind = Kind {
     memory: c"niwoe-mail",
     size: (M.width, M.height),
     min: (M.min_width, M.min_height),
-    glass: true,
 };
 
 /// Answers of the threads. A number says which question it is for: the

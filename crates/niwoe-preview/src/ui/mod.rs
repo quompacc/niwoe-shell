@@ -47,7 +47,6 @@ const WINDOW: Kind = Kind {
     memory: c"niwoe-preview",
     size: (M.width, M.height),
     min: (M.min_width, M.min_height),
-    glass: false,
 };
 /// How often the text moves on while it is selected past the edge.
 const PULL: Duration = Duration::from_millis(40);

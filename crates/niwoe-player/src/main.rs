@@ -114,7 +114,7 @@ fn arguments(style: &Style, font: &str, controls: &str, window: Buttons) -> Vec<
     all.push(format!("--script={controls}"));
     let p = style.palette;
     let colors = [
-        ("surface", WindowBar::ground(p, false)),
+        ("surface", WindowBar::ground(p)),
         ("frame", style.frame),
         ("text", p.text),
         ("dim", p.text_dim),
@@ -122,7 +122,7 @@ fn arguments(style: &Style, font: &str, controls: &str, window: Buttons) -> Vec<
         ("hover", FileDialog::fill(p)),
         ("pressed", FileDialog::selected(p)),
         // As in every window of ours.
-        ("ground", WindowBar::solid(p)),
+        ("ground", WindowBar::ground(p)),
     ];
     let rgba = |c: Color| format!("{:02x}{:02x}{:02x}{:02x}", c.r, c.g, c.b, c.a);
     let texts = [

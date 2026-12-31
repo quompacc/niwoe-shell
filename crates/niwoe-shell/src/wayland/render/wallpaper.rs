@@ -81,9 +81,9 @@ impl NiwoeShell {
         }
     }
 
-    /// Hand the cards' glass to the terminal (kitty), which wears it too.
+    /// Give the terminal (kitty) the theme's colours.
     pub(crate) fn export_terminal(&self) {
-        crate::theme_export::export_terminal(&self.theme, self.backdrops().0);
+        crate::theme_export::export_terminal(&self.theme);
     }
 
     /// What lies behind the cards and behind the bars. The covers are the

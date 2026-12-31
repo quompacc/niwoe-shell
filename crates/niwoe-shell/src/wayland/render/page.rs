@@ -19,7 +19,6 @@ impl NiwoeShell {
         let nav = &self.page[area].nav;
         let looks = crate::settings_view::PageLooks {
             theme: &self.theme,
-            blurred: self.glass.blur(),
             focused: nav.widget_focus,
             sidebar_focus: nav.sidebar_focus.map(|index| {
                 crate::control_center::entry_rect(canvas_size.1, area, index)

@@ -9,10 +9,8 @@
 // `niwoe_tokens::AuthDialog` and `LockScreen`, colours and radii from the
 // active theme.
 //
-// Behind the glass lies the blurred wallpaper, never a window: niri looks
-// through windows for the shell's cards (`xray`). Without blur the glass
-// covers fully (`AuthDialog::cover_alpha`). So no window can dress up as
-// part of the dialog.
+// The card covers what lies behind it, so no window can dress up as part of
+// the dialog.
 
 use niwoe_config::ThemeConfig;
 use niwoe_i18n::t;
@@ -43,8 +41,6 @@ pub struct View<'a> {
     pub wrong: &'a str,
     /// Nothing to type: Enter or the button says yes.
     pub confirm: bool,
-    /// The compositor blurs what lies behind the glass.
-    pub blurred: bool,
 }
 
 /// Room around the card for its shadow; the surface is this much larger
@@ -167,7 +163,7 @@ pub fn render(pixels: &mut [u8], width: u32, height: u32, theme: &ThemeConfig, v
     };
     let out = &mut out;
     if let Some(glass) = rounded(cx, cy, cw, ch, style.card_radius) {
-        fill(out, &glass, with_alpha(p.surface, d.cover(p, view.blurred)));
+        fill(out, &glass, p.surface);
         stroke(out, &glass, style.frame, 1.0);
     }
 

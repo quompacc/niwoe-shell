@@ -283,7 +283,7 @@ pub(crate) fn previews(name: &str, make: impl Fn() -> Dialog) {
         let frame = super::super::render::Frame {
             style: &style,
             icons: &icons,
-            ground: niwoe_tokens::WindowBar::ground(style.palette, true),
+            ground: niwoe_tokens::WindowBar::ground(style.palette),
         };
         let (w, h) = (d.layout.width as u32, d.layout.height as u32);
         let mut pixels = vec![0u8; (w * h * 4) as usize];

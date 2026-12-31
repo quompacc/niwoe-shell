@@ -32,7 +32,7 @@ pub fn render(bytes: &mut [u8], app: &mut App, style: &Style) {
     let out = &mut out;
     let p = style.palette;
     let all = Rect::new(0.0, 0.0, app.width, app.height);
-    round_fill(out, all, 0.0, niwoe_tokens::WindowBar::solid(p));
+    round_fill(out, all, 0.0, niwoe_tokens::WindowBar::ground(p));
     match &app.state {
         State::Loading => {}
         State::Failed(why) => failed(out, app, why, p),

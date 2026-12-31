@@ -29,7 +29,6 @@ use niwoe_ui::scale::Scale;
 use niwoe_ui::window::{Button, Buttons};
 
 use super::frame_pace::FramePace;
-use super::glass::{GlassShape, GlassSurface, Input};
 use super::{CommitReason, NiwoeShell, RepaintReason, SurfaceKind};
 use crate::control_center::{Area, Navigation};
 use crate::surface_memory::{Reuse, SurfaceMemory};
@@ -141,7 +140,6 @@ pub(crate) struct PageWindow {
     pub(crate) presses: Presses,
     /// These go before the surface they belong to.
     pub(crate) scale: SurfaceScale,
-    glass: GlassSurface,
     pub(crate) window: Window,
     memory: SurfaceMemory,
     /// The size to draw; nothing before the first configure.
@@ -267,9 +265,6 @@ impl NiwoeShell {
         let window = shell.create_window(surface, WindowDecorations::ClientOnly, qh);
         let page = PageWindow {
             scale: self.scales.surface(window.wl_surface(), qh),
-            glass: self
-                .glass
-                .surface(window.wl_surface(), qh, Input::Everywhere),
             window,
             buttons: Buttons::default(),
             presses: Presses::default(),
@@ -372,13 +367,6 @@ impl NiwoeShell {
         let Some(picture) = self.paint_page(area, (width, height)) else {
             return;
         };
-        let blur = GlassShape {
-            x: 0,
-            y: 0,
-            w: width as i32,
-            h: height as i32,
-            r: 0,
-        };
         let Some(page) = self.page[area].window_mut() else {
             return;
         };
@@ -388,7 +376,6 @@ impl NiwoeShell {
             return;
         };
         canvas.copy_from_slice(&picture);
-        self.glass.set(&mut page.glass, std::iter::once(blur));
         let surface = page.window.wl_surface();
         if let Err(error) = buffer.attach_to(surface) {
             tracing::warn!("page buffer not attached: {error}");
@@ -416,7 +403,6 @@ impl NiwoeShell {
     /// Another text size or scale: draw at once.
     pub(crate) fn rescale_page(&mut self, qh: &QueueHandle<Self>, area: Area) {
         if let Some(page) = self.page[area].window_mut() {
-            page.glass.forget();
             page.pace.reset();
             self.draw_page(qh, area, RepaintReason::LayerConfigure);
         }

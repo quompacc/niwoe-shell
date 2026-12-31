@@ -34,7 +34,6 @@ pub(crate) fn paint(
     let mut pixmap = tiny_skia::Pixmap::new(width, height).unwrap();
     let looks = PageLooks {
         theme: config,
-        blurred: true,
         focused: None,
         sidebar_focus: None,
     };

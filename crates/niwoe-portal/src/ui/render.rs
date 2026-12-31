@@ -429,7 +429,7 @@ mod tests {
         let frame = Frame {
             style: &style,
             icons: &icons,
-            ground: niwoe_tokens::WindowBar::ground(style.palette, true),
+            ground: niwoe_tokens::WindowBar::ground(style.palette),
         };
         let mut pixels = vec![0u8; (w * h * 4) as usize];
         let (mut scratch, mut names) = (None, Names::default());

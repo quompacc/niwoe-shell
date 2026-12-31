@@ -15,7 +15,6 @@ use niwoe_tokens::FileDialog;
 use tiny_skia::Pixmap;
 use wayland_client::protocol::{wl_buffer::WlBuffer, wl_surface::WlSurface};
 use wayland_client::QueueHandle;
-use wayland_protocols::ext::background_effect::v1::client::ext_background_effect_surface_v1::ExtBackgroundEffectSurfaceV1;
 use wayland_protocols::xdg::dialog::v1::client::xdg_dialog_v1::XdgDialogV1;
 use wayland_protocols::xdg::foreign::zv2::client::zxdg_imported_v2::ZxdgImportedV2;
 use wayland_protocols::xdg::shell::client::{xdg_surface::XdgSurface, xdg_toplevel::XdgToplevel};
@@ -54,7 +53,6 @@ pub struct Window {
     xdg_surface: XdgSurface,
     pub toplevel: XdgToplevel,
     imported: Option<ZxdgImportedV2>,
-    effect: Option<ExtBackgroundEffectSurfaceV1>,
     dialog_role: Option<XdgDialogV1>,
     pub style: Style,
     ground: niwoe_tokens::Color,
@@ -66,7 +64,6 @@ pub struct Window {
     pub pending: (i32, i32),
     pub bounds: (i32, i32),
     pub configured: bool,
-    blur_size: (i32, i32),
     buffers: Vec<Buffer>,
     scratch: Option<Pixmap>,
     names: Names,
@@ -160,12 +157,8 @@ impl Window {
             }
             dialog
         });
-        let effect = wl
-            .effects
-            .as_ref()
-            .map(|manager| manager.get_background_effect(&surface, qh, ()));
         surface.commit();
-        let ground = niwoe_tokens::WindowBar::ground(style.palette, wl.blur);
+        let ground = niwoe_tokens::WindowBar::ground(style.palette);
         let mut dialog = Dialog::new(title, &ask.options, home);
         dialog.scale = zoom.drawing(niwoe_ui::Scale::from_steps(surface_scale.steps()));
         if let Some(dir) = start.filter(|_| ask.options.current_folder.is_none()) {
@@ -184,13 +177,7 @@ impl Window {
                 dialog.chooser = Some(Box::new(chooser));
             }
         }
-        tracing::info!(
-            id,
-            parent = imported.is_some(),
-            blur = wl.blur,
-            cover = ground.a,
-            "dialog window opened"
-        );
+        tracing::info!(id, parent = imported.is_some(), "dialog window opened");
         Window {
             id,
             handle: ask.handle,
@@ -202,7 +189,6 @@ impl Window {
             xdg_surface,
             toplevel,
             imported,
-            effect,
             dialog_role,
             style,
             ground,
@@ -212,7 +198,6 @@ impl Window {
             pending: (0, 0),
             bounds: (0, 0),
             configured: false,
-            blur_size: (0, 0),
             buffers: Vec::new(),
             scratch: None,
             names: Names::default(),
@@ -244,9 +229,6 @@ impl Window {
 
     pub fn destroy(mut self) {
         self.answer(Answer::Cancelled);
-        if let Some(effect) = self.effect.take() {
-            effect.destroy();
-        }
         if let Some(imported) = self.imported.take() {
             imported.destroy();
         }
@@ -406,7 +388,6 @@ impl Window {
         );
         buffer.busy = true;
         let wl_buffer = buffer.buffer.clone();
-        self.set_blur(wl);
         let shown = self.zoom.shown(self.output_scale(), width, height);
         self.surface_scale.apply_part(shown.size, shown.part);
         self.surface.attach(Some(&wl_buffer), 0, 0);
@@ -419,25 +400,6 @@ impl Window {
                 imported.set_parent_of(&self.surface);
             }
         }
-    }
-
-    /// Blur behind the rounded glass, set again only when the size changed.
-    fn set_blur(&mut self, wl: &Wl) {
-        let (Some(effect), true) = (self.effect.as_ref(), wl.blur) else {
-            return;
-        };
-        if self.blur_size == (self.width, self.height) {
-            return;
-        }
-        self.blur_size = (self.width, self.height);
-        let region = wl.compositor.create_region(&wl.qh, ());
-        let r = FileDialog::DEFAULT.corner_radius;
-        for (x, y, w, h) in niwoe_ui::rounded_rects(self.width, self.height, r) {
-            let ((x, w), (y, h)) = (self.zoom.span(x, w), self.zoom.span(y, h));
-            region.add(x, y, w, h);
-        }
-        effect.set_blur_region(Some(&region));
-        region.destroy();
     }
 }
 

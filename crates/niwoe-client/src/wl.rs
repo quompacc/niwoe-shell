@@ -11,7 +11,6 @@ use wayland_client::protocol::{
     wl_keyboard::WlKeyboard, wl_pointer::WlPointer, wl_seat::WlSeat, wl_shm::WlShm,
 };
 use wayland_client::{Connection, EventQueue, QueueHandle};
-use wayland_protocols::ext::background_effect::v1::client::ext_background_effect_manager_v1::ExtBackgroundEffectManagerV1;
 use wayland_protocols::wp::cursor_shape::v1::client::{
     wp_cursor_shape_device_v1::{Shape, WpCursorShapeDeviceV1},
     wp_cursor_shape_manager_v1::WpCursorShapeManagerV1,
@@ -29,9 +28,6 @@ pub struct Wl<U: 'static> {
     pub seat: Option<WlSeat>,
     pub(crate) pointer: Option<WlPointer>,
     pub(crate) keyboard: Option<WlKeyboard>,
-    pub(crate) effects: Option<ExtBackgroundEffectManagerV1>,
-    /// The compositor blurs (announced after binding).
-    pub blur: bool,
     pub(crate) cursor_shapes: Option<WpCursorShapeManagerV1>,
     pub(crate) cursor: Option<WpCursorShapeDeviceV1>,
     /// The serial of the pointer's entry, and the shape it has since.
@@ -68,8 +64,6 @@ impl<U: Wired> Wl<U> {
             seat: globals.bind(&qh, 1..=7, ()).ok(),
             pointer: None,
             keyboard: None,
-            effects: globals.bind(&qh, 1..=1, ()).ok(),
-            blur: false,
             cursor_shapes: globals.bind(&qh, 1..=1, ()).ok(),
             cursor: None,
             entered: 0,

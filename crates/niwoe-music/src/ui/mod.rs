@@ -47,7 +47,6 @@ const WINDOW: Kind = Kind {
     memory: c"niwoe-music",
     size: (M.width, M.height),
     min: (M.min_width, M.min_height),
-    glass: true,
 };
 
 pub struct Ui {

@@ -212,7 +212,7 @@ fn preview() {
                     }
                     let (cw, ch) = (w as u32, h as u32);
                     let mut bytes = vec![0u8; niwoe_ui::scale::canvas_bytes(cw, ch)];
-                    let ground = niwoe_tokens::WindowBar::ground(style.palette, true);
+                    let ground = niwoe_tokens::WindowBar::ground(style.palette);
                     let mut frame = Frame {
                         style: &style,
                         ground,

@@ -25,10 +25,6 @@ use wayland_client::protocol::{
     wl_surface::WlSurface,
 };
 use wayland_client::{Connection, Dispatch, EventQueue, QueueHandle, WEnum};
-use wayland_protocols::ext::background_effect::v1::client::{
-    ext_background_effect_manager_v1::{self, Capability, ExtBackgroundEffectManagerV1},
-    ext_background_effect_surface_v1::ExtBackgroundEffectSurfaceV1,
-};
 use wayland_protocols::wp::cursor_shape::v1::client::{
     wp_cursor_shape_device_v1::{Shape, WpCursorShapeDeviceV1},
     wp_cursor_shape_manager_v1::WpCursorShapeManagerV1,
@@ -206,8 +202,6 @@ wired!(
     XdgWmBase: (),
     XdgSurface: (),
     XdgToplevel: (),
-    ExtBackgroundEffectManagerV1: (),
-    ExtBackgroundEffectSurfaceV1: (),
 );
 
 /// Where [`crate::program!`] sends a window's events.
@@ -233,7 +227,7 @@ macro_rules! program {
             WlCompositor, WlShm, WlShmPool, WlBuffer, WlSurface, WlRegion, WlCallback, WlSeat,
             WlPointer, WlKeyboard, WlDataDeviceManager, WpCursorShapeManagerV1,
             WpCursorShapeDeviceV1, XdgActivationV1, XdgActivationTokenV1, XdgWmBase, XdgSurface,
-            XdgToplevel, ExtBackgroundEffectManagerV1, ExtBackgroundEffectSurfaceV1);
+            XdgToplevel);
     };
     (@send $ui:ty, $data:ty: $($object:ident),*) => {
         $($crate::program::reexports::delegate_dispatch!($ui: [
@@ -252,10 +246,6 @@ pub mod reexports {
         wl_shm::WlShm, wl_shm_pool::WlShmPool, wl_surface::WlSurface,
     };
     pub use wayland_client::{delegate_dispatch, QueueHandle};
-    pub use wayland_protocols::ext::background_effect::v1::client::{
-        ext_background_effect_manager_v1::ExtBackgroundEffectManagerV1,
-        ext_background_effect_surface_v1::ExtBackgroundEffectSurfaceV1,
-    };
     pub use wayland_protocols::wp::cursor_shape::v1::client::{
         wp_cursor_shape_device_v1::WpCursorShapeDeviceV1,
         wp_cursor_shape_manager_v1::WpCursorShapeManagerV1,
@@ -312,7 +302,6 @@ silent!(
     WpCursorShapeManagerV1: (),
     WpCursorShapeDeviceV1: (),
     XdgActivationV1: (),
-    ExtBackgroundEffectSurfaceV1: (),
 );
 
 hear!(WlSeat, |ui, seat, event, qh| {
@@ -535,13 +524,6 @@ hear!(WlCallback, |ui, _callback, event, _qh| {
     }
 });
 
-hear!(ExtBackgroundEffectManagerV1, |ui, _manager, event, _qh| {
-    if let ext_background_effect_manager_v1::Event::Capabilities { flags } = event {
-        let flags = flags.into_result();
-        ui.parts().wl.blur = flags.is_ok_and(|flags| flags.contains(Capability::Blur));
-    }
-});
-
 /// A channel whose messages reach `hear` in the loop.
 pub fn channel_to<U: 'static, T: 'static>(
     handle: &LoopHandle<'static, U>,
@@ -565,7 +547,7 @@ pub fn run<U: Wired>(
     mut queue: EventQueue<U>,
     event_loop: &mut EventLoop<'static, U>,
 ) -> Result<(), String> {
-    // Whether the compositor blurs is known before the first picture.
+    // What the compositor says of itself is known before the first picture.
     queue.roundtrip(ui).map_err(|e| e.to_string())?;
     let (conn, handle) = (ui.parts().wl.conn.clone(), ui.parts().handle.clone());
     WaylandSource::new(conn, queue)

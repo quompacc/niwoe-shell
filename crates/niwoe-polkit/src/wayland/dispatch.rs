@@ -26,9 +26,6 @@ impl Dispatch<wl_registry::WlRegistry, ()> for AppState {
                 "zwlr_layer_shell_v1" => {
                     state.layer_shell = Some(registry.bind(name, version.min(4), qh, ()));
                 }
-                "ext_background_effect_manager_v1" => {
-                    state.effects = Some(registry.bind(name, 1, qh, ()));
-                }
                 "wp_cursor_shape_manager_v1" => {
                     state.mouse.shapes = Some(registry.bind(name, 1, qh, ()));
                 }
@@ -202,26 +199,6 @@ macro_rules! ignore_events {
     };
 }
 
-impl Dispatch<ExtBackgroundEffectManagerV1, ()> for AppState {
-    fn event(
-        state: &mut Self,
-        _: &ExtBackgroundEffectManagerV1,
-        event: ext_background_effect_manager_v1::Event,
-        _: &(),
-        _: &Connection,
-        qh: &QueueHandle<Self>,
-    ) {
-        if let ext_background_effect_manager_v1::Event::Capabilities { flags } = event {
-            state.blur = flags
-                .into_result()
-                .is_ok_and(|flags| flags.contains(Capability::Blur));
-            // An open dialog covers again before anything shows through.
-            state.draw(qh);
-        }
-    }
-}
-
-ignore_events!(ExtBackgroundEffectSurfaceV1);
 ignore_events!(wl_shm::WlShm);
 ignore_events!(wl_buffer::WlBuffer);
 ignore_events!(wl_surface::WlSurface);

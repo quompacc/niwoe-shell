@@ -6,19 +6,17 @@
 //! desktop portal's colour scheme, which the NIWOE session does not run.
 //!
 //! Every colour comes from the theme: text, background, accent, the status
-//! colours for red, yellow and green, cyan and magenta turned from the
-//! accent's hue. The background is the glass of every program window
+//! colours for red, yellow and green, cyan and magenta turned from NIWOE's
+//! blue. The background is that of every program window
 //! (`WindowBar::ground`), so the window's buttons, which the compositor lays
-//! over it, do not stand out. The text colours follow the measured
-//! wallpaper, so the file is rewritten when it or the mode changes. Each
-//! keeps `Toolkit::term_text_contrast` on that glass over the
-//! wallpaper (inactive, thinner, `term_dim_contrast`); the greys (black,
-//! white, bright black) keep `term_dim_contrast`.
+//! over it, do not stand out. Each text colour keeps
+//! `Toolkit::term_text_contrast` on it; the greys (black, white, bright
+//! black) keep `term_dim_contrast`.
 
 use std::path::{Path, PathBuf};
 
 use niwoe_config::{Color, ThemeConfig};
-use niwoe_tokens::{Backdrop, Palette, TerminalGlass, Toolkit, WindowBar};
+use niwoe_tokens::{contrast_ratio, Palette, Toolkit, WindowBar};
 
 use super::palette::Shades;
 
@@ -27,44 +25,11 @@ pub(super) fn theme_path(config_home: &Path) -> PathBuf {
     config_home.join("kitty").join("niwoe-theme.conf")
 }
 
-/// The glass behind the terminal's text.
-#[derive(Clone, Copy)]
-struct Glass {
-    tint: Color,
-    cover: f32,
-    backdrop: Backdrop,
-    thin: TerminalGlass,
-}
-
-impl Glass {
-    fn of(theme: &ThemeConfig, backdrop: Backdrop) -> Glass {
-        let palette = Palette::from(&theme.colors);
-        let blurred = matches!(backdrop, Backdrop::Blurred { .. });
-        let ground = WindowBar::ground(palette.on_glass(), blurred);
-        Glass {
-            tint: Color {
-                a: u8::MAX,
-                ..ground
-            },
-            cover: f32::from(ground.a) / 255.0,
-            backdrop,
-            thin: TerminalGlass::of(&palette),
-        }
-    }
-
-    /// (active, inactive) contrast of `text`, the lowest over the backdrop.
-    fn contrast(self, text: Color) -> (f32, f32) {
-        self.thin
-            .contrast(text, self.tint, self.cover, self.backdrop)
-    }
-}
-
-/// Write the terminal file for `theme`, whose glass cover was measured
-/// over `backdrop` (the wallpaper behind the cards).
-pub(super) fn write(config_home: &Path, theme: &ThemeConfig, backdrop: Backdrop) {
+/// Write the terminal file for `theme`.
+pub(super) fn write(config_home: &Path, theme: &ThemeConfig) {
     let path = theme_path(config_home);
     let before = std::fs::read_to_string(&path).ok();
-    let contents = theme_conf(theme, backdrop);
+    let contents = theme_conf(theme);
     super::write_if_ours(&path, &contents);
     let changed = before.as_deref() != Some(contents.as_str());
     // Tests write into a temporary folder and must not touch the kitty
@@ -76,19 +41,18 @@ pub(super) fn write(config_home: &Path, theme: &ThemeConfig, backdrop: Backdrop)
 }
 
 /// The 16 ANSI colours, normal then bright (`color0` … `color15`).
-pub(super) fn ansi(theme: &ThemeConfig, backdrop: Backdrop) -> [Color; 16] {
+pub(super) fn ansi(theme: &ThemeConfig) -> [Color; 16] {
     let c = &theme.colors;
     let t = Toolkit::DEFAULT;
-    let glass = Glass::of(theme, backdrop);
+    let ground = WindowBar::ground(c.into());
     let text = |color: Color| {
         keep_contrast(color, c.text, |x| {
-            let (active, inactive) = glass.contrast(x);
-            active >= t.term_text_contrast && inactive >= t.term_dim_contrast
+            contrast_ratio(x, ground) >= t.term_text_contrast
         })
     };
     let grey = |color: Color| {
         keep_contrast(color, c.text, |x| {
-            glass.contrast(x).0 >= t.term_dim_contrast
+            contrast_ratio(x, ground) >= t.term_dim_contrast
         })
     };
     let red = text(c.error);
@@ -133,9 +97,9 @@ pub(super) fn ansi(theme: &ThemeConfig, backdrop: Backdrop) -> [Color; 16] {
     ]
 }
 
-pub(super) fn theme_conf(theme: &ThemeConfig, backdrop: Backdrop) -> String {
+pub(super) fn theme_conf(theme: &ThemeConfig) -> String {
     let c = &theme.colors;
-    let glass = Glass::of(theme, backdrop);
+    let ground = WindowBar::ground(c.into());
     let on_accent = Shades::of(theme).on_accent;
     let mode = if theme.appearance_is_light() {
         "hell"
@@ -147,7 +111,6 @@ pub(super) fn theme_conf(theme: &ThemeConfig, backdrop: Backdrop) -> String {
          # changes here are overwritten. Your own colours belong in kitty.conf\n\
          # after its globinclude line.\n\n"
     );
-    s.push_str(&format!("{:<24}{:.3}\n", "background_opacity", glass.cover));
     // At 100 % the size stays the one in kitty.conf.
     let percent = theme.fonts.text_percent;
     if percent != niwoe_config::Access::default().text_percent {
@@ -158,24 +121,24 @@ pub(super) fn theme_conf(theme: &ThemeConfig, backdrop: Backdrop) -> String {
         s.push_str(&format!("{key:<24}{}\n", color.to_hex()));
     };
     set("foreground", c.text);
-    set("background", glass.tint);
+    set("background", ground);
     set("selection_foreground", on_accent);
     set("selection_background", c.accent);
     set("cursor", c.accent);
-    set("cursor_text_color", glass.tint);
+    set("cursor_text_color", ground);
     set("cursor_trail_color", c.accent);
     set("url_color", c.accent);
     set("active_border_color", c.accent);
     set("inactive_border_color", c.border);
     set("bell_border_color", c.warning);
-    set("tab_bar_background", glass.tint);
+    set("tab_bar_background", ground);
     set("active_tab_foreground", on_accent);
     set("active_tab_background", c.accent);
     set("inactive_tab_foreground", c.text_dim);
     set("inactive_tab_background", c.surface_alt);
     set("mark1_foreground", on_accent);
     set("mark1_background", c.accent);
-    for (i, color) in ansi(theme, backdrop).into_iter().enumerate() {
+    for (i, color) in ansi(theme).into_iter().enumerate() {
         set(&format!("color{i}"), color);
     }
     s
@@ -309,91 +272,29 @@ mod tests {
         assert!(!takes("Name:\tkitty\n"));
     }
 
-    /// The cards' glass over the two default wallpapers, as the shell
-    /// measured them in the VM (cards: whole picture, 20.12.2026).
-    const LIGHT_PICTURE: Backdrop = Backdrop::Blurred {
-        darkest: 113,
-        brightest: 247,
-    };
-    const DARK_PICTURE: Backdrop = Backdrop::Blurred {
-        darkest: 8,
-        brightest: 184,
-    };
-
-    /// The mode's theme with the cards' cover over `backdrop`, as the
-    /// shell sets it (the terminal has its own).
-    fn mode_over(name: &str, backdrop: Backdrop) -> ThemeConfig {
+    fn mode(name: &str) -> ThemeConfig {
         let mut manager = niwoe_config::ThemeManager::new();
         manager.set_theme(name).unwrap();
-        let mut theme = manager.current().config.clone();
-        let palette = crate::ui::tokens::palette_from_config(&theme);
-        theme.decorations.glass_alpha =
-            f32::from(niwoe_tokens::glass_alpha(palette, backdrop)) / 255.0;
-        theme
-    }
-
-    fn mode(name: &str) -> ThemeConfig {
-        mode_over(name, LIGHT_PICTURE)
+        manager.current().config.clone()
     }
 
     #[test]
-    fn every_colour_reads_on_the_glass_over_any_wallpaper() {
+    fn every_colour_reads_in_every_look() {
         let t = Toolkit::DEFAULT;
-        let levels: Vec<u8> = (0..=255).step_by(15).collect();
-        let mut backdrops = vec![LIGHT_PICTURE, DARK_PICTURE, Backdrop::Unblurred];
-        for &darkest in &levels {
-            for &brightest in levels.iter().filter(|&&b| b >= darkest) {
-                backdrops.push(Backdrop::Blurred { darkest, brightest });
-            }
-        }
-        for name in Look::all().map(Look::name) {
-            let name = name.as_str();
-            for &backdrop in &backdrops {
-                let theme = mode_over(name, backdrop);
-                let glass = Glass::of(&theme, backdrop);
-                let colors = ansi(&theme, backdrop);
-                let light = theme.appearance_is_light();
-                // Black on a light terminal and white on a dark one are text.
-                let mut text: Vec<usize> = vec![1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14];
-                text.extend(if light { [0, 0] } else { [7, 15] });
-                for (i, &color) in colors.iter().enumerate() {
-                    let (active, inactive) = glass.contrast(color);
-                    assert!(
-                        active >= t.term_dim_contrast,
-                        "{name} {backdrop:?} color{i}: {active}"
-                    );
-                    if text.contains(&i) {
-                        assert!(active >= t.term_text_contrast, "{name} color{i}: {active}");
-                        assert!(
-                            inactive >= t.term_dim_contrast,
-                            "{name} color{i}: {inactive}"
-                        );
-                    }
-                }
-                let (active, inactive) = glass.contrast(theme.colors.text);
-                assert!(
-                    active >= t.term_text_contrast,
-                    "{name} {backdrop:?}: {active}"
-                );
-                assert!(
-                    inactive >= t.term_dim_contrast,
-                    "{name} {backdrop:?}: {inactive}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn normal_text_reads_in_an_inactive_window_over_the_mode_s_picture() {
         for look in Look::all() {
-            let name = &look.name();
-            let picture = match look.light {
-                true => LIGHT_PICTURE,
-                false => DARK_PICTURE,
-            };
-            let theme = mode_over(name, picture);
-            let (_, inactive) = Glass::of(&theme, picture).contrast(theme.colors.text);
-            assert!(inactive >= 4.5, "{name}: {inactive}");
+            let (name, theme) = (look.name(), mode(&look.name()));
+            let ground = WindowBar::ground(look.palette());
+            // Black on a light terminal and white on a dark one are text.
+            let own: &[usize] = if look.light { &[0] } else { &[7, 15] };
+            for (i, color) in ansi(&theme).into_iter().enumerate() {
+                let is_text = (1..=6).contains(&i) || (9..=14).contains(&i) || own.contains(&i);
+                let least = match is_text {
+                    true => t.term_text_contrast,
+                    false => t.term_dim_contrast,
+                };
+                let contrast = contrast_ratio(color, ground);
+                assert!(contrast >= least, "{name} color{i}: {contrast}");
+            }
         }
     }
 
@@ -401,7 +302,7 @@ mod tests {
     fn the_six_hues_stay_apart() {
         for name in Look::all().map(Look::name) {
             let name = name.as_str();
-            let colors = ansi(&mode(name), LIGHT_PICTURE);
+            let colors = ansi(&mode(name));
             for i in 1..=6 {
                 for j in i + 1..=6 {
                     assert_ne!(colors[i], colors[j], "{name}: color{i} = color{j}");
@@ -412,21 +313,15 @@ mod tests {
 
     #[test]
     fn the_file_is_marked_as_niwoe_s_own_and_follows_the_mode() {
-        let dark = theme_conf(&mode_over("dark", DARK_PICTURE), DARK_PICTURE);
-        let light = theme_conf(&mode_over("light", LIGHT_PICTURE), LIGHT_PICTURE);
+        let dark = theme_conf(&mode("dark"));
+        let light = theme_conf(&mode("light"));
         assert!(super::super::is_niwoe_generated(&dark));
         assert_ne!(dark, light);
-        // The file manager's tint and cover, whatever the wallpaper.
+        // The ground of every window, and nothing shines through.
         for (conf, palette) in [(&dark, Palette::DARK), (&light, Palette::LIGHT)] {
-            let ground = WindowBar::ground(palette.on_glass(), true);
-            let tint = Color {
-                a: u8::MAX,
-                ..ground
-            }
-            .to_hex();
-            let cover = f32::from(ground.a) / 255.0;
-            assert!(conf.contains(&format!("{:<24}{tint}\n", "background")));
-            assert!(conf.contains(&format!("{:<24}{cover:.3}\n", "background_opacity")));
+            let ground = WindowBar::ground(palette).to_hex();
+            assert!(conf.contains(&format!("{:<24}{ground}\n", "background")));
+            assert!(!conf.contains("opacity"));
         }
         assert!(dark.contains("color15 "));
         assert_eq!(dark.lines().filter(|l| l.starts_with("color")).count(), 16);
@@ -447,13 +342,13 @@ mod tests {
         let path = theme_path(&dir);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, "foreground #ffffff\n").unwrap();
-        write(&dir, &mode("dark"), LIGHT_PICTURE);
+        write(&dir, &mode("dark"));
         assert_eq!(
             std::fs::read_to_string(&path).unwrap(),
             "foreground #ffffff\n"
         );
         std::fs::remove_file(&path).unwrap();
-        write(&dir, &mode("light"), LIGHT_PICTURE);
+        write(&dir, &mode("light"));
         assert!(super::super::is_niwoe_generated(
             &std::fs::read_to_string(&path).unwrap()
         ));

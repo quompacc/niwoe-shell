@@ -16,10 +16,6 @@ use wayland_client::protocol::{
     wl_surface::WlSurface,
 };
 use wayland_client::{delegate_noop, Connection, Dispatch, EventQueue, Proxy, QueueHandle, WEnum};
-use wayland_protocols::ext::background_effect::v1::client::{
-    ext_background_effect_manager_v1::{self, Capability, ExtBackgroundEffectManagerV1},
-    ext_background_effect_surface_v1::ExtBackgroundEffectSurfaceV1,
-};
 use wayland_protocols::wp::cursor_shape::v1::client::{
     wp_cursor_shape_device_v1::{Shape, WpCursorShapeDeviceV1},
     wp_cursor_shape_manager_v1::WpCursorShapeManagerV1,
@@ -59,9 +55,6 @@ pub struct Wl {
     keyboard: Option<WlKeyboard>,
     /// xdg-foreign v2 (niri offers no v1).
     pub importer: Option<ZxdgImporterV2>,
-    pub effects: Option<ExtBackgroundEffectManagerV1>,
-    /// The compositor blurs (announced after binding).
-    pub blur: bool,
     cursor_shapes: Option<WpCursorShapeManagerV1>,
     cursor: Option<WpCursorShapeDeviceV1>,
     pub dialogs: Option<XdgWmDialogV1>,
@@ -90,8 +83,6 @@ impl Wl {
             pointer: None,
             keyboard: None,
             importer: globals.bind(&qh, 1..=1, ()).ok(),
-            effects: globals.bind(&qh, 1..=1, ()).ok(),
-            blur: false,
             cursor_shapes: globals.bind(&qh, 1..=1, ()).ok(),
             cursor: None,
             dialogs: globals.bind(&qh, 1..=1, ()).ok(),
@@ -383,26 +374,6 @@ impl Dispatch<WlBuffer, ()> for Ui {
     }
 }
 
-impl Dispatch<ExtBackgroundEffectManagerV1, ()> for Ui {
-    fn event(
-        state: &mut Self,
-        _: &ExtBackgroundEffectManagerV1,
-        event: ext_background_effect_manager_v1::Event,
-        _: &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-        if let ext_background_effect_manager_v1::Event::Capabilities { flags } = event {
-            let blur = flags
-                .into_result()
-                .is_ok_and(|flags| flags.contains(Capability::Blur));
-            if let Some(wl) = state.wl.as_mut() {
-                wl.blur = blur;
-            }
-        }
-    }
-}
-
 impl Dispatch<WlSurface, u32> for Ui {
     fn event(
         _: &mut Self,
@@ -420,18 +391,6 @@ impl Dispatch<WlShm, ()> for Ui {
         _: &mut Self,
         _: &WlShm,
         _: <WlShm as Proxy>::Event,
-        _: &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-    }
-}
-
-impl Dispatch<ExtBackgroundEffectSurfaceV1, ()> for Ui {
-    fn event(
-        _: &mut Self,
-        _: &ExtBackgroundEffectSurfaceV1,
-        _: <ExtBackgroundEffectSurfaceV1 as Proxy>::Event,
         _: &(),
         _: &Connection,
         _: &QueueHandle<Self>,

@@ -1,5 +1,5 @@
-//! A program's one window: its size, its text size, its buffers, the blur
-//! behind its glass and the edges it is resized by.
+//! A program's one window: its size, its text size, its buffers
+//! and the edges it is resized by.
 
 use std::ffi::CStr;
 
@@ -10,7 +10,6 @@ use niwoe_sys::hidpi::SurfaceScale;
 use niwoe_tokens::{Color, FileDialog, Palette, Viewer, WindowBar};
 use niwoe_ui::{Scale, Zoom};
 use wayland_client::protocol::{wl_buffer::WlBuffer, wl_surface::WlSurface};
-use wayland_protocols::ext::background_effect::v1::client::ext_background_effect_surface_v1::ExtBackgroundEffectSurfaceV1;
 use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::Shape;
 use wayland_protocols::xdg::shell::client::xdg_surface::XdgSurface;
 use wayland_protocols::xdg::shell::client::xdg_toplevel::{ResizeEdge, XdgToplevel};
@@ -29,8 +28,6 @@ pub struct Kind {
     /// The size it opens with, and the least.
     pub size: (i32, i32),
     pub min: (i32, i32),
-    /// Glass, with the desktop blurred behind it.
-    pub glass: bool,
 }
 
 /// What a picture is drawn on.
@@ -64,14 +61,12 @@ pub struct Pane {
     text_percent: u32,
     xdg_surface: XdgSurface,
     toplevel: XdgToplevel,
-    effect: Option<ExtBackgroundEffectSurfaceV1>,
     style: Style,
     size: (i32, i32),
     /// From the last configure (0 = ours to choose), and niri's bounds.
     pub(crate) pending: (i32, i32),
     pub(crate) bounds: (i32, i32),
     configured: bool,
-    blurred: (i32, i32),
     buffers: Vec<Buffer>,
     dirty: bool,
     /// The compositor has not asked for the next picture yet.
@@ -89,11 +84,6 @@ impl Pane {
         let toplevel = xdg_surface.get_toplevel(&wl.qh, ());
         toplevel.set_app_id(kind.app_id.into());
         let surface_scale = wl.scales.surface(&surface, &wl.qh);
-        let effect = wl
-            .effects
-            .as_ref()
-            .filter(|_| kind.glass)
-            .map(|e| e.get_background_effect(&surface, &wl.qh, ()));
         let mut pane = Pane {
             kind,
             title: String::new(),
@@ -103,13 +93,11 @@ impl Pane {
             text_percent: look.text_percent,
             xdg_surface,
             toplevel,
-            effect,
             style: look.style,
             size: (0, 0),
             pending: (0, 0),
             bounds: (0, 0),
             configured: false,
-            blurred: (0, 0),
             buffers: Vec::new(),
             dirty: true,
             hidden: false,
@@ -270,11 +258,10 @@ impl Pane {
             height,
             scale,
             style: &self.style,
-            ground: WindowBar::ground(self.style.palette, self.kind.glass && wl.blur),
+            ground: WindowBar::ground(self.style.palette),
         });
         buffer.busy = true;
         let wl_buffer = buffer.buffer.clone();
-        self.set_blur(wl);
         let shown = self.zoom.shown(self.output_scale(), width, height);
         self.surface_scale.apply_part(shown.size, shown.part);
         self.surface.attach(Some(&wl_buffer), 0, 0);
@@ -318,9 +305,6 @@ impl Pane {
         for mut b in self.buffers.drain(..) {
             b.mapping.as_mut_slice().fill(0);
             b.buffer.destroy();
-        }
-        if let Some(effect) = &self.effect {
-            effect.destroy();
         }
         self.toplevel.destroy();
         self.xdg_surface.destroy();
@@ -385,22 +369,6 @@ impl Pane {
                 None
             }
         }
-    }
-
-    fn set_blur<U: Wired>(&mut self, wl: &Wl<U>) {
-        let (Some(effect), true) = (self.effect.as_ref(), wl.blur) else {
-            return;
-        };
-        if self.blurred == self.size {
-            return;
-        }
-        self.blurred = self.size;
-        let region = wl.compositor.create_region(&wl.qh, ());
-        let (_, w) = self.zoom.span(0, self.size.0);
-        let (_, h) = self.zoom.span(0, self.size.1);
-        region.add(0, 0, w, h);
-        effect.set_blur_region(Some(&region));
-        region.destroy();
     }
 
     /// The pointer is at (x, y) of the surface: over an edge it can resize

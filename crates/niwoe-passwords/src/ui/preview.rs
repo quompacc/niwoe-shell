@@ -203,7 +203,7 @@ fn preview() {
                     let mut bytes = vec![0u8; niwoe_ui::scale::canvas_bytes(w, h)];
                     let mut frame = Frame {
                         style: &style,
-                        ground: niwoe_tokens::WindowBar::ground(style.palette, true),
+                        ground: niwoe_tokens::WindowBar::ground(style.palette),
                         scratch: &mut scratch,
                     };
                     render(&mut bytes, w, h, &mut app, &mut frame);

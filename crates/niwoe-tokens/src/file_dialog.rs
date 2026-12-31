@@ -5,9 +5,7 @@
 //! colours come from the palette, radii from [`crate::Radius`].
 // guard:allow-file: canonical file dialog tokens; the sidebar's tint is defined here.
 
-use crate::{
-    glass_alpha, Backdrop, Color, Controls, Hub, Palette, Radius, Spacing, Typography, WindowBar,
-};
+use crate::{Color, Controls, Hub, Palette, Radius, Spacing, Typography, WindowBar};
 
 const S: Spacing = Spacing::DEFAULT;
 const B: WindowBar = WindowBar::DEFAULT;
@@ -281,24 +279,6 @@ impl FileDialog {
         }
     }
 
-    /// The cover of the dialog's glass. It floats above other windows and
-    /// niri blurs what really lies beneath it (window rule, `xray false`),
-    /// which can be anything from black to white: the cover keeps muted
-    /// text readable over every grey. Without blur it is the shell's
-    /// nearly opaque surface cover. `on_glass` is the palette the text is
-    /// drawn in ([`Palette::on_glass`]).
-    pub fn cover(on_glass: Palette, blurred: bool) -> u8 {
-        let backdrop = if blurred {
-            Backdrop::Blurred {
-                darkest: 0,
-                brightest: u8::MAX,
-            }
-        } else {
-            Backdrop::Unblurred
-        };
-        glass_alpha(on_glass, backdrop)
-    }
-
     /// `want` within `bound` (0 = no limit) less the margin on both
     /// sides, never under `min`.
     fn fit(&self, want: i32, bound: i32, min: i32) -> i32 {
@@ -348,23 +328,6 @@ impl Palette {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_glass_covers_more_without_knowing_what_lies_beneath() {
-        for palette in crate::Look::all().map(crate::Look::palette) {
-            let floor = if palette.is_light() {
-                crate::glass::LIGHT_MIN_ALPHA
-            } else {
-                crate::glass::DARK_MIN_ALPHA
-            };
-            let cover = FileDialog::cover(palette.on_glass(), true);
-            assert!(cover > floor);
-            assert_eq!(
-                FileDialog::cover(palette.on_glass(), false),
-                crate::chrome::SURFACE_ALPHA
-            );
-        }
-    }
 
     #[test]
     fn the_size_follows_the_screen() {

@@ -24,10 +24,6 @@ use wayland_client::{
     },
     Connection, Dispatch, EventQueue, Proxy, QueueHandle, WEnum,
 };
-use wayland_protocols::ext::background_effect::v1::client::{
-    ext_background_effect_manager_v1::{self, Capability, ExtBackgroundEffectManagerV1},
-    ext_background_effect_surface_v1::ExtBackgroundEffectSurfaceV1,
-};
 use wayland_protocols::wp::cursor_shape::v1::client::{
     wp_cursor_shape_device_v1, wp_cursor_shape_manager_v1,
 };
@@ -128,9 +124,6 @@ pub struct AppState {
     layer_shell: Option<zwlr_layer_shell_v1::ZwlrLayerShellV1>,
     scales: ScaleManager,
     /// Blur behind the glass, and whether the compositor does it.
-    effects: Option<ExtBackgroundEffectManagerV1>,
-    blur: bool,
-
     mouse: Mouse,
 
     // Keyboard
@@ -151,7 +144,6 @@ struct PopupSurface {
     surface: wl_surface::WlSurface,
     layer_surface: zwlr_layer_surface_v1::ZwlrLayerSurfaceV1,
     scale: SurfaceScale,
-    effect: Option<ExtBackgroundEffectSurfaceV1>,
     /// The user's text size.
     zoom: niwoe_ui::Zoom,
     /// Logical, divided by `zoom`.

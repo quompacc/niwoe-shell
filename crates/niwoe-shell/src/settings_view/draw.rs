@@ -1,8 +1,6 @@
 /// How a page is drawn.
 pub(crate) struct PageLooks<'a> {
     pub(crate) theme: &'a ThemeConfig,
-    /// The compositor blurs what lies behind the glass.
-    pub(crate) blurred: bool,
     /// The control the keyboard is on, or the row of the navigation.
     pub(crate) focused: Option<&'static str>,
     pub(crate) sidebar_focus: Option<Rect>,
@@ -38,7 +36,7 @@ pub(crate) fn paint_widget_page(
 ) {
     let theme = settings_theme_from_config(looks.theme);
     let palette = crate::ui::tokens::palette_from_config(looks.theme);
-    let ground = WindowBar::ground(palette, looks.blurred);
+    let ground = WindowBar::ground(palette);
     crate::control_center::frame::paint_ground(pm, (width, height), palette, ground);
     if let Ok(layout) = niwoe_ui::compute_layout(root, niwoe_ui::PixelSize { width, height }) {
         let _ = niwoe_ui::render(root, &layout, pm, &theme, state_fn);
