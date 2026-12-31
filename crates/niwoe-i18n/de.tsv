@@ -1625,6 +1625,7 @@ Type the new password	Neues Passwort eingeben
 Type this code on the device, then Enter	Diesen Code am Gerät eintippen, dann Enter
 Typed before it locked, still only here: {place}	Vor dem Sperren getippt, liegt erst hier: {place}
 Unlock a key	Schlüssel entsperren
+Unlock an SSH key	SSH-Schlüssel entsperren
 UP NEXT	ALS NÄCHSTES
 USB devices	USB-Geräte
 Unavailable	Nicht verfügbar

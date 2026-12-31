@@ -200,6 +200,18 @@ impl Prompt {
             _ => [text("title"), text("message"), t!("Password needed")],
         };
         let title = title.into_iter().find(|text| !text.is_empty());
+        if let Some((key, wrong)) = ssh_key(text("description")).filter(|_| kind == Kind::Password)
+        {
+            return Question {
+                id,
+                kind,
+                title: t!("Unlock an SSH key").to_owned(),
+                paragraphs: paragraphs(key),
+                subline: t!("Asked by {program}", program = self.who),
+                wrong: if wrong { t!("Wrong password") } else { "" }.to_owned(),
+                reply,
+            };
+        }
         Question {
             id,
             kind,
@@ -210,6 +222,21 @@ impl Prompt {
             reply,
         }
     }
+}
+
+/// The key ssh-add asks for, and whether the last password was wrong. gcr
+/// puts ssh-add's English line into a sentence of its own.
+fn ssh_key(text: &str) -> Option<(&str, bool)> {
+    let asked = |line: &'static str| text.split_once(line).map(|(_, key)| key);
+    let (key, wrong) = match asked("Bad passphrase, try again for ") {
+        Some(key) => (key, true),
+        None => (asked("Enter passphrase for ")?, false),
+    };
+    let end = key
+        .rfind(": ")
+        .or_else(|| key.rfind(':'))
+        .unwrap_or(key.len());
+    Some((key[..end].trim(), wrong))
 }
 
 /// The program behind a name on the bus.
@@ -301,4 +328,25 @@ async fn run(tx: Sender<DbusEvent>) -> zbus::Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ssh_key;
+
+    #[test]
+    fn the_ssh_key_is_found_in_what_gcr_says() {
+        let said = |line: &str| {
+            format!("An application wants access to the private key “{line}”, but it is locked")
+        };
+        assert_eq!(
+            ssh_key(&said("Enter passphrase for /home/mara/.ssh/id: ")),
+            Some(("/home/mara/.ssh/id", false))
+        );
+        assert_eq!(
+            ssh_key(&said("Bad passphrase, try again for /home/mara/.ssh/id: ")),
+            Some(("/home/mara/.ssh/id", true))
+        );
+        assert_eq!(ssh_key("Der Schlüsselbund ist gesperrt"), None);
+    }
 }
