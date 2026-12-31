@@ -238,6 +238,8 @@ pub struct Reading {
     pub web: Option<Html>,
     /// It has one, but could not be drawn.
     pub undrawn: bool,
+    /// The same, put aside while its text shows.
+    pub design: Option<Html>,
     /// The pictures from the network were asked for.
     pub loaded: bool,
     pub text: String,
@@ -322,6 +324,7 @@ pub fn reading(row: &MessageRow, raw: &[u8], pictures: Option<&Loaded>) -> Readi
         warnings: warnings_from_bits(m.sender_warnings),
         forged: m.dmarc == Dmarc::Fail,
         web,
+        design: None,
         undrawn: false,
         loaded: pictures.is_some(),
         text,

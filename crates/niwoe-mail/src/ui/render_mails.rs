@@ -384,6 +384,10 @@ fn page(out: &mut PixmapMut, app: &App, page: &Page, scrolled: f32, view: f32, p
                 let touch = app.touch.on(Target::Pictures);
                 button(out, r, word, (false, !app.mails.loading), touch, p);
             }
+            Look::Turn => {
+                let touch = app.touch.on(Target::Design);
+                button(out, r, s, (false, true), touch, p);
+            }
             Look::Attachment(i) => file(out, app, i, s, r, p),
         }
     }

@@ -19,6 +19,7 @@ use niwoe_tokens::{Input, Mail};
 
 use super::desk::Desk;
 use super::mails::{Mails, Want};
+use super::page::Look;
 use super::place::{places, Places};
 use super::setup::{Draft, Part};
 use super::tools::{Do, Doing, Tool};
@@ -60,6 +61,8 @@ pub enum Target {
     KeepFile(usize),
     /// Loads the pictures from the network.
     Pictures,
+    /// Changes between the text and the design of the mail.
+    Design,
     /// A button over the open mail.
     Tool(Tool),
     /// An entry of the open menu.
@@ -463,8 +466,17 @@ impl App {
             if let Some(link) = link {
                 return Target::Link(link);
             }
-            if panes.read.is_some_and(|r| self.mails.pictures_at(x, y, r)) {
+            if panes
+                .read
+                .is_some_and(|r| self.mails.button_at(Look::Load, x, y, r))
+            {
                 return Target::Pictures;
+            }
+            if panes
+                .read
+                .is_some_and(|r| self.mails.button_at(Look::Turn, x, y, r))
+            {
+                return Target::Design;
             }
             let file = panes.read.and_then(|r| self.mails.file_at(x, y, r));
             if let Some((i, keeps)) = file {

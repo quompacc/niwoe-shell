@@ -27,6 +27,8 @@ pub enum Look {
     Attachment(usize),
     /// The button that loads the pictures.
     Load,
+    /// The button that changes between text and design.
+    Turn,
     Text,
     /// Of the mail this one answers.
     Quoted,
@@ -182,11 +184,17 @@ impl Page {
             });
             y += low + small;
         }
-        if remote && !mail.loaded {
-            let text = t!("Load pictures").to_owned();
-            let at = Rect::new(pad, y, button_width(&text), Input::DEFAULT.button as f32);
-            y += at.h + small;
-            let look = Look::Load;
+        let turn = match (&mail.web, &mail.design) {
+            (Some(_), _) => Some((Look::Turn, t!("Show as text"))),
+            (None, Some(_)) => Some((Look::Turn, t!("Show with its design"))),
+            (None, None) => None,
+        };
+        let load = (remote && !mail.loaded).then_some((Look::Load, t!("Load pictures")));
+        let mut x = pad;
+        for (look, text) in turn.into_iter().chain(load) {
+            let text = text.to_owned();
+            let at = Rect::new(x, y, button_width(&text), Input::DEFAULT.button as f32);
+            x = at.right() + small;
             pieces.push(Piece {
                 look,
                 at,
@@ -194,9 +202,12 @@ impl Page {
                 range: 0..0,
             });
         }
+        if x > pad {
+            y += Input::DEFAULT.button as f32 + small;
+        }
         // As much room above the line as between two parts of the head.
         let more = mail.forged || !mail.warnings.is_empty() || !mail.attachments.is_empty();
-        if more || remote || mail.undrawn {
+        if more || x > pad || remote || mail.undrawn {
             y += small;
         }
         let edge = y;
@@ -262,10 +273,10 @@ impl Page {
         }
     }
 
-    /// The button that loads the pictures.
-    pub fn load(&self) -> Option<Rect> {
+    /// Where a button is: `Look::Load` or `Look::Turn`.
+    pub fn button(&self, look: Look) -> Option<Rect> {
         let mut all = self.pieces.iter();
-        all.find(|p| p.look == Look::Load).map(|p| p.at)
+        all.find(|p| p.look == look).map(|p| p.at)
     }
 
     /// The file at this height and width of the page, and whether at its

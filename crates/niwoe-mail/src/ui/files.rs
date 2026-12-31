@@ -7,6 +7,7 @@ use niwoe_scene::kit::Rect;
 
 use super::app::App;
 use super::mails::{Mails, Open, Want};
+use super::page::Look;
 
 impl Mails {
     /// The file under this point of the window, and whether at its button.
@@ -19,10 +20,10 @@ impl Mails {
         }
     }
 
-    /// Whether this is the button that loads the pictures.
-    pub fn pictures_at(&self, x: f64, y: f64, pane: Rect) -> bool {
+    /// Whether the button `look` of the mail is here.
+    pub fn button_at(&self, look: Look, x: f64, y: f64, pane: Rect) -> bool {
         let load = match &self.open {
-            Some(Open::Here(_, page)) => page.load(),
+            Some(Open::Here(_, page)) => page.button(look),
             _ => None,
         };
         let y_in = y - f64::from(pane.y) + f64::from(self.read.0);

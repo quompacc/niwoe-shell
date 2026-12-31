@@ -350,12 +350,30 @@ impl Mails {
         }
     }
 
+    /// The text instead of the design, or the other way round.
+    pub fn turn_design(&mut self) {
+        let Some(Open::Here(mail, page)) = &mut self.open else {
+            return;
+        };
+        let mail = &mut **mail;
+        std::mem::swap(&mut mail.web, &mut mail.design);
+        self.marked = None;
+        self.read = Default::default();
+        self.art = Art::default();
+        *page = Page::new(mail, page.width, None);
+    }
+
     pub fn came(&mut self, id: i64, got: Result<Box<Reading>, FetchError>, width: f32) {
         if self.chosen != Some(id) {
             return;
         }
         self.open = Some(match got {
-            Ok(reading) => {
+            Ok(mut reading) => {
+                // Its text first, if it has one: the design is a click away.
+                // Who asked for its pictures has made that click.
+                if !reading.loaded && !reading.text.trim().is_empty() {
+                    reading.design = reading.web.take();
+                }
                 if self.known(id).is_some_and(|l| l.unread) {
                     self.change(id, Change::Seen(true));
                 }

@@ -84,6 +84,7 @@ pub fn lines(scope: ListScope, ids: std::ops::Range<i64>, more: bool) -> Lines {
 pub fn mail(id: i64) -> Reading {
     Reading {
         web: None,
+        design: None,
         undrawn: false,
         loaded: false,
         id,

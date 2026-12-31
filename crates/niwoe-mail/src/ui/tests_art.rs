@@ -6,6 +6,7 @@ use niwoe_ui::Scale;
 
 use super::app::{App, Target, M};
 use super::mails::{Open, Want};
+use super::page::Look;
 use super::tests::german;
 use super::tests_mails::{mail, reading};
 use super::tools::Do;
@@ -32,7 +33,27 @@ pub fn designed() -> App {
     app.heard(News::Read(4, Ok(Box::new(mail))));
     app.arrange();
     app.wants();
+    // The text comes first; the button shows the design.
+    assert!(app.mails.picture(COLORS).is_none() && has(&app, "Guten Tag"));
+    press(&mut app, Look::Turn, Target::Design);
     app
+}
+
+/// Press a button of the open mail, where it is drawn. Its place.
+fn press(app: &mut App, look: Look, target: Target) -> (f64, f64) {
+    let pane = app.mails.panes(app.width, app.height).read.unwrap();
+    let Some(Open::Here(_, page)) = &app.mails.open else {
+        panic!("not open");
+    };
+    let r = page.button(look).unwrap();
+    let (x, y) = (
+        f64::from(pane.x + r.x + 9.0),
+        f64::from(pane.y + r.middle()),
+    );
+    app.press(x, y, Mods::default());
+    assert_eq!(app.touch.over, target);
+    app.release(x, y);
+    (x, y)
 }
 
 fn drawn(height: u32) -> Drawn {
@@ -145,19 +166,8 @@ fn a_link_opens_and_a_trap_asks_first() {
 fn pictures_are_loaded_only_by_the_button_and_once() {
     let mut app = designed();
     let pane = app.mails.panes(app.width, app.height).read.unwrap();
-    let r = match &app.mails.open {
-        Some(Open::Here(_, page)) => page.load().unwrap(),
-        _ => panic!(),
-    };
-    let (x, y) = (
-        f64::from(pane.x + r.x + 9.0),
-        f64::from(pane.y + r.middle()),
-    );
-    for _ in 0..2 {
-        app.press(x, y, Mods::default());
-        assert_eq!(app.touch.over, Target::Pictures);
-        app.release(x, y);
-    }
+    press(&mut app, Look::Load, Target::Pictures);
+    let (x, y) = press(&mut app, Look::Load, Target::Pictures);
     assert_eq!(app.wants(), [Want::Pictures(4)]);
     // What did not come is said; there is nothing to press any more.
     let Some(Open::Here(mail, _)) = &app.mails.open else {
@@ -166,5 +176,24 @@ fn pictures_are_loaded_only_by_the_button_and_once() {
     let mut mail = mail.clone();
     mail.loaded = true;
     app.heard(News::Read(4, Ok(mail)));
-    assert!(!app.mails.loading && !app.mails.pictures_at(x, y, pane));
+    assert!(!app.mails.loading && !app.mails.button_at(Look::Load, x, y, pane));
+}
+
+#[test]
+fn text_and_design_change_places() {
+    german(|| {
+        let mut app = designed();
+        assert!(app.mails.picture(COLORS).is_some() && !has(&app, "Guten Tag"));
+        press(&mut app, Look::Turn, Target::Design);
+        assert!(app.mails.picture(COLORS).is_none() && has(&app, "Guten Tag"));
+        // Without a text the design is all there is.
+        let mut only = mail(4);
+        let Some(Open::Here(open, _)) = &app.mails.open else {
+            panic!()
+        };
+        only.web = open.design.clone();
+        only.text.clear();
+        app.heard(News::Read(4, Ok(Box::new(only))));
+        assert!(app.mails.picture(COLORS).is_some());
+    });
 }

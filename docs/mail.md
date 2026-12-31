@@ -110,6 +110,9 @@ sondern den Dienst (`Post::list`, `older`, `read`), und hört die Antwort als `N
 
 ## Gestaltete Mails
 
+Seit 31.12.2026 steht zuerst der Text da, die Gestaltung zeigt ein Knopf („Mit Gestaltung zeigen“, zurück „Als Text zeigen“).
+Hat eine Mail keinen Text, kommt sie gleich gestaltet. WebKit läuft damit nur, wenn es jemand will.
+
 1. `clean/html.rs` schreibt jeden HTML-Teil neu aus einer Liste dessen, was bleiben darf. Skripte, Formulare, Rahmen, SVG
    fallen weg, CSS ohne alles, was etwas nachlädt (`clean/css.rs`). Ein Verweis bekommt statt des Ziels eine Nummer.
 2. `web/` startet für diese eine Mail `niwoe-mail-page` in einer Sandbox (`niwoe_sys::sandbox`, dieselbe wie bei der
@@ -132,7 +135,7 @@ sondern den Dienst (`Post::list`, `older`, `read`), und hört die Antwort als `N
   ersten Bytes, nicht der Server. In die Sandbox gelangt es wie ein beigelegtes. Zählpixel werden nie geholt.
 - Unter dem Zeiger steht, wohin ein Verweis führt. Zeigt sein Text eine andere Adresse oder sieht das Ziel nach einer
   Falle aus, steht der Grund dabei, und erst ein zweiter Klick öffnet es.
-- `webkit2gtk-4.1` ist keine Abhängigkeit des Pakets. Es wird nur in der Sandbox geladen, beim Namen (`web/webkit.rs`);
+- `webkit2gtk-4.1` ist auf Arch eine Abhängigkeit des Pakets (Nutzer, 31.12.2026). Es wird nur in der Sandbox geladen, beim Namen (`web/webkit.rs`);
   fehlt es, zeigt das Fenster ohne weiteren Hinweis den Text (`web::is_there`). Dasselbe gilt für die Baureihe, bei der Void
   stehen blieb (Bibliothek `0.19`, WebKit 2.50) und jede ältere: Andere Programme bringen sie mit, etwa `wxWidgets-gtk3`.
 
@@ -143,11 +146,10 @@ Der Nutzer will nichts auf ein Paket bauen, das liegen bleibt. Darum:
 
 - `niwoe-mail` wird nur mit einem gepflegten WebKit veröffentlicht. Die Sandbox begrenzt den
   Schaden, sie ersetzt keine Aktualisierung.
-- Alles muss ohne WebKit gehen: Fehlt `webkit2gtk-4.1`, zeigt das Fenster den Text. Es darf keine harte Abhängigkeit
-  des Pakets sein.
+- Alles muss ohne WebKit gehen: Fehlt `webkit2gtk-4.1`, zeigt das Fenster den Text.
 - WebKit bleibt hinter `web/` austauschbar. Kein anderer Teil ruft es auf, und schreiben, senden und Anhänge bauen
   nicht darauf auf.
-- Auf Arch ist WebKit deshalb wieder erlaubt, aber freiwillig (`optdepends`). `tools/cve` prüft es wie jedes andere Paket.
+- Auf Arch ist WebKit deshalb wieder erlaubt und wird mitgeliefert. `tools/cve` prüft es wie jedes andere Paket.
 
 ## Sicherheit
 
