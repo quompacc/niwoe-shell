@@ -8,12 +8,19 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
+## Für die nächste Version (noch nicht veröffentlicht)
+
+- **Fotos der Kontakte** (Wunsch des Nutzers), dazu Chat- und Netzwerknamen, Jahrestage, Angehörige und Spitzname, die die
+  Karte bisher wegließ. Gegen einen eigenen Server geprüft, der Bilder wie iCloud nur mit Passwort herausgibt; mit iCloud
+  selbst noch nicht. Beim ersten Start werden die Kontakte einmal neu geholt.
+- Das Öffnen, Zuschneiden und runde Zeichnen kleiner Bilder liegt jetzt einmal in `niwoe-scene::picture` (Musik und Mail).
+
 ## 0.37.0 (veröffentlicht am 31.12.2026)
 
 - **Mail, Kalender und Kontakte getrennt** (Wunsch des Nutzers): schmale Leiste mit Symbolen, jeder Bereich mit eigener
   Spalte. Der Kalender hat Tag, Woche, Monat und Jahr, Kalenderwochen und einen kleinen Monat zum Springen.
 - **Kontakte ansehen:** Liste mit Suche, Karte, von dort eine Mail beginnen, Nummern kopieren. In der VM mit erfundenen
-  Kontakten gegen einen echten Server gesehen, auch die Umstellung der Datenbank von 0.36.0. Mit iCloud noch nicht geprüft.
+  Kontakten gegen einen echten Server gesehen, auch die Umstellung der Datenbank von 0.36.0. Mit iCloud vom Nutzer verbunden, alle Kontakte sind da.
 - **Bekannt:** `chrono-tz` (Begleiter von `calcard`) wird nicht mehr gepflegt, keine Lücke. Ausnahme in `deny.toml`; die
   Prüfung auf GitHub schlug deshalb bei 0.36.0 fehl. Neue Regeln eines Landes zur Sommerzeit kommen darüber nicht mehr an.
 

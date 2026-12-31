@@ -1,5 +1,7 @@
 //! Who is in an address book: reads a contact (vCard, RFC 6350).
 
+use std::sync::Arc;
+
 use calcard::vcard::{
     VCard, VCardEntry, VCardKind, VCardParameterName, VCardParameterValue, VCardProperty,
     VCardType, VCardValue,
@@ -22,11 +24,19 @@ pub struct Contact {
     pub name: String,
     pub company: String,
     pub role: String,
-    /// The year only where it is known.
-    pub birthday: Option<(Option<u16>, u8, u8)>,
+    pub birthday: Option<Day>,
     pub ways: Vec<Way>,
+    /// Other days to remember, and people close to them.
+    pub days: Vec<(Label, Day)>,
+    pub kin: Vec<(Label, String)>,
+    pub nick: String,
     pub note: String,
+    /// A small picture (JPEG).
+    pub face: Option<Arc<[u8]>>,
 }
+
+/// The year only where it is known, then month and day.
+pub type Day = (Option<u16>, u8, u8);
 
 /// A way to reach somebody.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -41,6 +51,8 @@ pub struct Way {
 pub enum By {
     Mail,
     Phone,
+    /// A name in some other service.
+    Chat,
     Address,
     Web,
 }
@@ -52,6 +64,8 @@ pub enum Label {
     Work,
     Mobile,
     Fax,
+    /// One of Apple's own words, in English: "Anniversary".
+    Known(String),
     /// As the user called it.
     Own(String),
 }
@@ -64,7 +78,7 @@ impl Contact {
 
     /// Whether every word of `query` stands somewhere in it.
     pub fn has(&self, query: &str) -> bool {
-        let mut all = format!("{} {} {}", self.name, self.company, self.role);
+        let mut all = format!("{} {} {} {}", self.name, self.nick, self.company, self.role);
         for way in &self.ways {
             all.push(' ');
             all.push_str(&way.value);
@@ -72,6 +86,10 @@ impl Contact {
                 all.push(' ');
                 all.extend(way.value.chars().filter(char::is_ascii_digit));
             }
+        }
+        for (_, name) in &self.kin {
+            all.push(' ');
+            all.push_str(name);
         }
         let all = niwoe_i18n::plain(&all);
         let words = niwoe_i18n::plain(query);
@@ -83,7 +101,7 @@ pub fn in_order(all: &mut [Contact]) {
     all.sort_by_cached_key(|c| (c.name.is_empty(), niwoe_i18n::plain(&c.name), c.id));
 }
 
-/// Without pictures and sounds, which nobody here looks at.
+/// Without sounds, and pictures, which [`super::faces`] takes out before.
 pub fn slim(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len());
     let mut skips = false;
@@ -131,10 +149,11 @@ pub fn read((id, book): (i64, i64), raw: &str) -> Option<Contact> {
     let mut ways: Vec<Way> = card.entries.iter().filter_map(|e| way(&card, e)).collect();
     ways.sort_by_key(|w| w.by);
     let company = line(VCardProperty::Org);
+    let nick = line(VCardProperty::Nickname);
     let names = [
         line(VCardProperty::Fn),
         card.property(&VCardProperty::N).map_or(String::new(), full),
-        line(VCardProperty::Nickname),
+        nick.clone(),
         company.clone(),
     ];
     let name = names.into_iter().find(|n| !n.is_empty());
@@ -150,9 +169,17 @@ pub fn read((id, book): (i64, i64), raw: &str) -> Option<Contact> {
         name: name.unwrap_or_default(),
         company,
         role: line(VCardProperty::Title),
-        birthday: card.property(&VCardProperty::Bday).and_then(birthday),
+        birthday: card.property(&VCardProperty::Bday).and_then(day),
         ways,
+        days: card
+            .entries
+            .iter()
+            .filter_map(|e| other_day(&card, e))
+            .collect(),
+        kin: card.entries.iter().filter_map(|e| kin(&card, e)).collect(),
+        nick,
         note,
+        face: None,
     })
 }
 
@@ -206,6 +233,8 @@ fn way(card: &VCard, entry: &VCardEntry) -> Option<Way> {
         }
         VCardProperty::Adr => (By::Address, address(entry)),
         VCardProperty::Url => (By::Web, first()),
+        VCardProperty::Impp | VCardProperty::Socialprofile => return chat(entry),
+        _ if is(entry, "X-SOCIALPROFILE") => return chat(entry),
         _ => return None,
     };
     let label = label(card, entry);
@@ -219,9 +248,18 @@ fn label(card: &VCard, entry: &VCardEntry) -> Label {
         all.find(|e| e.group.as_ref() == Some(group) && is(e, "X-ABLabel"))
     });
     let own = beside.and_then(|e| parts(e).into_iter().next());
-    // "_$!<HomePage>!$_" is one of its own words.
-    if let Some(own) = own.filter(|o| !o.starts_with("_$!<")) {
-        return Label::Own(own);
+    if let Some(own) = own {
+        let word = own
+            .strip_prefix("_$!<")
+            .and_then(|w| w.strip_suffix(">!$_"));
+        match word {
+            None => return Label::Own(own),
+            Some("Home") => return Label::Home,
+            Some("Work") => return Label::Work,
+            Some("Mobile") => return Label::Mobile,
+            Some("HomePage" | "Other") => {}
+            Some(word) => return Label::Known(word.to_owned()),
+        }
     }
     let types = entry.parameters(&VCardParameterName::Type);
     let types: Vec<&VCardType> = types
@@ -240,7 +278,51 @@ fn label(card: &VCard, entry: &VCardEntry) -> Label {
     known.map_or(Label::None, |k| k.1)
 }
 
-fn birthday(entry: &VCardEntry) -> Option<(Option<u16>, u8, u8)> {
+fn other_day(card: &VCard, entry: &VCardEntry) -> Option<(Label, Day)> {
+    let label = match entry.name {
+        VCardProperty::Anniversary => Label::Known("Anniversary".into()),
+        _ if is(entry, "X-ANNIVERSARY") => Label::Known("Anniversary".into()),
+        _ if is(entry, "X-ABDATE") => label(card, entry),
+        _ => return None,
+    };
+    Some((label, day(entry)?))
+}
+
+fn kin(card: &VCard, entry: &VCardEntry) -> Option<(Label, String)> {
+    is(entry, "X-ABRELATEDNAMES").then_some(())?;
+    let name = parts(entry).into_iter().next()?;
+    Some((label(card, entry), name))
+}
+
+/// "skype:erika", "x-apple:erika", or the page of somebody.
+fn chat(entry: &VCardEntry) -> Option<Way> {
+    let said = parts(entry).into_iter().next()?;
+    let page = said.starts_with("http://") || said.starts_with("https://");
+    let (by, value) = match (page, said.split_once(':')) {
+        (true, _) => (By::Web, said),
+        (false, Some((_, name))) => (By::Chat, name.trim_start_matches('/').to_owned()),
+        (false, None) => (By::Chat, said),
+    };
+    let mut all = entry.params.iter();
+    let service = all.find_map(|p| match (&p.name, &p.value) {
+        (VCardParameterName::Other(name), VCardParameterValue::Text(service))
+            if name.eq_ignore_ascii_case("X-SERVICE-TYPE") =>
+        {
+            Some(service.as_str())
+        }
+        (VCardParameterName::Type, VCardParameterValue::Text(service)) => Some(service.as_str()),
+        _ => None,
+    });
+    let label = service.map(|s| clean_text(s, LINE).trim().to_owned());
+    let label = label.filter(|s| !s.is_empty()).map_or(Label::None, |s| {
+        let mut letters = s.chars();
+        let first = letters.next().into_iter().flat_map(char::to_uppercase);
+        Label::Own(first.chain(letters).collect())
+    });
+    (!value.is_empty()).then_some(Way { by, label, value })
+}
+
+fn day(entry: &VCardEntry) -> Option<Day> {
     let (year, month, day) = match entry.values.first()? {
         VCardValue::PartialDateTime(at) => (at.year, at.month?, at.day?),
         other => {
@@ -307,6 +389,39 @@ mod tests {
         );
         assert!(all.has("bootshaus MARA") && all.has("0170 ".trim_start_matches('0')));
         assert!(!all.has("mara otto"));
+    }
+
+    #[test]
+    fn what_else_apple_keeps_is_read() {
+        let all = card(
+            "FN:Mara Beispiel\nNICKNAME:Mimi\nIMPP;X-SERVICE-TYPE=Skype;type=HOME:skype:mara.b\n\
+             X-SOCIALPROFILE;type=mastodon;x-user=mara:https://social.example/@mara\n\
+             X-SOCIALPROFILE;type=signal:x-apple:mara.77\n\
+             item1.X-ABDATE;type=pref:2010-06-01\nitem1.X-ABLabel:_$!<Anniversary>!$_\n\
+             item2.X-ABRELATEDNAMES;type=pref:Ben Muster\nitem2.X-ABLabel:_$!<Spouse>!$_\n\
+             item3.X-ABRELATEDNAMES:Otto\nitem3.X-ABLabel:Trainer",
+        );
+        let all = all.unwrap();
+        let known = |w: &str| Label::Known(w.into());
+        let own = |w: &str| Label::Own(w.into());
+        let ways = all.ways.iter().map(|w| (w.by, &w.label, &*w.value));
+        let ways: Vec<_> = ways.collect();
+        assert_eq!(
+            ways,
+            [
+                (By::Chat, &own("Skype"), "mara.b"),
+                (By::Chat, &own("Signal"), "mara.77"),
+                (By::Web, &own("Mastodon"), "https://social.example/@mara"),
+            ]
+        );
+        assert_eq!(all.nick, "Mimi");
+        assert_eq!(all.days, [(known("Anniversary"), (Some(2010), 6, 1))]);
+        let kin = [
+            (known("Spouse"), "Ben Muster".to_owned()),
+            (own("Trainer"), "Otto".to_owned()),
+        ];
+        assert_eq!(all.kin, kin);
+        assert!(all.has("mimi otto"));
     }
 
     #[test]

@@ -19,6 +19,7 @@ pub mod keys;
 pub mod kit;
 pub mod layout_name;
 pub mod menu;
+pub mod picture;
 pub mod scroll;
 pub mod segments;
 pub mod side;

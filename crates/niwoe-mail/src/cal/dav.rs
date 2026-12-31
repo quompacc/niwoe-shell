@@ -2,6 +2,7 @@
 
 use roxmltree::{Document, Node};
 
+use super::faces::Face;
 use super::Kind;
 use crate::clean::clean_text;
 
@@ -66,6 +67,8 @@ pub struct Item {
     pub href: String,
     pub tag: String,
     pub raw: String,
+    /// The picture of a contact.
+    pub face: Option<Face>,
 }
 
 fn child<'a, 'i>(node: Node<'a, 'i>, space: &str, name: &str) -> Option<Node<'a, 'i>> {
@@ -186,6 +189,7 @@ pub fn items(answer: &str) -> Option<Vec<Item>> {
             raw: of(&props, CAL, "calendar-data")
                 .or_else(|| of(&props, CARD, "address-data"))
                 .and_then(text)?,
+            face: None,
         })
     });
     Some(found.collect())

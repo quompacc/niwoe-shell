@@ -23,7 +23,7 @@ pub struct Login {
     pub password: Zeroizing<String>,
 }
 
-/// These two ask, and change nothing. There is no other here.
+/// These only ask, and change nothing. There is no other here.
 #[derive(Clone, Copy)]
 pub enum Ask {
     /// About one thing, or also about what is in it.
@@ -31,6 +31,8 @@ pub enum Ask {
         inside: bool,
     },
     Report,
+    /// The picture of a contact.
+    Picture,
 }
 
 /// The answer, and where it came from in the end.
@@ -38,17 +40,34 @@ pub fn ask(login: &Login, url: &Url, ask: Ask, body: &str) -> Result<(Url, Strin
     let mut at = url.clone();
     for _ in 0..TURNS {
         match once(login, &at, ask, body)? {
-            Answer::Here(text) => return Ok((at, text)),
+            Answer::Here(said) => {
+                let text = String::from_utf8(said).map_err(|_| Trouble::Answer)?;
+                return Ok((at, text));
+            }
             Answer::Elsewhere(to) if may_lead(&at, &to) => at = to,
-            Answer::Elsewhere(_) => return Err(Trouble::Answer),
+            Answer::Elsewhere(_) | Answer::Nothing => break,
         }
     }
     Err(Trouble::Answer)
 }
 
+/// `None` when there is none to be had.
+pub fn picture(login: &Login, url: &Url) -> Result<Option<Vec<u8>>, Trouble> {
+    let mut at = url.clone();
+    for _ in 0..TURNS {
+        match once(login, &at, Ask::Picture, "")? {
+            Answer::Here(data) => return Ok(Some(data)),
+            Answer::Elsewhere(to) if may_lead(&at, &to) => at = to,
+            Answer::Elsewhere(_) | Answer::Nothing => break,
+        }
+    }
+    Ok(None)
+}
+
 #[derive(Debug, PartialEq, Eq)]
 enum Answer {
-    Here(String),
+    Here(Vec<u8>),
+    Nothing,
     Elsewhere(Url),
 }
 
@@ -100,9 +119,8 @@ fn trouble(code: Option<i32>) -> Trouble {
 fn answer(said: &str, body: Vec<u8>) -> Result<Answer, Trouble> {
     let (code, to) = said.trim_start().split_once(' ').ok_or(Trouble::Answer)?;
     match code {
-        "200" | "207" => String::from_utf8(body)
-            .map(Answer::Here)
-            .map_err(|_| Trouble::Answer),
+        "200" | "207" => Ok(Answer::Here(body)),
+        "403" | "404" | "410" => Ok(Answer::Nothing),
         "301" | "302" | "307" | "308" => {
             let to = Url::parse(to.trim()).map_err(|_| Trouble::Answer)?;
             Ok(Answer::Elsewhere(to))
@@ -123,6 +141,7 @@ fn settings(login: &Login, url: &Url, ask: Ask, body: &str) -> Option<Zeroizing<
         Ask::Find { inside: false } => ("PROPFIND", "0"),
         Ask::Find { inside: true } => ("PROPFIND", "1"),
         Ask::Report => ("REPORT", "1"),
+        Ask::Picture => ("GET", ""),
     };
     let room =
         2 * (login.user.len() + login.password.len() + body.len()) + url.as_str().len() + 300;
@@ -143,10 +162,12 @@ fn settings(login: &Login, url: &Url, ask: Ask, body: &str) -> Option<Zeroizing<
     line("url", &[url.as_str()]);
     line("user", &[&login.user, ":", &login.password]);
     line("request", &[method]);
-    line("header", &["Depth: ", depth]);
-    line("header", &["Content-Type: application/xml; charset=utf-8"]);
     line("header", &["User-Agent: NIWOE"]);
-    line("data-raw", &[body]);
+    if !matches!(ask, Ask::Picture) {
+        line("header", &["Depth: ", depth]);
+        line("header", &["Content-Type: application/xml; charset=utf-8"]);
+        line("data-raw", &[body]);
+    }
     Some(out)
 }
 
@@ -177,8 +198,9 @@ mod tests {
     #[test]
     fn answers_are_told_apart() {
         let of = |said: &str| answer(said, b"x".to_vec());
-        assert_eq!(of("207 "), Ok(Answer::Here("x".into())));
+        assert_eq!(of("207 "), Ok(Answer::Here(b"x".to_vec())));
         assert_eq!(of("401 "), Err(Trouble::Rejected));
+        assert_eq!(of("404 "), Ok(Answer::Nothing));
         assert_eq!(of("500 "), Err(Trouble::Answer));
         assert!(matches!(
             of("302 https://a.example/b"),

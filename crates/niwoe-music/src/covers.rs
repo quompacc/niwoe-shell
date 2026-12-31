@@ -3,14 +3,13 @@
 
 use std::collections::{HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
-use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::Arc;
 
-use image::imageops::FilterType;
-use image::{DynamicImage, ImageReader, Limits};
+use image::DynamicImage;
+use niwoe_scene::picture::{decode, jpeg, pixmap, square};
 use smithay_client_toolkit::reexports::calloop::channel;
 use tiny_skia::Pixmap;
 
@@ -23,7 +22,6 @@ const KEPT: u32 = 512;
 const MOST: usize = 120;
 /// Larger files are not covers.
 const MAX_BYTES: u64 = 32 << 20;
-const MAX_SIDE: u32 = 12_000;
 
 /// Which cover: the song it is taken from.
 pub type Key = PathBuf;
@@ -111,7 +109,8 @@ impl Covers {
 
 fn run(jobs: &Receiver<Job>, out: &channel::Sender<Ready>) {
     while let Ok(job) = jobs.recv() {
-        let image = load(&job.song).and_then(|i| pixmap(&i, job.side));
+        let image = load(&job.song).filter(|_| job.side <= 2 * KEPT);
+        let image = image.and_then(|i| pixmap(&i, job.side));
         let ready = Ready {
             key: job.song.path.clone(),
             side: job.side,
@@ -136,11 +135,8 @@ fn load(song: &Song) -> Option<DynamicImage> {
     } else {
         beside(&song.path).or_else(|| tags::cover(&song.path))?
     };
-    let small = square(&decode(&bytes)?);
-    let mut jpeg = Vec::new();
-    let written = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, 90)
-        .encode_image(&small.to_rgb8());
-    if written.is_ok() {
+    let small = square(&decode(&bytes)?, KEPT);
+    if let Some(jpeg) = jpeg(&small) {
         let _ = std::fs::create_dir_all(store::covers());
         let _ = niwoe_sys::atomic_file::write_atomic(
             &kept,
@@ -185,67 +181,9 @@ fn download(address: &str) -> Option<Vec<u8>> {
     out.status.success().then_some(out.stdout)
 }
 
-fn decode(bytes: &[u8]) -> Option<DynamicImage> {
-    let mut reader = ImageReader::new(Cursor::new(bytes))
-        .with_guessed_format()
-        .ok()?;
-    let mut limits = Limits::default();
-    limits.max_image_width = Some(MAX_SIDE);
-    limits.max_image_height = Some(MAX_SIDE);
-    reader.limits(limits);
-    reader.decode().ok()
-}
-
-/// The middle of the picture, at most [`KEPT`] wide.
-fn square(image: &DynamicImage) -> DynamicImage {
-    let side = image.width().min(image.height());
-    let (x, y) = ((image.width() - side) / 2, (image.height() - side) / 2);
-    let cut = image.crop_imm(x, y, side, side);
-    if side > KEPT {
-        cut.resize_exact(KEPT, KEPT, FilterType::Lanczos3)
-    } else {
-        cut
-    }
-}
-
-fn pixmap(image: &DynamicImage, side: u32) -> Option<Pixmap> {
-    if side == 0 || side > 2 * KEPT {
-        return None;
-    }
-    let filter = if side < image.width() {
-        FilterType::Lanczos3
-    } else {
-        FilterType::CatmullRom
-    };
-    let scaled = image.resize_exact(side, side, filter).to_rgb8();
-    let mut out = Pixmap::new(side, side)?;
-    let pixels = out.data_mut().as_chunks_mut::<4>().0;
-    for (to, from) in pixels.iter_mut().zip(scaled.pixels()) {
-        *to = [from[0], from[1], from[2], 255];
-    }
-    Some(out)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_cover_is_the_middle_square() {
-        let mut wide = image::RgbImage::new(300, 100);
-        for (x, _, px) in wide.enumerate_pixels_mut() {
-            *px = image::Rgb(if (100..200).contains(&x) {
-                [250, 0, 0]
-            } else {
-                [0, 0, 250]
-            });
-        }
-        let cover = square(&DynamicImage::ImageRgb8(wide));
-        assert_eq!((cover.width(), cover.height()), (100, 100));
-        let map = pixmap(&cover, 40).unwrap();
-        let corner = map.pixel(1, 1).unwrap();
-        assert!(corner.red() > 200 && corner.blue() < 50);
-    }
 
     #[test]
     fn the_file_named_cover_comes_first() {

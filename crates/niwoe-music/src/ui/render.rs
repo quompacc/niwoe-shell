@@ -5,18 +5,16 @@ use niwoe_scene::window;
 use std::sync::Arc;
 
 use niwoe_i18n::t;
-use niwoe_scene::draw::{fill, line_height, rounded, symbol, text, text_centered, with_alpha};
+use niwoe_scene::draw::{line_height, symbol, text, text_centered, with_alpha};
 use niwoe_scene::input::typed;
 use niwoe_scene::kit::{
     button_ground, capsule_fill, clipped, focus_ring, hairline, rim, round_fill, side_ground,
     sign_in, state_fill, text_fit, text_in, Rect,
 };
-use niwoe_scene::Style;
+use niwoe_scene::{picture, Style};
 use niwoe_tokens::{Color, FileDialog, Interaction, Music, Palette};
 use niwoe_ui::effect::Symbol;
-use tiny_skia::{
-    FillRule, FilterQuality, Paint, Pattern, Pixmap, PixmapMut, SpreadMode, Transform,
-};
+use tiny_skia::{Pixmap, PixmapMut};
 
 use super::app::{App, View};
 use super::layout::{Place, Target, KEYS, PLACES};
@@ -299,39 +297,15 @@ pub fn picture(
     r: Rect,
     radius: f32,
 ) {
-    let Some(path) = rounded(r.x, r.y, r.w, r.h, radius) else {
-        return;
-    };
-    let factor = niwoe_ui::scale::current().factor();
-    let side = niwoe_ui::scale::len(r.w.round() as u32);
+    let side = picture::side(r.w);
     let Some(image) = song.and_then(|s| covers.get(s, side)) else {
-        fill(out, &path, FileDialog::selected(p));
+        round_fill(out, r, radius, FileDialog::selected(p));
         let size = ((r.w * 0.36) as u32).clamp(14, 64);
         let x = r.x + (r.w - size as f32) / 2.0;
         symbol(out, Symbol::Music, p.text_dim, size, x, r.middle());
         return;
     };
-    // Pixel for pixel: the picture was made for this size.
-    let snap = |v: f32| (v * factor).round() / factor;
-    let place = Transform::from_row(1.0 / factor, 0.0, 0.0, 1.0 / factor, snap(r.x), snap(r.y));
-    let paint = Paint {
-        shader: Pattern::new(
-            (*image).as_ref(),
-            SpreadMode::Pad,
-            FilterQuality::Nearest,
-            1.0,
-            place,
-        ),
-        anti_alias: true,
-        ..Paint::default()
-    };
-    out.fill_path(
-        &path,
-        &paint,
-        FillRule::Winding,
-        niwoe_ui::scale::transform(),
-        None,
-    );
+    picture::paint(out, &image, r, radius);
 }
 
 pub fn icon_button(

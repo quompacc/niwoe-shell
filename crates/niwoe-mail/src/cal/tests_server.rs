@@ -6,8 +6,9 @@ use url::Url;
 use zeroize::Zeroizing;
 
 use super::dav::{self, Item};
+use super::faces::Face;
 use super::http::Login;
-use super::sync::{round, Tell};
+use super::sync::{portraits, round, Tell};
 use super::Kind;
 use crate::store::tests::{again, store};
 
@@ -71,6 +72,7 @@ fn a_changed_calendar_keeps_its_number_and_a_gone_one_its_events_not() {
         href: href.into(),
         tag: tag.into(),
         raw: super::tests_dates::event(&format!("DTSTART:{start}\nDURATION:PT1H")),
+        face: None,
     };
     let two = [
         item("a", "1", "20260601T080000Z"),
@@ -95,6 +97,51 @@ fn a_changed_calendar_keeps_its_number_and_a_gone_one_its_events_not() {
     store.keep_only_calendars(Kind::Dates, &[2]).unwrap();
     assert!(store.calendars().unwrap().is_empty());
     assert!(store.events(june.0, june.1).unwrap().is_empty());
+}
+
+#[test]
+fn a_picture_stays_until_the_next_one_is_there() {
+    let (_dir, mut store) = store();
+    let found = dav::Found {
+        href: "/card/".into(),
+        name: String::new(),
+        color: None,
+        tag: None,
+    };
+    store.set_calendars(1, Kind::People, &[found]).unwrap();
+    let (book, _) = store.calendar_at(1, "/card/").unwrap().unwrap();
+    let keep = |store: &mut crate::store::Store, face| {
+        let (href, tag, raw) = ("a".into(), "1".into(), "x".into());
+        let item = Item {
+            href,
+            tag,
+            raw,
+            face,
+        };
+        store.keep_events(book, &[item]).unwrap();
+    };
+    let at = |address: &str| Face::At {
+        address: address.into(),
+        cut: None,
+    };
+    let face = |store: &crate::store::Store| store.contacts().unwrap()[0].face.clone();
+    keep(&mut store, Some(at("https://a.example/1")));
+    let want = store.face_wanted(1).unwrap().unwrap();
+    assert_eq!(
+        (&*want.address, face(&store)),
+        ("https://a.example/1", None)
+    );
+    assert!(store.face_wanted(2).unwrap().is_none());
+    store.keep_face(want.contact, Some(b"old")).unwrap();
+    assert!(store.face_wanted(1).unwrap().is_none());
+    keep(&mut store, Some(at("https://a.example/2")));
+    assert_eq!(face(&store).as_deref(), Some(&b"old"[..]));
+    assert_eq!(store.face_wanted(1).unwrap().unwrap().contact, want.contact);
+    keep(&mut store, Some(Face::Here(b"new".to_vec())));
+    assert_eq!(face(&store).as_deref(), Some(&b"new"[..]));
+    assert!(store.face_wanted(1).unwrap().is_none());
+    keep(&mut store, None);
+    assert_eq!(face(&store), None);
 }
 
 /// Against a server that runs only for this (`tools/mail/caldav.sh`).
@@ -128,8 +175,17 @@ fn a_real_server_is_followed() {
         round((1, Kind::People), &login, &at, &store, &tell).unwrap();
         again(&dir).contacts().unwrap()
     };
-    assert_eq!(people().len(), 3);
-    assert!(people().iter().all(|(_, _, raw)| !raw.contains("PHOTO")));
+    assert_eq!(people().len(), 4);
+    assert!(people().iter().all(|c| !c.raw.contains("PHOTO")));
+    // Two have one inside. The third is with somebody who gets no password,
+    // the fourth on another server of the same owner.
+    assert_eq!(people().iter().filter(|c| c.face.is_some()).count(), 2);
+    let wrong = portraits(1, &with("falsch"), &at, &store, &tell);
+    assert_eq!(wrong, Err(crate::net::Trouble::Rejected));
+    let login = with("ge\"h:eim\\");
+    portraits(1, &login, &at, &store, &tell).unwrap();
+    assert_eq!(people().iter().filter(|c| c.face.is_some()).count(), 3);
+    assert!(again(&dir).face_wanted(1).unwrap().is_none());
     assert_eq!(count(), (2, 120));
     // The script takes one away and changes another in between.
     let change = std::env::var("NIWOE_TEST_CALDAV_CHANGE").unwrap();

@@ -11,7 +11,7 @@ use tokio::task::JoinHandle;
 use super::{lock, password, News, Office, Order, Post, Tell};
 use crate::accounts::Account;
 use crate::cal::{dates, people, sync, Kind};
-use crate::store::Store;
+use crate::store::{Card, Store};
 
 pub(super) enum Dates {
     /// What takes place on these days.
@@ -78,8 +78,12 @@ impl Office {
                     Ok(all) => all,
                     Err(e) => return tracing::warn!("contacts: {e}"),
                 };
-                let read = |(id, book, raw): &(i64, i64, String)| people::read((*id, *book), raw);
-                let mut all: Vec<_> = all.iter().filter_map(read).collect();
+                let read = |card: Card| {
+                    let mut contact = people::read((card.id, card.book), &card.raw)?;
+                    contact.face = card.face.map(Arc::from);
+                    Some(contact)
+                };
+                let mut all: Vec<_> = all.into_iter().filter_map(read).collect();
                 people::in_order(&mut all);
                 (self.tell)(News::People(all));
             }

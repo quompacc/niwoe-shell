@@ -17,7 +17,8 @@ const CARDS: [&str; 7] = [
     "FN:Mara Beispiel\nORG:Bootshaus e.V.\nTITLE:Kassenwartin\nEMAIL;type=HOME:mara@verein.example\n\
      EMAIL;type=WORK:kasse@verein.example\nTEL;type=CELL:+49 170 0000000\n\
      ADR;type=HOME:;;Uferweg 3;Musterstadt;;12345;Deutschland\nURL:https://verein.example/\n\
-     BDAY:1604-05-09\nNOTE:Hat den Schlüssel zum Bootshaus.\\n\\nAm besten abends anrufen.",
+     BDAY:1604-05-09\nIMPP;X-SERVICE-TYPE=Signal:x-apple:mara.77\n\
+     item1.X-ABRELATEDNAMES:Ben Muster\nitem1.X-ABLabel:_$!<Spouse>!$_\nNOTE:Hat den Schlüssel zum Bootshaus.\\n\\nAm besten abends anrufen.",
     "FN:Ben Muster\nEMAIL:ben@muster.example",
     "FN:Zahnarztpraxis Dr. Weiß\nTEL;type=WORK:030 0000000",
     "FN:Änne Probe\nTEL:030 1111111",
@@ -54,6 +55,15 @@ pub fn contacts(width: i32, height: i32) -> App {
         people::read((i as i64, 1 + i as i64 % 2), &raw)
     });
     let mut all: Vec<_> = cards.collect();
+    for (i, contact) in all.iter_mut().enumerate().filter(|(i, _)| i % 3 == 0) {
+        let made = image::RgbImage::from_fn(96, 96, |x, y| {
+            let (dx, dy) = (x as f32 - 48.0, y as f32 - 40.0);
+            let head = dx.hypot(dy) < 20.0 || dx.hypot(y as f32 - 100.0) < 38.0;
+            let ground = [[120, 170, 200], [200, 160, 110], [130, 180, 130]][i / 3];
+            image::Rgb(if head { [70, 60, 80] } else { ground })
+        });
+        contact.face = niwoe_scene::picture::jpeg(&made.into()).map(Into::into);
+    }
     people::in_order(&mut all);
     app.heard(News::People(all));
     app.wants();
@@ -122,11 +132,16 @@ fn a_line_of_the_card_does_what_fits_it() {
         let labels: Vec<_> = app.people.rows.iter().map(|r| r.label.as_str()).collect();
         let all = ["Mail · Privat", "Mail · Arbeit", "Telefon · Mobil"];
         assert_eq!(labels[..3], all);
-        assert_eq!(app.people.rows[5].lines, ["9. Mai"]);
+        assert_eq!(app.people.rows[6].lines, ["9. Mai"]);
+        assert_eq!(labels[3], "Chat · Signal");
+        assert_eq!(
+            (labels[7], &*app.people.rows[7].lines[0]),
+            ("Ehe", "Ben Muster")
+        );
         app.use_who(Who::Row(2));
         assert_eq!(app.wants(), [Want::Copy("+49 170 0000000".into())]);
         assert_eq!(app.people.copied, Some(2));
-        app.use_who(Who::Row(4));
+        app.use_who(Who::Row(5));
         assert_eq!(app.wants(), [Want::Open("https://verein.example/".into())]);
         app.use_who(Who::Row(1));
         assert_eq!(app.area, Area::Mail);

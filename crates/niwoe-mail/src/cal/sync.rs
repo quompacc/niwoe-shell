@@ -9,9 +9,9 @@ use tokio::sync::mpsc;
 use url::Url;
 
 use super::dav::{self, Item};
-use super::http::{ask, Ask, Login};
+use super::http::{ask, picture, Ask, Login};
 use super::place::may_lead;
-use super::{people, Kind, State};
+use super::{faces, people, Kind, State};
 use crate::accounts::Account;
 use crate::net::Trouble;
 use crate::store::{Broken, Store};
@@ -23,6 +23,9 @@ const EVERY: Duration = Duration::from_secs(15 * 60);
 const BATCH: usize = 50;
 /// Contacts may have their pictures in them.
 const FEW: usize = 20;
+
+/// The window hears of new pictures every so many.
+const SOME: usize = 12;
 
 /// What the window hears.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,15 +55,27 @@ pub async fn run(
     };
     let id = account.id;
     let user = user(&account);
+    let mut pictures = kind == Kind::People;
     loop {
         tell(Event::State(State::Asking));
         let (at, user) = (at.clone(), user.clone());
         let (password, store, hear) = (password.clone(), store.clone(), tell.clone());
         let round = tokio::task::spawn_blocking(move || {
             let password = password().ok_or(Trouble::Rejected)?;
-            round((id, kind), &Login { user, password }, &at, &store, &hear)
+            let login = Login { user, password };
+            round((id, kind), &login, &at, &store, &hear)?;
+            Ok(match pictures {
+                true => portraits(id, &login, &at, &store, &hear),
+                false => Ok(()),
+            })
         });
         let done = round.await.unwrap_or(Err(Trouble::Answer));
+        // The contacts are here without them; what is missing comes later.
+        if let Ok(Err(why)) = done {
+            tracing::warn!("pictures of contacts: {why:?}");
+            pictures &= why != Trouble::Rejected;
+        }
+        let done = done.map(|_| ());
         tell(Event::State(match done {
             Ok(()) => State::Fresh,
             Err(why) => State::Stuck(why),
@@ -68,11 +83,13 @@ pub async fn run(
         // Providers lock an account after a few wrong passwords.
         let refused = done == Err(Trouble::Rejected);
         let more = match refused {
-            true => again.recv().await,
-            false => tokio::time::timeout(EVERY, again.recv())
-                .await
-                .unwrap_or(Some(())),
+            true => Ok(again.recv().await),
+            false => tokio::time::timeout(EVERY, again.recv()).await,
         };
+        let asked = more.is_ok();
+        let more = more.unwrap_or(Some(()));
+        // The user asks: then the pictures too get another try.
+        pictures |= asked && kind == Kind::People;
         if more.is_none() {
             return;
         }
@@ -159,7 +176,10 @@ pub(super) fn round(
             let (_, said) = ask(login, &at, Ask::Report, &dav::fetch(kind, some))?;
             let mut items: Vec<Item> = dav::items(&said).ok_or(Trouble::Answer)?;
             if kind == Kind::People {
-                items.iter_mut().for_each(|i| i.raw = people::slim(&i.raw));
+                for item in &mut items {
+                    item.face = faces::of(&item.raw);
+                    item.raw = people::slim(&item.raw);
+                }
             }
             whole &= items.len() == some.len();
             locked(store, |s| s.keep_events(id, &items))?;
@@ -171,4 +191,39 @@ pub(super) fn round(
         }
     }
     Ok(())
+}
+
+/// Fetches the pictures that are not in the contacts, one by one. They may
+/// be on another server, but of the same owner: anybody else would get the
+/// password, or learn when we look.
+pub(super) fn portraits(
+    account: u32,
+    login: &Login,
+    from: &Url,
+    store: &Mutex<Store>,
+    tell: &Tell,
+) -> Result<(), Trouble> {
+    let mut count = 0;
+    let mut all = || {
+        // Asked each time: the user may have disconnected meanwhile.
+        while let Some(want) = locked(store, |s| s.face_wanted(account))? {
+            let at = Url::parse(&want.address).ok();
+            let data = match at.filter(|at| may_lead(from, at)) {
+                Some(at) => picture(login, &at)?,
+                None => None,
+            };
+            let small = data.and_then(|d| faces::small(&d, want.cut.as_deref()));
+            locked(store, |s| s.keep_face(want.contact, small.as_deref()))?;
+            count += 1;
+            if count % SOME == 0 {
+                tell(Event::Changed);
+            }
+        }
+        Ok(())
+    };
+    let done = all();
+    if count % SOME != 0 {
+        tell(Event::Changed);
+    }
+    done
 }

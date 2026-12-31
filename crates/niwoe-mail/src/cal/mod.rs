@@ -5,10 +5,12 @@
 //!
 //! [`place`] finds the server, [`http`] asks it, [`dav`] reads what it says,
 //! [`sync`] keeps the database in line with it, and [`dates`] works out when
-//! something takes place, [`people`] who is in an address book.
+//! something takes place, [`people`] who is in an address book, and
+//! [`faces`] what they look like.
 
 pub mod dates;
 pub mod dav;
+pub mod faces;
 mod http;
 pub mod people;
 pub mod place;

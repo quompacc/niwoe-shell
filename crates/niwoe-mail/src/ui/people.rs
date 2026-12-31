@@ -2,7 +2,7 @@
 //! Drawn in `render_people.rs`.
 
 use niwoe_i18n::t;
-use niwoe_mail::cal::people::{By, Contact, Label};
+use niwoe_mail::cal::people::{By, Contact, Day, Label};
 use niwoe_mail::cal::Calendar;
 use niwoe_mail::clean::check_url;
 use niwoe_mail::letter::Letter;
@@ -110,6 +110,7 @@ impl People {
             let (sign, kind) = match way.by {
                 By::Mail => (Symbol::Mail, t!("Mail")),
                 By::Phone => (Symbol::Phone, t!("Phone")),
+                By::Chat => (Symbol::User, t!("Chat")),
                 By::Address => (Symbol::Document, t!("Address##contact")),
                 By::Web => (Symbol::Globe, t!("Website")),
             };
@@ -119,15 +120,24 @@ impl People {
             };
             add(sign, label, &way.value, Some(i));
         }
-        if let Some((year, month, day)) = contact.birthday {
-            let said = match year {
-                Some(year) => niwoe_i18n::date(year.into(), month.into(), day.into()),
-                None => {
-                    let month = clock::month_word(usize::from(month) - 1);
-                    t!("{month} {day}", month = month, day = day)
-                }
-            };
-            add(Symbol::Calendar, t!("Birthday").into(), &said, None);
+        if let Some(day) = contact.birthday {
+            add(
+                Symbol::Calendar,
+                t!("Birthday").into(),
+                &day_word(day),
+                None,
+            );
+        }
+        for (label, day) in &contact.days {
+            let word = label_word(label).unwrap_or(t!("Date##contact"));
+            add(Symbol::Calendar, word.into(), &day_word(*day), None);
+        }
+        for (label, name) in &contact.kin {
+            let word = label_word(label).unwrap_or(t!("Related person"));
+            add(Symbol::User, word.into(), name, None);
+        }
+        if !contact.nick.is_empty() && contact.nick != contact.name {
+            add(Symbol::User, t!("Nickname").into(), &contact.nick, None);
         }
         if !contact.note.is_empty() {
             add(Symbol::Pencil, t!("Note").into(), &contact.note, None);
@@ -143,8 +153,38 @@ fn label_word(label: &Label) -> Option<&str> {
         Label::Work => Some(t!("Work")),
         Label::Mobile => Some(t!("Mobile")),
         Label::Fax => Some(t!("Fax")),
+        Label::Known(word) => known_word(word),
         Label::Own(word) => Some(word),
     }
+}
+
+/// The words Apple has for a day and for people.
+fn known_word(word: &str) -> Option<&'static str> {
+    Some(match word {
+        "Anniversary" => t!("Anniversary"),
+        "Spouse" => t!("Spouse"),
+        "Partner" => t!("Partner"),
+        "Mother" => t!("Mother"),
+        "Father" => t!("Father"),
+        "Parent" => t!("Parent"),
+        "Brother" => t!("Brother"),
+        "Sister" => t!("Sister"),
+        "Child" => t!("Child"),
+        "Son" => t!("Son"),
+        "Daughter" => t!("Daughter"),
+        "Friend" => t!("Friend"),
+        "Assistant" => t!("Assistant"),
+        "Manager" => t!("Manager"),
+        _ => return None,
+    })
+}
+
+fn day_word((year, month, day): Day) -> String {
+    if let Some(year) = year {
+        return niwoe_i18n::date(year.into(), month.into(), day.into());
+    }
+    let month = clock::month_word(usize::from(month) - 1);
+    t!("{month} {day}", month = month, day = day)
 }
 
 /// "MB" for Mara Beispiel.

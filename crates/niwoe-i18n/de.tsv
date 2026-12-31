@@ -40,9 +40,11 @@ ACTIVE	AKTIV
 Address##contact	Adresse
 After the first time, until you quit	Nach dem ersten Mal, bis du beendest
 All contacts	Alle Kontakte
+Anniversary	Jahrestag
 APPS	PROGRAMME
 All day	Ganztägig
 Asked by {program}	Gefragt von {program}
+Assistant	Assistenz
 At the top in three parts.	Oben, in drei Teilen.
 ATTACHMENTS	ANHÄNGE
 AUDIO	TON
@@ -159,6 +161,7 @@ Both slots are in use. Take one only if you no longer	Beide Plätze sind belegt.
 Brighter	Heller
 Bring window into the column	Fenster in die Spalte holen
 Brings along	Bringt mit
+Brother	Bruder
 Browser	Browser
 Brussels	Brüssel
 Bucharest	Bukarest
@@ -167,6 +170,8 @@ C##key	K
 CATEGORIES	KATEGORIEN
 Calendar	Kalender
 Cancelled##event	Abgesagt
+Chat	Chat
+Child	Kind
 Choose a driver	Treiber wählen
 Choose one below. It then stays and is offered in every program.	Wähle unten einen aus. Er bleibt dann und steht in jedem Programm zur Auswahl.
 COLLECTION	SAMMLUNG
@@ -256,6 +261,8 @@ Creating …	Wird angelegt …
 Ctrl	Strg
 Ctrl+L	Strg+L
 Current master password	Bisheriges Hauptpasswort
+Date##contact	Datum
+Daughter	Tochter
 Day	Tag
 Default: programs print here unless you choose another	Standard: Hier wird gedruckt, wenn du nichts anderes wählst
 DEVICES	GERÄTE
@@ -336,12 +343,14 @@ Expires tomorrow	Läuft morgen ab
 Expires##password	Läuft ab
 Extend	Erweitern
 FALSE	FALSCH
+Father	Vater
 Fax	Fax
 Fetching the appointments …	Termine werden geholt …
 Fetching the contacts …	Die Kontakte werden geholt …
 Films and running updates keep it awake.	Filme und laufende Updates halten den Rechner wach.
 Forest	Wald
 FREE	FREI
+Friend	Befreundet
 From now on a touch opens it again	Ab jetzt öffnet eine Berührung sie wieder
 FROM THE STORE · SIGNED	AUS DEM STORE · SIGNIERT
 Familiar from Windows	Vertraut von Windows
@@ -556,6 +565,7 @@ Looking for the server …	Der Server wird gesucht …
 Looking through the files	Die Dateien werden durchgesehen
 Luxembourg	Luxemburg
 Mail · {count} unread	Mail · {count} ungelesen
+Manager	Führungskraft
 Mobile	Mobil
 Mocha	Mokka
 Month	Monat
@@ -602,6 +612,7 @@ Monday	Montag
 More from {category}	Mehr aus {category}
 More than one is plugged in. Leave only one.	Es steckt mehr als einer. Lass nur einen stecken.
 Moscow	Moskau
+Mother	Mutter
 Mouse	Maus
 Mouse and touchpad	Maus und Touchpad
 Mouse pointer	Mauszeiger
@@ -641,6 +652,7 @@ Music folders	Musikordner
 Mute	Stumm
 Mute microphone	Mikrofon stumm
 Muted	Stumm
+Nickname	Spitzname
 NIWOE shows the appointments of your mail accounts. It asks the calendar server of the same provider, with the password of the account, and changes nothing there.	NIWOE zeigt die Termine deiner Mailkonten. Gefragt wird der Kalenderserver desselben Anbieters, mit dem Passwort des Kontos. Geändert wird dort nichts.
 Needed by {package}	Wird von {package} gebraucht
 Needed by {package} and {count} more	Wird von {package} und {count} weiteren gebraucht
@@ -845,7 +857,9 @@ Otherwise undone in {seconds} s.	Sonst in {seconds} s wieder wie vorher.
 Output	Ausgabe
 Overwrite slot {slot}	Platz {slot} überschreiben
 P##key	Z
+Parent	Elternteil
 Part of NIWOE	Gehört zu NIWOE
+Partner	Partnerschaft
 Password needed	Passwort nötig
 PERSONAL	PERSÖNLICH
 PLAYLISTS	WIEDERGABELISTEN
@@ -959,6 +973,7 @@ Recording not started	Aufnahme nicht gestartet
 Records four seconds and plays them back.	Nimmt vier Sekunden auf und spielt sie ab.
 Refresh rate unknown	Bildwiederholrate unbekannt
 Rejects jobs	Nimmt keine Aufträge an
+Related person	Angehörige
 Remove	Entfernen
 Remove account	Konto entfernen
 Remove apps	Programme entfernen
@@ -1003,9 +1018,12 @@ Set up a printer first.	Richte zuerst einen Drucker ein.
 Set up##printer	Einrichten
 Show as text	Als Text zeigen
 Show with its design	Mit Gestaltung zeigen
+Sister	Schwester
 Sleep after	Bereitschaft nach
 Sleep now	Jetzt in Bereitschaft
+Son	Sohn
 SPEED	TEMPO
+Spouse	Ehe
 Start with the login	Mit der Anmeldung starten
 SUBTITLES	UNTERTITEL
 SYSTEM	SYSTEM

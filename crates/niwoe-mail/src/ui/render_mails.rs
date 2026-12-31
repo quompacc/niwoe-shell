@@ -23,14 +23,16 @@ use super::app::{App, Target, M};
 use super::art::link_word;
 use super::mails::{shelf_word, Mails, Open};
 use super::page::{keep_place, Look, Page, Piece};
+use super::render_people::Faces;
 use super::tools::{Do, Tool};
 
-/// Canvases that are kept from one frame to the next.
+/// Canvases and pictures that are kept from one frame to the next.
 #[derive(Default)]
 pub struct Scratch {
     pub side: Option<Pixmap>,
     pub list: Option<Pixmap>,
     pub read: Option<Pixmap>,
+    pub faces: Faces,
 }
 
 pub fn mails(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Scratch) {

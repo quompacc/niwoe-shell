@@ -1,5 +1,8 @@
 //! Drawing the contacts.
 
+use std::collections::HashMap;
+use std::sync::Arc;
+
 use niwoe_i18n::t;
 use niwoe_mail::cal::people::{By, Contact};
 use niwoe_mail::cal::{Kind, State};
@@ -8,15 +11,41 @@ use niwoe_scene::input::{search, strong, top_in};
 use niwoe_scene::kit::{
     capsule_fill, clipped, hairline, round_fill, scroll_handle, sign_in, state_fill, text_fit, Rect,
 };
-use niwoe_scene::scroll;
+use niwoe_scene::{picture, scroll};
 use niwoe_tokens::{FileDialog, Palette};
 use niwoe_ui::effect::Symbol;
-use tiny_skia::PixmapMut;
+use tiny_skia::{Pixmap, PixmapMut};
 
 use super::app::{App, Target, M};
 use super::people::{initials, name_of, Row, Who};
 use super::render_links;
 use super::render_mails::Scratch;
+
+/// The pictures drawn last, made for the size they have there.
+#[derive(Default)]
+pub struct Faces(HashMap<(i64, u32), Made>);
+
+/// What it was made from; `None` if nobody can read it.
+type Made = (Arc<[u8]>, Option<Pixmap>);
+
+impl Faces {
+    /// Several screens full; what is more goes.
+    const MOST: usize = 200;
+
+    fn get(&mut self, contact: &Contact, side: u32) -> Option<&Pixmap> {
+        let face = contact.face.as_ref()?;
+        let key = (contact.id, side);
+        let held = |f: &Made| Arc::ptr_eq(&f.0, face) || f.0 == *face;
+        if !self.0.get(&key).is_some_and(held) {
+            if self.0.len() >= Self::MOST {
+                self.0.clear();
+            }
+            let made = picture::decode(face).and_then(|i| picture::pixmap(&i, side));
+            self.0.insert(key, (face.clone(), made));
+        }
+        self.0.get(&key)?.1.as_ref()
+    }
+}
 
 pub fn people(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Scratch) {
     if app.links.on {
@@ -72,7 +101,7 @@ fn list(out: &mut PixmapMut, app: &App, r: Rect, p: Palette, scratch: &mut Scrat
             let mut line = app.person(i, r);
             (line.x, line.y) = (line.x - r.x, line.y - r.y);
             if line.bottom() > 0.0 && line.y < r.h {
-                person(out, app, contact, line, p);
+                person(out, app, contact, line, p, &mut scratch.faces);
             }
         }
     });
@@ -84,7 +113,14 @@ fn list(out: &mut PixmapMut, app: &App, r: Rect, p: Palette, scratch: &mut Scrat
     }
 }
 
-fn person(out: &mut PixmapMut, app: &App, contact: &Contact, r: Rect, p: Palette) {
+fn person(
+    out: &mut PixmapMut,
+    app: &App,
+    contact: &Contact,
+    r: Rect,
+    p: Palette,
+    faces: &mut Faces,
+) {
     let touch = app.touch.on(Target::Who(Who::Contact(contact.id)));
     let here = app.people.open == Some(contact.id);
     if let Some(color) = state_fill(p, here, touch.0, touch.1) {
@@ -92,7 +128,7 @@ fn person(out: &mut PixmapMut, app: &App, contact: &Contact, r: Rect, p: Palette
     }
     let (pad, side) = (M.row_pad as f32, M.initials as f32);
     let sign = Rect::new(r.x + pad, r.middle() - side / 2.0, side, side);
-    round(out, contact, sign, M.small, p);
+    round(out, contact, sign, M.small, p, faces);
     let x = sign.right() + pad;
     let room = r.right() - pad - x;
     let mail = contact.mails().next();
@@ -118,8 +154,19 @@ fn person(out: &mut PixmapMut, app: &App, contact: &Contact, r: Rect, p: Palette
     text_fit(out, below, M.small, x, y + a, room, p.text_dim);
 }
 
-/// The initials on a round ground; a sign for somebody without.
-fn round(out: &mut PixmapMut, contact: &Contact, r: Rect, size: f32, p: Palette) {
+/// The picture, or the initials on a round ground; a sign for somebody
+/// without either.
+fn round(
+    out: &mut PixmapMut,
+    contact: &Contact,
+    r: Rect,
+    size: f32,
+    p: Palette,
+    faces: &mut Faces,
+) {
+    if let Some(face) = faces.get(contact, picture::side(r.w)) {
+        return picture::paint(out, face, r, r.w / 2.0);
+    }
     capsule_fill(out, r, FileDialog::selected(p));
     let word = initials(&contact.name);
     match word.is_empty() {
@@ -133,7 +180,7 @@ fn card(out: &mut PixmapMut, app: &App, contact: &Contact, p: Palette, scratch: 
         return;
     };
     let sign = Rect::new(head.x, head.y, head.h, head.h);
-    round(out, contact, sign, M.title, p);
+    round(out, contact, sign, M.title, p, &mut scratch.faces);
     let x = sign.right() + M.gap as f32;
     let room = head.right() - x;
     let also = [&contact.role, &contact.company].into_iter();

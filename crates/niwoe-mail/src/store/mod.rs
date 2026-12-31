@@ -23,6 +23,7 @@ mod tests_tasks;
 use std::fmt::Write as _;
 use std::path::Path;
 
+pub use calendar::{Card, Wanted};
 pub use folders::Folder;
 pub use key::{key, KeyTrouble, NAME as KEY_NAME};
 pub use letters::{LetterLine, Outgoing, Stage};
@@ -176,6 +177,17 @@ const STEPS: &[&str] = &[
     CREATE INDEX event_days ON event (first, last);",
     // 1: an address book, and what is in it are contacts.
     "ALTER TABLE calendar ADD COLUMN kind INTEGER NOT NULL DEFAULT 0;",
+    // The pictures of contacts; `wanted` while the one at `address` is still
+    // to be fetched. Contacts that came without are fetched once more.
+    "CREATE TABLE face (
+        event_id INTEGER PRIMARY KEY REFERENCES event (id) ON DELETE CASCADE,
+        address  TEXT,
+        cut      TEXT,
+        data     BLOB,
+        wanted   INTEGER NOT NULL
+    ) STRICT;
+    UPDATE event SET tag = '' WHERE calendar_id IN (SELECT id FROM calendar WHERE kind = 1);
+    UPDATE calendar SET tag = NULL WHERE kind = 1;",
 ];
 
 /// Why the database did not do it.

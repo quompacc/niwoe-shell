@@ -105,7 +105,11 @@ lesen**: Nach außen gehen `PROPFIND` und `REPORT`, andere Befehle kennt `cal/ht
 - **Kalender im Fenster:** Tag, Woche, Monat und Jahr (`cal::View`, gemerkt als `view` in `mail.toml`). Zustand und Tasten in
   `ui/dates.rs`, Plätze in `ui/dates_place.rs`, die Stunden in `ui/hours.rs`.
 - **Kontakte** (`ui/people.rs`): Liste mit Suche, daneben die Karte. Ein Adressbuch liegt wie ein Kalender in der Datenbank
-  (`kind` = 1), ein Kontakt wie ein Termin; `cal/people.rs` liest ihn (vCard). Fotos werden nicht behalten.
+  (`kind` = 1), ein Kontakt wie ein Termin; `cal/people.rs` liest ihn (vCard).
+- **Fotos** (`cal/faces.rs`): Manche Anbieter legen sie in den Kontakt, iCloud nennt nur eine Adresse auf
+  `gateway.icloud.com` und will dort dasselbe Passwort. Geholt wird nur beim selben Besitzer und verschlüsselt (`may_lead`),
+  bei anderen gar nicht. Behalten wird ein kleines JPEG von eigener Hand (Tabelle `face`), das fremde Bild nie. Lehnt der
+  Bilderserver das Passwort ab, fragt NIWOE dort erst wieder, wenn der Nutzer mit F5 aktualisiert.
 - **Verbinden will der Nutzer selbst:** Die Seite „Kalender verbinden“ oder „Kontakte verbinden“ (`ui/links.rs`) nennt zuerst den Server, erst der Knopf schickt das
   Passwort des Mailkontos dorthin. Die Adresse steht danach als `calendar` oder `contacts` in `mail.toml`; „Trennen“ wirft das Geholte hier weg.
 - **Server finden** (`cal/place.rs`): kleine Liste nach dem Mailserver, sonst der SRV-Eintrag der Domain. Er ist nicht
@@ -119,7 +123,7 @@ lesen**: Nach außen gehen `PROPFIND` und `REPORT`, andere Befehle kennt `cal/ht
 - Termine liegen in derselben verschlüsselten Datenbank (`calendar`, `event`). Text von außen wird bereinigt.
 - `tools/mail/caldav.sh` prüft den Abgleich gegen einen echten Server (Radicale), der nur dafür läuft.
 
-Es fehlen: anlegen und ändern, Einladungen aus Mails, Erinnerungen, Vorschläge aus den Kontakten im Feld „An“, Fotos.
+Es fehlen: anlegen und ändern, Einladungen aus Mails, Erinnerungen, Vorschläge aus den Kontakten im Feld „An“.
 
 ## Suchen
 

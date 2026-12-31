@@ -7,6 +7,7 @@ use rusqlite::{params, OptionalExtension};
 
 use super::{Broken, Store};
 use crate::cal::dav::Item;
+use crate::cal::faces::Face;
 use crate::cal::{dates, Calendar, Found, Kind};
 
 fn as_number(kind: Kind) -> i64 {
@@ -163,14 +164,30 @@ impl Store {
                 Some((first, last)) => (number(first), last.map(number)),
                 None => (0, Some(0)),
             };
-            tx.execute(
+            let id: i64 = tx.query_row(
                 "INSERT INTO event (calendar_id, href, tag, raw, first, last)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6)
                  ON CONFLICT (calendar_id, href) DO UPDATE SET
                      tag = excluded.tag, raw = excluded.raw,
-                     first = excluded.first, last = excluded.last",
+                     first = excluded.first, last = excluded.last
+                 RETURNING id",
                 params![calendar, item.href, item.tag, item.raw, first, last],
+                |row| row.get(0),
             )?;
+            match &item.face {
+                None => tx.execute("DELETE FROM face WHERE event_id = ?1", [id])?,
+                Some(Face::Here(data)) => tx.execute(
+                    "INSERT OR REPLACE INTO face (event_id, data, wanted) VALUES (?1, ?2, 0)",
+                    params![id, data],
+                )?,
+                // The one that is here stays until the new one is.
+                Some(Face::At { address, cut }) => tx.execute(
+                    "INSERT INTO face (event_id, address, cut, wanted) VALUES (?1, ?2, ?3, 1)
+                     ON CONFLICT (event_id) DO UPDATE SET
+                         address = excluded.address, cut = excluded.cut, wanted = 1",
+                    params![id, address, cut],
+                )?,
+            };
         }
         tx.commit()?;
         Ok(())
@@ -194,15 +211,61 @@ impl Store {
         Ok(all.collect::<rusqlite::Result<_>>()?)
     }
 
-    /// Every contact: its number, its address book, its text.
-    pub fn contacts(&self) -> Result<Vec<(i64, i64, String)>, Broken> {
+    /// Every contact.
+    pub fn contacts(&self) -> Result<Vec<Card>, Broken> {
         let mut all = self.conn.prepare(
-            "SELECT event.id, calendar_id, raw FROM event
-             JOIN calendar ON calendar.id = calendar_id WHERE kind = 1",
+            "SELECT event.id, calendar_id, raw, data FROM event
+             JOIN calendar ON calendar.id = calendar_id
+             LEFT JOIN face ON event_id = event.id WHERE kind = 1",
         )?;
-        let all = all.query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?;
+        let all = all.query_map([], |row| {
+            Ok(Card {
+                id: row.get(0)?,
+                book: row.get(1)?,
+                raw: row.get(2)?,
+                face: row.get(3)?,
+            })
+        })?;
         Ok(all.collect::<rusqlite::Result<_>>()?)
     }
+
+    /// A picture of this account's contacts that is not here yet.
+    pub fn face_wanted(&self, account: u32) -> Result<Option<Wanted>, Broken> {
+        let sql = "SELECT event_id, address, cut FROM face
+             JOIN event ON event.id = event_id
+             JOIN calendar ON calendar.id = calendar_id
+             WHERE wanted AND address IS NOT NULL AND account_id = ?1 LIMIT 1";
+        let row = self.conn.query_row(sql, [account], |row| {
+            Ok(Wanted {
+                contact: row.get(0)?,
+                address: row.get(1)?,
+                cut: row.get(2)?,
+            })
+        });
+        Ok(row.optional()?)
+    }
+
+    /// `None`: there is none to be had there.
+    pub fn keep_face(&mut self, contact: i64, data: Option<&[u8]>) -> Result<(), Broken> {
+        let sql = "UPDATE face SET data = ?2, wanted = 0 WHERE event_id = ?1";
+        self.conn.execute(sql, params![contact, data])?;
+        Ok(())
+    }
+}
+
+/// A contact as it is kept: its number, its address book, its text, and a
+/// small picture.
+pub struct Card {
+    pub id: i64,
+    pub book: i64,
+    pub raw: String,
+    pub face: Option<Vec<u8>>,
+}
+
+pub struct Wanted {
+    pub contact: i64,
+    pub address: String,
+    pub cut: Option<String>,
 }
 
 /// Days since the year 1.
