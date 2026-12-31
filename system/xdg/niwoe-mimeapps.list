@@ -5,9 +5,7 @@
 # The user's ~/.config/mimeapps.list goes first; "Auf Vorgaben
 # zurücksetzen" removes the user's entries for these types again.
 #
-# Placeholders until decided (docs/STAND.md, file dialog plan section 4):
-# Firefox for mailto (no mail program in the package selection). Archives
-# stay empty: the page offers the store.
+# Archives stay empty: the first program that opens them is taken.
 # Word and Excel: LibreOffice where it is installed, else the preview.
 [Default Applications]
 x-scheme-handler/http=firefox.desktop;
@@ -16,7 +14,7 @@ x-scheme-handler/about=firefox.desktop;
 x-scheme-handler/unknown=firefox.desktop;
 text/html=firefox.desktop;
 application/xhtml+xml=firefox.desktop;
-x-scheme-handler/mailto=firefox.desktop;
+x-scheme-handler/mailto=org.niwoe.Mail.desktop;firefox.desktop;
 inode/directory=org.niwoe.Files.desktop;
 application/x-keepass2=org.niwoe.Passwords.desktop;
 text/plain=org.niwoe.Preview.desktop;

@@ -46,15 +46,15 @@ impl Shades {
 }
 
 /// The icon theme for other programs. NIWOE's own panel uses
-/// `theme.icons.theme` because it needs the recolourable `-symbolic` set
-/// ("Papirus"); programs want the full-colour dark or light variant.
+/// `theme.icons.theme`, whose lines it colours itself ("breeze"); programs
+/// want the variant drawn for a dark or light ground.
 pub(super) fn app_icon_theme(theme: &ThemeConfig) -> String {
     let base = theme.icons.theme.trim();
-    if base.eq_ignore_ascii_case("Papirus") {
+    if base.eq_ignore_ascii_case("breeze") {
         if theme.appearance_is_light() {
-            "Papirus-Light".to_string()
+            "breeze".to_string()
         } else {
-            "Papirus-Dark".to_string()
+            "breeze-dark".to_string()
         }
     } else {
         base.to_string()

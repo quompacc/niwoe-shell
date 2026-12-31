@@ -202,13 +202,13 @@ fn kdeglobals_carries_the_palette() {
 }
 
 #[test]
-fn papirus_maps_to_the_full_colour_variant() {
+fn breeze_follows_the_mode() {
     let mut dark = ThemeConfig::default();
-    dark.icons.theme = "Papirus".to_string();
-    assert_eq!(palette::app_icon_theme(&dark), "Papirus-Dark");
+    dark.icons.theme = "breeze".to_string();
+    assert_eq!(palette::app_icon_theme(&dark), "breeze-dark");
     let mut light = light_theme();
-    light.icons.theme = "Papirus".to_string();
-    assert_eq!(palette::app_icon_theme(&light), "Papirus-Light");
+    light.icons.theme = "breeze".to_string();
+    assert_eq!(palette::app_icon_theme(&light), "breeze");
     let mut custom = ThemeConfig::default();
     custom.icons.theme = "Adwaita".to_string();
     assert_eq!(palette::app_icon_theme(&custom), "Adwaita");

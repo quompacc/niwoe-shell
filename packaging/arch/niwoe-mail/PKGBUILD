@@ -1,15 +1,14 @@
 source "$NIWOE_PACKAGING/common.sh"
 pkgname=niwoe-mail
 pkgdesc="NIWOE mail program for any provider"
-# Not in niwoe-desktop before it is ready for everybody. libsecret and
+# libsecret and
 # gnome-keyring keep the password, sqlcipher the mail, shared-mime-info tells
 # which files of a mail may be opened. WebKit draws mails with a design in a
-# sandbox of bubblewrap; without it they show as text (docs/mail.md).
+# sandbox of bubblewrap (docs/mail.md).
 depends=(glibc libgcc wayland libxkbcommon freetype2 fontconfig
 	bubblewrap ca-certificates curl desktop-file-utils inter-font gnome-keyring
-	libsecret shared-mime-info sqlcipher xdg-utils)
-optdepends=('webkit2gtk-4.1: mails with a design'
-	'mesa: draws them without a graphics card')
+	libsecret shared-mime-info sqlcipher webkit2gtk-4.1 xdg-utils)
+optdepends=('mesa: draws mails with a design without a graphics card')
 
 build() {
 	cd "$NIWOE_SRC"
@@ -22,4 +21,5 @@ package() {
 	_put 644 usr/share/licenses/$pkgname system/mail/PROVIDERS.txt
 	_put 755 usr/bin "$_bin"/{niwoe-mail,niwoe-mail-page}
 	_put 644 usr/share/applications system/mail/org.niwoe.Mail.desktop
+	_put 644 usr/share/icons/hicolor/scalable/apps assets/icons/org.niwoe.Mail.svg
 }

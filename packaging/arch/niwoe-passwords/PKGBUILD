@@ -14,5 +14,6 @@ package() {
 	_put_licenses
 	_put 755 usr/bin "$_bin/niwoe-passwords"
 	_put 644 usr/share/applications system/passwords/org.niwoe.Passwords.desktop
+	_put 644 usr/share/icons/hicolor/scalable/apps assets/icons/org.niwoe.Passwords.svg
 	_put 644 usr/share/mime/packages system/passwords/niwoe-passwords.xml
 }

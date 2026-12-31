@@ -80,7 +80,8 @@ fn the_session_presets_cover_every_category_but_archives() {
     let user = std::path::Path::new("/home/u/.config/mimeapps.list");
     let assoc = niwoe_mime::Associations::from_texts(&[(path, text)], user);
     let expected = |category| match category {
-        DefaultAppCategory::WebBrowser | DefaultAppCategory::Email => Some("firefox.desktop"),
+        DefaultAppCategory::WebBrowser => Some("firefox.desktop"),
+        DefaultAppCategory::Email => Some("org.niwoe.Mail.desktop"),
         DefaultAppCategory::FileManager => Some("org.niwoe.Files.desktop"),
         DefaultAppCategory::TextEditor => Some("org.niwoe.Preview.desktop"),
         DefaultAppCategory::ImageViewer => Some("org.niwoe.Preview.desktop"),

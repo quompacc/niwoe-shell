@@ -1,25 +1,26 @@
 # What a NIWOE installation asks Arch for: iso/pakete.txt of niwoe-os and the
 # depends of our PKGBUILDs. pacman adds what they need.
-7zip alsa-ucm-conf amd-ucode avahi base bash bluez bluez-utils boost-libs brightnessctl
-btrfs-progs bubblewrap ca-certificates coreutils cpio cryptsetup cups cups-filters
-cups-pk-helper curl dbus desktop-file-utils diffutils dosfstools dracut e2fsprogs
-efibootmgr exfatprogs featherpad ffmpeg ffmpegthumbnailer file-roller firefox
-firefox-i18n-de flatpak fontconfig foomatic-db foomatic-db-engine freetype2 fuse2 gawk
-glibc gnome-keyring greetd greetd-tuigreet grep grub gst-libav gst-plugins-bad
-gst-plugins-base gst-plugins-good gutenprint gvfs gvfs-afc gvfs-gphoto2 gvfs-mtp gvfs-smb
-gzip hplip hunspell-de hunspell-en_us icu intel-media-driver intel-ucode inter-font
+7zip alsa-ucm-conf amd-ucode avahi base bash bluez bluez-utils boost-libs breeze-icons
+brightnessctl btrfs-progs bubblewrap ca-certificates coreutils cpio cryptsetup cups
+cups-filters cups-pk-helper curl dbus desktop-file-utils diffutils dosfstools dracut
+e2fsprogs efibootmgr exfatprogs featherpad ffmpeg file-roller firefox firefox-i18n-de
+flatpak fontconfig foomatic-db foomatic-db-engine freetype2 fuse2 gawk glibc gnome-keyring
+greetd greetd-tuigreet grep grub gutenprint gvfs gvfs-afc gvfs-gphoto2 gvfs-mtp gvfs-smb
+gzip hunspell-de hunspell-en_us hyphen-de icu intel-media-driver intel-ucode inter-font
 ipp-usb jq kcoreaddons kernel-modules-hook ki18n kitty kpmcore kwidgetsaddons less libgcc
-libglvnd libheif libinput libpwquality libsecret libstdc++ libxcrypt libxkbcommon linux
-linux-firmware linux-firmware-marvell loupe man-db mesa mpv mpv-mpris nano networkmanager
-nftables niri noto-fonts noto-fonts-cjk noto-fonts-emoji nss-mdns ntfs-3g ntfsprogs
-nvidia-open nvidia-utils os-prober pacman pacman-contrib pam papers papirus-icon-theme
-parted perl pinentry pipewire pipewire-alsa pipewire-pulse playerctl plymouth polkit
-polkit-qt6 poppler power-profiles-daemon procps-ng python qt5-wayland qt5ct qt6-base
-qt6-declarative qt6-svg qt6-translations qt6-wayland qt6ct quickjs-ng restic rsync rtkit
-sane sane-airscan seatd sed shadow shared-mime-info simple-scan sof-firmware sqlcipher
-squashfs-tools sudo swayidle system-config-printer systemd systemd-libs tar ttf-dejavu
-ttf-nerd-fonts-symbols tumbler tzdata udisks2 unzip usbmuxd util-linux vulkan-intel
-vulkan-nouveau vulkan-radeon wayland webkit2gtk-4.1 wf-recorder wireless-regdb wireplumber
-wl-clipboard wl-mirror xdg-desktop-portal xdg-desktop-portal-gnome xdg-desktop-portal-gtk
-xdg-desktop-portal-wlr xdg-user-dirs xdg-utils xkeyboard-config xwayland-satellite
-yaml-cpp yt-dlp zstd
+libglvnd libheif libinput libpwquality libreoffice-fresh libreoffice-fresh-de libsecret
+libstdc++ libxcrypt libxkbcommon linux linux-firmware-amd linux-firmware-amdgpu
+linux-firmware-atheros linux-firmware-broadcom linux-firmware-cirrus linux-firmware-intel
+linux-firmware-marvell linux-firmware-mediatek linux-firmware-nvidia linux-firmware-other
+linux-firmware-radeon linux-firmware-realtek linux-firmware-ti man-db mesa mpv mpv-mpris
+nano networkmanager nftables niri noto-fonts noto-fonts-emoji nss-mdns ntfs-3g ntfsprogs
+nvidia-open nvidia-utils os-prober pacman pacman-contrib pam parted perl pinentry pipewire
+pipewire-alsa pipewire-pulse playerctl plymouth polkit polkit-qt6 poppler
+power-profiles-daemon procps-ng python qt6-base qt6-declarative qt6-svg qt6-translations
+qt6ct quickjs-ng restic rsync rtkit sane sane-airscan seatd sed shadow shared-mime-info
+simple-scan sof-firmware sqlcipher squashfs-tools sudo swayidle system-config-printer
+systemd systemd-libs tar ttf-dejavu ttf-nerd-fonts-symbols tzdata udisks2 unzip usbmuxd
+util-linux vulkan-intel vulkan-nouveau vulkan-radeon wayland webkit2gtk-4.1 wf-recorder
+wireless-regdb wireplumber wl-clipboard wl-mirror wqy-microhei xdg-desktop-portal
+xdg-desktop-portal-gtk xdg-desktop-portal-wlr xdg-user-dirs xdg-utils xkeyboard-config
+xwayland-satellite yaml-cpp yt-dlp zstd

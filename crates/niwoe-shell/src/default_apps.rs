@@ -256,6 +256,7 @@ impl DefaultAppCategory {
                 "org.kde.falkon.desktop",
             ],
             Self::Email => &[
+                "org.niwoe.Mail.desktop",
                 "thunderbird.desktop",
                 "org.mozilla.Thunderbird.desktop",
                 "org.kde.kmail2.desktop",

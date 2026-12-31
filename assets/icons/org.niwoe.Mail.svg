@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="NIWOE Mail"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38c6e8"/><stop offset="1" stop-color="#0b7fb0"/></linearGradient></defs>
+<rect x="8" y="8" width="112" height="112" rx="26" fill="url(#a)"/>
+<rect x="28" y="38" width="72" height="52" rx="8" fill="#ffffff"/>
+<path d="M32 44l32 25 32-25" fill="none" stroke="#0b7fb0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

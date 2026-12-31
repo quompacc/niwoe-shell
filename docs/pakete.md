@@ -21,15 +21,15 @@ getrennt nur, wo es einen Grund gibt:
 | `niwoe-preview` | Vorschau für Bilder, PDF, Word, Excel, 3D, Text und Markdown `/usr/bin/niwoe-preview`, `/usr/share/applications/org.niwoe.{Preview,Viewer}.desktop` ([vorschau.md](vorschau.md), [bildvorschau.md](bildvorschau.md)) | `7zip bubblewrap ttf-dejavu desktop-file-utils ffmpeg libheif poppler xdg-utils` |
 | `niwoe-player` | Medienspieler `/usr/bin/niwoe-player`, `/usr/share/niwoe/player/niwoe.lua`, `/usr/share/applications/org.niwoe.Player.desktop` ([medienspieler.md](medienspieler.md)) | `desktop-file-utils mpv mpv-mpris` |
 | `niwoe-music` | Musiksammlung `/usr/bin/niwoe-music`, `/usr/share/applications/org.niwoe.Music.desktop` ([musik.md](musik.md)) | `desktop-file-utils mpv mpv-mpris yt-dlp quickjs-ng curl` |
-| `niwoe-files` | Dateimanager `/usr/bin/niwoe-files`, `/usr/share/applications/org.niwoe.Files.desktop`, `/usr/share/dbus-1/services/org.niwoe.Files.FileManager1.service` ([dateimanager.md](dateimanager.md)) | `desktop-file-utils shared-mime-info xdg-utils 7zip tar gzip avahi gnome-keyring gvfs gvfs-afc gvfs-gphoto2 gvfs-mtp gvfs-smb niwoe-preview papirus-icon-theme udisks2 usbmuxd` |
+| `niwoe-files` | Dateimanager `/usr/bin/niwoe-files`, `/usr/share/applications/org.niwoe.Files.desktop`, `/usr/share/dbus-1/services/org.niwoe.Files.FileManager1.service` ([dateimanager.md](dateimanager.md)) | `desktop-file-utils shared-mime-info xdg-utils 7zip tar gzip avahi gnome-keyring gvfs gvfs-afc gvfs-gphoto2 gvfs-mtp gvfs-smb niwoe-preview breeze-icons udisks2 usbmuxd` |
 | `niwoe-passwords` | Passwortmanager `/usr/bin/niwoe-passwords`, `/usr/share/applications/org.niwoe.Passwords.desktop`, Dateityp `/usr/share/mime/packages/niwoe-passwords.xml` ([passwoerter.md](passwoerter.md)) | `desktop-file-utils shared-mime-info xdg-desktop-portal xdg-utils` |
-| `niwoe-mail` | Mailprogramm `/usr/bin/niwoe-mail`, `/usr/bin/niwoe-mail-page` (zeichnet gestaltete Mails in der Sandbox), `/usr/share/applications/org.niwoe.Mail.desktop` ([mail.md](mail.md)). Noch nicht im Metapaket | `bubblewrap ca-certificates curl desktop-file-utils inter-font gnome-keyring libsecret shared-mime-info sqlcipher xdg-utils`, auf Wunsch `webkit2gtk-4.1 mesa` |
-| `niwoe-portal` | Portal-Backend `/usr/libexec/xdg-desktop-portal-niwoe` (nicht im `PATH`, läuft als Benutzer) mit Benutzer-Unit, D-Bus-Datei und `/usr/share/xdg-desktop-portal/portals/niwoe.portal` | `dbus systemd xdg-desktop-portal xdg-desktop-portal-gtk niwoe-preview papirus-icon-theme shared-mime-info` |
+| `niwoe-mail` | Mailprogramm `/usr/bin/niwoe-mail`, `/usr/bin/niwoe-mail-page` (zeichnet gestaltete Mails in der Sandbox), `/usr/share/applications/org.niwoe.Mail.desktop` ([mail.md](mail.md)) | `bubblewrap ca-certificates curl desktop-file-utils inter-font gnome-keyring libsecret shared-mime-info sqlcipher webkit2gtk-4.1 xdg-utils`, auf Wunsch `mesa` |
+| `niwoe-portal` | Portal-Backend `/usr/libexec/xdg-desktop-portal-niwoe` (nicht im `PATH`, läuft als Benutzer) mit Benutzer-Unit, D-Bus-Datei und `/usr/share/xdg-desktop-portal/portals/niwoe.portal` | `dbus systemd xdg-desktop-portal xdg-desktop-portal-gtk niwoe-preview breeze-icons shared-mime-info` |
 | `niwoe-compositor` | Der eigene Kompositor neben niri: `/usr/bin/niwoe-compositor`, `/usr/libexec/niwoe-compositor-start`, `/etc/xdg-desktop-portal/niwoe-portals.conf`, `/etc/xdg/xdg-desktop-portal-wlr/NIWOE`. Quelle in einem eigenen Repo | `niwoe-shell` (gleiche Version), `libinput mesa seatd systemd xwayland-satellite xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr` |
 | `niwoe-catalog` | Daten des Stores `/usr/share/niwoe/catalog/`: `details.tsv`, `icons/<paket>.svg\|png`, `QUELLEN.md` (erzeugt, siehe „Katalog“), `any` | keine |
 | `niwoe-cursors` | Mauszeiger KDE Breeze, dunkel und hell: `/usr/share/icons/NIWOE_Breeze{,_Light}`, unverändert aus KDEs Freigabe (`packaging/cursors/fetch.sh`, SHA-256 festgelegt), GPL-2.0-or-later, `any` | keine |
 | `niwoe-keyring` | Öffentlicher Schlüssel und Adresse des NIWOE-Repos (`/etc/pacman.d/niwoe`), `any` | `pacman` |
-| `niwoe-desktop` | Metapaket; dazu `80-niwoe.preset` (welche Dienste laufen) und `10-niwoe-resolved.conf`, `any` | die Pakete darüber (ohne `niwoe-mail`) und alles unten unter „Metapaket“ |
+| `niwoe-desktop` | Metapaket; dazu `80-niwoe.preset` (welche Dienste laufen) und `10-niwoe-resolved.conf`, `any` | die Pakete darüber und alles unten unter „Metapaket“ |
 
 Warum so:
 
@@ -107,7 +107,7 @@ Im Metapaket `niwoe-desktop` (was die Funktionen des Desktops brauchen):
 | Paket | Wofür |
 |---|---|
 | `xwayland-satellite` | X11-Programme |
-| `xdg-desktop-portal`, `-gtk`, `-gnome` | Portale laut `niri-portals.conf` (Dateidialog, Bildschirmfreigabe, Einstellungen) |
+| `xdg-desktop-portal`, `-gtk` (`-wlr` über den Kompositor) | Portale laut `niwoe-portals.conf` (Dateidialog, Bildschirmfreigabe, Einstellungen) |
 | `networkmanager` | Netzwerk-Seite und -Menü (`nmcli`) |
 | `bluez`, `bluez-utils` | Bluetooth; `bluetoothctl` hat bei Arch ein eigenes Paket |
 | `swayidle` | Leerlauf, Sperre im Leerlauf |
@@ -115,8 +115,8 @@ Im Metapaket `niwoe-desktop` (was die Funktionen des Desktops brauchen):
 | `wl-mirror` | Zweiter Bildschirm zeigt das Bild des Hauptbildschirms |
 | `wf-recorder`, `ffmpeg` | Bildschirmvideo im Werkzeug |
 | `kitty`, `ttf-dejavu`, `ttf-nerd-fonts-symbols` | Standard-Terminal mit Schrift und Symbolen |
-| `inter-font`, `papirus-icon-theme` | Schrift und Symbole der Shell |
-| `qt5ct`, `qt6ct` | Qt-Programme im NIWOE-Design |
+| `inter-font`, `breeze-icons` | Schrift und Symbole der Shell |
+| `qt6ct` | Qt-Programme im NIWOE-Design |
 | `xdg-utils` | `xdg-open` für Programme |
 | `wl-clipboard` | Zwischenablage für Terminalprogramme (`wl-copy`, `wl-paste`) |
 | `cups` | Drucken |

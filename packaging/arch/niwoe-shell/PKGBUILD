@@ -34,6 +34,7 @@ package_niwoe-shell() {
 	_put 644 usr/share/polkit-1/actions system/account/org.niwoe.account.policy \
 		system/clock/org.niwoe.clock.policy
 	_put 644 usr/share/applications system/shell/org.niwoe.{Settings,Store}.desktop
+	_put 644 usr/share/icons/hicolor/scalable/apps assets/icons/org.niwoe.{Settings,Store}.svg
 	# The desktop as a target of the user's services.
 	_put 644 usr/lib/systemd/user system/systemd/niwoe-session.target
 	# Templates the session copies to a new user, portals, programs, PAM.

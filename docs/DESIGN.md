@@ -761,7 +761,7 @@ PDF-Seiten sind weiß, auch im dunklen Design; Markierungen darauf sind kräftig
 
 ## GTK- und Qt-Programme
 
-Fremde Programme bekommen dieselben Farben, Papirus und Inter. Alles wird aus
+Fremde Programme bekommen dieselben Farben, Breeze und Inter. Alles wird aus
 dem Theme erzeugt (`niwoe-shell/src/theme_export`), Mischfaktoren stehen in
 `niwoe_tokens::Toolkit`.
 
@@ -843,8 +843,11 @@ von `niwoe_ui::brand` (pixelgleich zu den SVG, Test `brand_svg`).
 ## Fertige Symbole
 
 Vom Nutzer bestellt am 28.12.2026: nichts selbst bauen, was es fertig gibt.
+Seit 31.12.2026 Breeze statt Papirus; nur unsere eigenen Programme haben
+eigene Symbole (`assets/icons`): abgerundete Kachel mit Verlauf, weißes
+Zeichen, je Programm eine Farbe. Lesbar ab 22 px.
 
-- Programme, Ordner und Dateitypen kommen aus dem Icon-Theme (Papirus), in der
+- Programme, Ordner und Dateitypen kommen aus dem Icon-Theme (Breeze), in der
   Leiste, im Dateimanager und im Dateidialog (`niwoe-folder/icons.rs`).
 - Die eigenen Ordner (Schreibtisch, Dokumente, Downloads, Musik, Bilder,
   Videos, Vorlagen, Öffentlich, Projekte) haben ihr eigenes Bild. Erkannt am Ort

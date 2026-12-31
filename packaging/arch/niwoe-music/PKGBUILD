@@ -16,4 +16,5 @@ package() {
 	_put_licenses
 	_put 755 usr/bin "$_bin/niwoe-music"
 	_put 644 usr/share/applications system/music/org.niwoe.Music.desktop
+	_put 644 usr/share/icons/hicolor/scalable/apps assets/icons/org.niwoe.Music.svg
 }

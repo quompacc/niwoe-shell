@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="NIWOE Music"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f472b6"/><stop offset="1" stop-color="#b0247a"/></linearGradient></defs>
+<rect x="8" y="8" width="112" height="112" rx="26" fill="url(#a)"/>
+<path d="M54 84V43l36-8v41" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="44" cy="85" rx="14" ry="11" fill="#ffffff"/>
+<ellipse cx="80" cy="77" rx="14" ry="11" fill="#ffffff"/>
+</svg>

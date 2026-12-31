@@ -159,7 +159,7 @@ pub struct Icons {
 impl Default for Icons {
     fn default() -> Self {
         Self {
-            theme: "Papirus-Dark".to_string(),
+            theme: "breeze".to_string(),
         }
     }
 }

@@ -47,17 +47,12 @@ pub(in crate::wayland) fn warm_common(
     warm(
         icon_cache,
         &[
-            "thunderbird",
-            "chrome",
-            "system-file-manager",
-            "gwenview",
-            "amarok",
-            "marble",
-            "akregator",
-            "org.kde.discover",
-            "org.kde.korganizer",
-            "org.kde.kweather",
-            "org.kde.knotes",
+            "firefox",
+            "kitty",
+            "org.niwoe.Files",
+            "org.niwoe.Mail",
+            "org.niwoe.Settings",
+            "org.niwoe.Store",
         ],
         64,
     );

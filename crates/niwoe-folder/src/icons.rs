@@ -1,4 +1,4 @@
-//! The icons of folders and file types, from the icon theme (Papirus in
+//! The icons of folders and file types, from the icon theme (Breeze in
 //! NIWOE), by what they are for and size. Missing ones are asked of the
 //! worker once. Kept while the program runs.
 //!

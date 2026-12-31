@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="NIWOE Viewer"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#0f766e"/></linearGradient></defs>
+<rect x="8" y="8" width="112" height="112" rx="26" fill="url(#a)"/>
+<rect x="28" y="36" width="72" height="56" rx="8" fill="#ffffff"/>
+<circle cx="47" cy="53" r="7" fill="#ffb938"/>
+<path d="M34 86l20-20 11 11 14-17 15 18v5a3 3 0 0 1-3 3z" fill="#0f766e"/>
+</svg>

@@ -5,7 +5,7 @@ pkgdesc="NIWOE portal backend: file dialogs and open-with"
 # niwoe-preview draws the small previews.
 depends=(glibc libgcc wayland libxkbcommon freetype2 fontconfig
 	dbus systemd xdg-desktop-portal xdg-desktop-portal-gtk niwoe-preview
-	papirus-icon-theme shared-mime-info)
+	breeze-icons shared-mime-info)
 
 build() {
 	cd "$NIWOE_SRC"

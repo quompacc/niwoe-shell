@@ -7,7 +7,7 @@ pkgdesc="NIWOE file manager"
 depends=(glibc libgcc wayland libxkbcommon freetype2 fontconfig
 	desktop-file-utils shared-mime-info xdg-utils 7zip tar gzip avahi
 	gnome-keyring gvfs gvfs-afc gvfs-gphoto2 gvfs-mtp gvfs-smb niwoe-preview
-	papirus-icon-theme udisks2 usbmuxd)
+	breeze-icons udisks2 usbmuxd)
 
 build() {
 	cd "$NIWOE_SRC"
@@ -19,5 +19,6 @@ package() {
 	_put_licenses
 	_put 755 usr/bin "$_bin/niwoe-files"
 	_put 644 usr/share/applications system/files/org.niwoe.Files.desktop
+	_put 644 usr/share/icons/hicolor/scalable/apps assets/icons/org.niwoe.Files.svg
 	_put 644 usr/share/dbus-1/services system/files/org.niwoe.Files.FileManager1.service
 }

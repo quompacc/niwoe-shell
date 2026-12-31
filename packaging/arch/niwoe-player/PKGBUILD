@@ -14,5 +14,6 @@ package() {
 	_put_licenses
 	_put 755 usr/bin "$_bin/niwoe-player"
 	_put 644 usr/share/applications system/player/org.niwoe.Player.desktop
+	_put 644 usr/share/icons/hicolor/scalable/apps assets/icons/org.niwoe.Player.svg
 	_put 644 usr/share/niwoe/player system/player/niwoe.lua
 }
