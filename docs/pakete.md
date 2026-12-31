@@ -263,9 +263,9 @@ hinterherhinkt. Das gibt es noch nicht.
 ## Wo das Repo liegt
 
 Die Adresse in `system/pacman/niwoe.conf`
-(`https://github.com/quompacc/niwoe-shell/releases/download/arch`) ist ein
-Vorschlag; dort liegt noch nichts. Ein Skript zum Veröffentlichen gibt es
-noch nicht.
+(`https://github.com/quompacc/niwoe-shell/releases/download/arch`) ist noch
+leer. `packaging/arch/publish.sh --check` prüft Stand, Herkunft, Signaturen und Liste und lädt nichts hoch; ohne
+`--check` lädt es hoch, die Liste zuletzt. Mit einem Testschlüssel oder einem anderen Stand als `main` verweigert es.
 
 ## Prüfen
 

@@ -66,7 +66,7 @@ run() {
         -e NIWOE_PACKAGING=/src/niwoe-shell-leiste/packaging/arch -e NIWOE_KEYS=/src/keys \
         -e NIWOE_PKGREL="${NIWOE_PKGREL:-1}" \
         -e SOURCE_DATE_EPOCH="$(git -C "$root" log -1 --format=%ct)" \
-        -e PACKAGER="NIWOE <https://github.com/quompacc/niwoe-shell>" \
+        -e PACKAGER="NIWOE $(git -C "$root" rev-parse --short=12 HEAD) <https://github.com/quompacc/niwoe-shell>" \
         "$@"
 }
 run "$tag" sh -c 'cd /src/niwoe-shell-leiste && cargo fetch --locked -q && cd ../niwoe-compositor && cargo fetch --locked -q'
