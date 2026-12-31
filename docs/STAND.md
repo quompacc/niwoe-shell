@@ -8,7 +8,7 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
-## Danach (für 0.35.2, nicht veröffentlicht)
+## 0.35.2 (31.12.2026)
 
 - **Mail:** Gestaltete Mails wachsen mit dem Fenster, bis zum Anderthalbfachen; vorher blieb das Bild bei 760 Punkten
   Breite stehen. Geschriebener Text behält seine lesbare Zeilenlänge. Tests und echte WebKit-Bilder, noch kein Fenster.
