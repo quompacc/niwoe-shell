@@ -75,8 +75,7 @@ fn island_rects(layout: &LayoutNode) -> PanelIslands {
     out
 }
 
-/// Draw the panel into `canvas` (ARGB) and return where its islands are;
-/// the taskbar is one, from edge to edge.
+/// Draw the panel into `canvas` (ARGB) and return where its islands are.
 pub(crate) fn draw_panel_ui(
     canvas: &mut [u8],
     height: u32,
@@ -105,14 +104,8 @@ pub(crate) fn draw_panel_ui(
     let Some(mut pixmap) = crate::render_scratch::pixmap(width, height) else {
         return none;
     };
-    let islands = if flat() {
-        let mut whole = NO_ISLANDS;
-        whole[0].w = width as i32;
-        whole[0].h = height as i32;
-        whole
-    } else {
-        island_rects(&layout.root)
-    };
+    let islands = island_rects(&layout.root);
+    let radius = crate::bar_place::island_radius();
     {
         let mut pc = pixmap.as_mut();
         for island in islands.iter().filter(|island| island.w > 0) {
@@ -122,14 +115,10 @@ pub(crate) fn draw_panel_ui(
                 width: island.w,
                 height: island.h,
             };
-            if flat() {
-                paint_taskbar_ground(&mut pc, area, theme_config);
-                continue;
-            }
             crate::glass_card::paint_glass(
                 &mut pc,
                 area,
-                PanelTokens::DEFAULT.edge_radius,
+                radius,
                 theme_config,
                 ThemeSurface::Panel,
             );
@@ -140,7 +129,7 @@ pub(crate) fn draw_panel_ui(
     // The islands float: a soft shadow outside the glass, into the strip
     // below them (`Panel::bottom_gap`), never under the glass itself.
     let light = crate::ui::tokens::palette_from_config(theme_config).is_light();
-    let floating = islands.iter().filter(|island| island.w > 0 && !flat());
+    let floating = islands.iter().filter(|island| island.w > 0);
     for island in floating {
         let caster = niwoe_ui::Rect {
             x: island.x,
@@ -148,12 +137,29 @@ pub(crate) fn draw_panel_ui(
             width: island.w,
             height: island.h,
         };
-        let radius = PanelTokens::DEFAULT.edge_radius as f32;
         let look = (niwoe_tokens::Elevation::ISLAND, light);
-        niwoe_ui::cast_shadow(canvas, (width, height), caster, radius, look, true);
+        niwoe_ui::cast_shadow(canvas, (width, height), caster, radius as f32, look, true);
     }
 
     clicks_out.clear();
     collect_click_zones(&*root, &layout.root, 0, 0, clicks_out);
+    if crate::bar_place::compact() {
+        reach_the_edges(clicks_out, width as i32, height as i32);
+    }
     islands
+}
+
+/// The buttons of the bar at the bottom reach to the edges of the screen:
+/// the pointer pushed there hits them, the outer ones in the corners.
+fn reach_the_edges(zones: &mut [ClickZone], width: i32, height: i32) {
+    for zone in zones.iter_mut() {
+        zone.rect.h = height - zone.rect.y;
+    }
+    if let Some(first) = zones.first_mut() {
+        first.rect.w += first.rect.x;
+        first.rect.x = 0;
+    }
+    if let Some(last) = zones.last_mut() {
+        last.rect.w = width - last.rect.x;
+    }
 }

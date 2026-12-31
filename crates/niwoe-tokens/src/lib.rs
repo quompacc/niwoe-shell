@@ -57,8 +57,7 @@ pub use artwork::Artwork;
 pub use auth_dialog::AuthDialog;
 pub use brand::{Brand, BrandColors, Mark};
 pub use chrome::{
-    Calendar, Launcher, Mask, Panel, QuickSettings, Scrollbar, Settings, WindowChrome,
-    WorkspaceSwitcher,
+    Calendar, Mask, Panel, QuickSettings, Scrollbar, Settings, WindowChrome, WorkspaceSwitcher,
 };
 pub use color::{contrast_ratio, contrast_text, relative_luminance, Color, Palette};
 pub use control::Control;

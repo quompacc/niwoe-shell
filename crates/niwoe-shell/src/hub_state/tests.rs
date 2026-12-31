@@ -76,12 +76,13 @@ fn settings_are_found_by_keyword() {
 }
 
 #[test]
-fn an_empty_query_lists_every_visible_program() {
+fn hidden_programs_are_not_found_and_an_empty_query_finds_nothing() {
     let apps = [app("Zeichnen"), app("Atlas"), app("Versteckt")];
     let hidden: HashSet<String> = [apps[2].program.clone()].into();
-    let rows = search(&[window("1", 1, "x")], &apps, "  ", &hidden);
-    let titles: Vec<_> = rows.iter().map(|r| r.title.as_str()).collect();
-    assert_eq!(titles, ["Atlas", "Zeichnen"]);
+    let windows = [window("1", 1, "x")];
+    assert!(search(&windows, &apps, "  ", &hidden).is_empty());
+    assert_eq!(search(&[], &apps, "atlas", &hidden).len(), 1);
+    assert!(search(&[], &apps, "versteckt", &hidden).is_empty());
 }
 
 #[test]

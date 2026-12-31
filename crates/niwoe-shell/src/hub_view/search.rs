@@ -12,13 +12,13 @@ pub(crate) enum Placed {
 
 /// Top and bottom of the list area.
 fn list_area(width: u32, height: u32) -> Rect {
-    let l = layout(width);
-    let top = l.search.y + l.search.height + H.section_gap;
+    let field = search_field(width);
+    let top = field.y + field.height + H.section_gap;
     let bottom = height as i32 - H.padding - H.hint_height - H.group_gap;
     Rect {
-        x: l.search.x,
+        x: field.x,
         y: top,
-        width: l.search.width,
+        width: field.width,
         height: (bottom - top).max(0),
     }
 }
@@ -169,9 +169,6 @@ pub(super) fn draw_results(
     input: &HubInput<'_>,
     ink: &Ink,
 ) {
-    if input.central && input.query.is_empty() {
-        return; // Only its field, until something is typed.
-    }
     let selected = input.selected.unwrap_or(0);
     let area = list_area(width, height);
     if input.results.is_empty() {

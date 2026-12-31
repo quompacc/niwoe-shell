@@ -9,13 +9,8 @@ pub(crate) struct HubState {
     /// Keyboard selection: a tile or window at rest, a result row while
     /// searching.
     pub selected: Option<usize>,
-    /// "Alle Programme": the result list shows every program.
-    pub all_apps: bool,
     /// The result list shows the clipboard history.
     pub clipboard: bool,
-    /// The search alone, in the middle of the screen (`niwoe-ctl search
-    /// toggle`): a field, and the results once something is typed.
-    pub central: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -27,8 +22,6 @@ pub(crate) enum Target {
     Settings(SettingsCategory),
     /// The settings tile: the settings, on the page used last.
     SettingsHome,
-    AllApps,
-    AllWindows,
     /// A shortcut by its key (`Shortcut::id`); it opens their page.
     Shortcut(String),
     /// The store t!("Apps") at one of its pages.
@@ -115,7 +108,7 @@ pub(crate) struct Sources<'a> {
 }
 
 /// Results grouped as the Hub lists them: programs, windows, settings,
-/// shortcuts. An empty query lists every program ("Alle Programme").
+/// shortcuts.
 pub(crate) fn search(sources: &Sources<'_>, query: &str) -> Vec<ResultRow> {
     let Sources {
         windows,
@@ -127,9 +120,7 @@ pub(crate) fn search(sources: &Sources<'_>, query: &str) -> Vec<ResultRow> {
     let q = query.trim().to_lowercase();
     let visible = apps.iter().filter(|a| !hidden.contains(&a.program));
     if q.is_empty() {
-        let mut rows: Vec<_> = visible.map(|a| app_row(a, None)).collect::<Vec<_>>();
-        rows.sort_by_key(|r| r.title.to_lowercase());
-        return rows;
+        return Vec::new();
     }
     // By name, else by a keyword, generic name or executable that starts
     // with the query ("loupe" finds "Bildbetrachter"); those show no

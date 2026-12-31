@@ -8,10 +8,21 @@
 /// The one look of every button in the bar (DESIGN.md, "Leiste"), always a
 /// pill: nothing at rest, a veil of the text colour under the pointer
 /// (visible on dark and light glass), a stronger one while pressed, and the
-/// accent while the button's window is open. In the taskbar a square, and
-/// an open one is a neutral veil too: colour is left to the programs.
+/// accent while the button's window is open.
 fn paint_button_state(
     area: Rect,
+    canvas: &mut PixmapMut<'_>,
+    theme: &Theme,
+    state: WidgetState,
+    open: bool,
+) {
+    paint_state(area, area.height.min(area.width) / 2, canvas, theme, state, open);
+}
+
+/// The same with corners of its own.
+fn paint_state(
+    area: Rect,
+    radius: i32,
     canvas: &mut PixmapMut<'_>,
     theme: &Theme,
     state: WidgetState,
@@ -23,18 +34,11 @@ fn paint_button_state(
     let c = theme.palette.text;
     let veil = |alpha| Color::rgba(c.r, c.g, c.b, alpha);
     let color = match (open, state) {
-        (true, WidgetState::Idle) if flat() => veil(tokens.hover_alpha),
-        (true, _) if flat() => veil(tokens.pressed_alpha),
         (true, WidgetState::Idle) => interaction.accent_idle(accent),
         (true, _) => interaction.accent_hover(accent),
         (false, WidgetState::Idle) => return,
         (false, WidgetState::Hovered) => veil(tokens.hover_alpha),
         (false, WidgetState::Pressed) => veil(tokens.pressed_alpha),
-    };
-    let radius = if flat() {
-        0
-    } else {
-        area.height.min(area.width) / 2
     };
     if let Some(path) = rounded_rect_path(area, radius) {
         paint_fill(canvas, &path, color);
@@ -43,11 +47,6 @@ fn paint_button_state(
 
 /// One island: a row with the island's padding, `PANEL_H` tall.
 fn island(padding_start: i32, padding_end: i32, gap: i32, children: Vec<Box<dyn Widget>>) -> Container {
-    let (padding_start, padding_end, gap) = if flat() {
-        (0, 0, 0)
-    } else {
-        (padding_start, padding_end, gap)
-    };
     Container::new(
         WidgetStyle {
             flex_direction: FlexDirection::Row,
@@ -94,7 +93,7 @@ fn island_track(width: f32, justify: JustifyContent, island: Container) -> Conta
 /// Round button at the start of the left island that opens the hub.
 struct HubButton {
     open: bool,
-    /// A restart finishes an update (taskbar only).
+    /// A restart finishes an update (the bar at the bottom only).
     dot: bool,
 }
 
@@ -104,11 +103,10 @@ impl Widget for HubButton {
     }
 
     fn style(&self) -> WidgetStyle {
-        let (width, height) = round_button_size(T.start_width);
         WidgetStyle {
             size: UiSize {
-                width: ui_length(width as f32),
-                height: ui_length(height as f32),
+                width: ui_length(HUB_BUTTON as f32),
+                height: ui_length(HUB_BUTTON as f32),
             },
             flex_shrink: 0.0,
             ..Default::default()
@@ -136,13 +134,13 @@ impl Widget for HubButton {
         let transform = niwoe_ui::brand::box_transform(&mark, x as f32, y as f32, size as f32);
         niwoe_ui::brand::paint_mark(canvas, &mark, colors, transform);
         if self.dot {
-            paint_dot(canvas, round_part(area), theme);
+            paint_dot(canvas, area, theme);
         }
     }
 }
 
 /// A workspace as a tab (DESIGN.md, "Leiste"): its number; on the accent
-/// when active (in the taskbar on a neutral veil), fainter when empty.
+/// when active, fainter when empty.
 struct WorkspaceTab {
     workspace: u8,
     windows: u8,
@@ -175,7 +173,7 @@ impl Widget for WorkspaceTab {
         WidgetStyle {
             size: UiSize {
                 width: ui_length(Self::slot_width(self.workspace) as f32),
-                height: ui_length(button_height() as f32),
+                height: ui_length(CHIP_H as f32),
             },
             flex_shrink: 0.0,
             ..Default::default()
@@ -190,7 +188,6 @@ impl Widget for WorkspaceTab {
         let x = area.x + (area.width - number_w) / 2;
         let dim = theme.palette.text_dim;
         let color = match (self.active, self.windows) {
-            (true, _) if flat() => theme.palette.text,
             (true, _) => theme.palette.accent,
             // An empty one steps back, except where that costs legibility.
             (false, 0) if !theme.palette.is_high_contrast() => Color::rgba(dim.r, dim.g, dim.b, tokens.tab_empty_alpha),
@@ -218,7 +215,7 @@ impl Widget for PanelTitle {
         WidgetStyle {
             size: UiSize {
                 width: ui_length(self.width as f32),
-                height: ui_length(button_height() as f32),
+                height: ui_length(CHIP_H as f32),
             },
             flex_shrink: 0.0,
             ..Default::default()
@@ -255,12 +252,6 @@ impl PanelClockChip {
         let (time, date) = self.parts();
         let (time_w, _) = measure_text(time, CLOCK_TIME_SIZE);
         let (date_w, _) = measure_text(date, TITLE_SIZE);
-        if flat() {
-            // The date before the time, which is larger.
-            let (time_w, _) = measure_text(time, T.clock_size as f32);
-            let gap = if date.is_empty() { 0 } else { T.clock_gap };
-            return date_w + gap + time_w + 2 * T.clock_padding;
-        }
         let gap = if date.is_empty() { 0 } else { CLOCK_GAP };
         time_w + gap + date_w + 2 * PanelTokens::DEFAULT.clock_padding
     }
@@ -286,17 +277,7 @@ impl Widget for PanelClockChip {
         paint_button_state(area, canvas, theme, state, self.open);
         let (time, date) = self.parts();
         let (time_w, time_h) = measure_text(time, CLOCK_TIME_SIZE);
-        let (date_w, date_h) = measure_text(date, TITLE_SIZE);
-        if flat() {
-            let right = area.x + area.width - T.clock_padding;
-            let (time_w, time_h) = measure_text(time, T.clock_size as f32);
-            let baseline = area.y + (area.height + time_h) / 2;
-            let (text, dim) = (theme.palette.text, theme.palette.text_dim);
-            let x = right - time_w;
-            paint_text(canvas, time, x, baseline, T.clock_size as f32, text);
-            paint_text(canvas, date, x - T.clock_gap - date_w, baseline, TITLE_SIZE, dim);
-            return;
-        }
+        let (_, date_h) = measure_text(date, TITLE_SIZE);
         let x = area.x + PanelTokens::DEFAULT.clock_padding;
         let baseline = area.y + (area.height + time_h.max(date_h)) / 2;
         paint_text(canvas, time, x, baseline, CLOCK_TIME_SIZE, theme.palette.text);
@@ -324,16 +305,6 @@ fn badge_text(unread: usize) -> Box<str> {
         "9+".into()
     } else {
         unread.to_string().into_boxed_str()
-    }
-}
-
-/// The round button's square in the middle of a taller taskbar button.
-fn round_part(area: Rect) -> Rect {
-    Rect {
-        x: area.x + (area.width - HUB_BUTTON) / 2,
-        y: area.y + (area.height - HUB_BUTTON) / 2,
-        width: HUB_BUTTON,
-        height: HUB_BUTTON,
     }
 }
 
@@ -387,11 +358,10 @@ impl Widget for RoundButton {
     }
 
     fn style(&self) -> WidgetStyle {
-        let (width, height) = round_button_size(T.control_width);
         WidgetStyle {
             size: UiSize {
-                width: ui_length(width as f32),
-                height: ui_length(height as f32),
+                width: ui_length(HUB_BUTTON as f32),
+                height: ui_length(HUB_BUTTON as f32),
             },
             flex_shrink: 0.0,
             ..Default::default()
@@ -403,7 +373,6 @@ impl Widget for RoundButton {
         if let Some(icon) = &self.icon {
             paint_icon(canvas, icon, area, STATUS_ICON_SIZE);
         }
-        let area = round_part(area);
         if self.dot {
             paint_dot(canvas, area, theme);
         }

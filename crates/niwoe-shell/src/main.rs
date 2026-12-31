@@ -116,8 +116,8 @@ pub const PANEL_SIDE_MARGIN: u32 = niwoe_tokens::Panel::DEFAULT.side_margin;
 /// desktop (the island is positioned PANEL_TOP_SHADOW below the surface top).
 pub const PANEL_TOP_SHADOW: u32 = niwoe_tokens::Panel::DEFAULT.top_shadow;
 pub const PANEL_SURFACE_HEIGHT: u32 = niwoe_tokens::Panel::DEFAULT.surface_height();
-pub const LAUNCHER_WIDTH: u32 = niwoe_tokens::Launcher::DEFAULT.width as u32;
-pub const LAUNCHER_HEIGHT: u32 = niwoe_tokens::Launcher::DEFAULT.height as u32;
+pub const LAUNCHER_WIDTH: u32 = niwoe_tokens::StartMenu::DEFAULT.width as u32;
+pub const LAUNCHER_HEIGHT: u32 = niwoe_tokens::StartMenu::DEFAULT.height as u32;
 pub const CALENDAR_POPUP_WIDTH: u32 = niwoe_tokens::Calendar::DEFAULT.width as u32;
 pub const CALENDAR_POPUP_HEIGHT: u32 = niwoe_tokens::Calendar::DEFAULT.height as u32;
 pub const WORKSPACE_POPUP_WIDTH: u32 = niwoe_tokens::WorkspaceSwitcher::DEFAULT.width as u32;
@@ -135,7 +135,7 @@ pub const VOLUME_OSD_HEIGHT: u32 = niwoe_tokens::Osd::DEFAULT.height as u32;
 pub const VOLUME_OSD_BOTTOM_MARGIN: i32 = niwoe_tokens::Osd::DEFAULT.bottom_gap - POPUP_SHADOW_PAD;
 pub const VOLUME_OSD_VISIBLE_MS: u64 = niwoe_tokens::Osd::DEFAULT.visible_ms;
 pub const SNI_MENU_RIGHT_MARGIN: i32 = 8;
-pub const SHELL_POPUP_BOTTOM_MARGIN: i32 = niwoe_tokens::Launcher::DEFAULT.panel_gap;
+pub const SHELL_POPUP_BOTTOM_MARGIN: i32 = 2;
 /// Padding around every tray popup that leaves space for the soft drop
 /// shadow. Layer surfaces are sized `card + 2*PAD` and the card is drawn
 /// at `(PAD, PAD)` inside; the popup's anchor-margin is reduced by PAD so

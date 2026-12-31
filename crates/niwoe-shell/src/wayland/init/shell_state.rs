@@ -80,7 +80,6 @@ NiwoeShell {
             hidden_execs: crate::wayland::state::load_hidden_apps(),
             search_query: String::new(),
             hub_search_active: false,
-            hub_hardware: None,
             start: Default::default(),
             window_picker: None,
         },

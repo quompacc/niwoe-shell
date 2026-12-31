@@ -26,6 +26,8 @@ impl NiwoeShell {
     fn map_launcher(&mut self) {
         self.place_popup(Popup::Launcher);
         let layer = &self.surfaces.launcher.layer;
+        // Over a full-screen window as well.
+        layer.set_layer(smithay_client_toolkit::shell::wlr_layer::Layer::Overlay);
         layer.set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
         layer.set_margin(0, 0, 0, 0);
         layer.set_exclusive_zone(-1);
@@ -72,10 +74,8 @@ impl NiwoeShell {
             // now; the fresh one swaps in within a tick.
             self.request_launcher_apps_refresh();
             self.open_start_menu();
-            // The taskbar's start menu has the session: is a restart due?
-            if crate::bar_place::compact() {
-                self.deck_mutation.read_session();
-            }
+            // The Hub has the session: is a restart due?
+            self.deck_mutation.read_session();
             self.map_launcher();
             self.launcher.search_query.clear();
             self.launcher.hub_search_active = false;

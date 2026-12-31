@@ -12,7 +12,7 @@ fn tint_pixmap_premul(pm: &mut Pixmap, color: Color) {
 }
 
 pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
-    if flat() {
+    if crate::bar_place::compact() {
         return taskbar_tree(input, theme);
     }
     let PanelInputs {
@@ -305,11 +305,11 @@ fn right_island(
         badge: (bell.unread > 0 && !open.status).then(|| badge_text(bell.unread)),
     });
     let mut status = Some(PanelStatusGroup::new(open.status, status));
-    // In the floating bar the session follows.
-    let round = i32::from(!flat()) + i32::from(updates);
-    let button = round_button_size(T.control_width).0;
+    // At the bottom the Hub alone has the session.
+    let session = !crate::bar_place::compact();
+    let round = i32::from(session) + i32::from(updates);
     let status_width = status.as_ref().map_or(0, PanelStatusGroup::width)
-        + round * (button + ISLAND_ITEM_GAP);
+        + round * (HUB_BUTTON + ISLAND_ITEM_GAP);
 
     let mut children: Vec<Box<dyn Widget>> = Vec::new();
     let room = side_width
@@ -367,8 +367,7 @@ fn right_island(
                         }));
                     }
                     children.push(Box::new(status));
-                    // The taskbar's start menu has the session.
-                    if !flat() {
+                    if session {
                         children.push(Box::new(RoundButton {
                             id: "panel-session",
                             icon: icon(Symbol::Power, text),

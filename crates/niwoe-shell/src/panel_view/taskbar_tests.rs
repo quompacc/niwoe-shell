@@ -1,4 +1,4 @@
-//! The taskbar of the compact layout: its places, its marks and how it
+//! The bar at the bottom of the screen: its places, its marks and how it
 //! copes with too many programs.
 
 use super::tests::DEFAULT_MODULES;
@@ -108,20 +108,31 @@ fn tasks_in(clicks: &[ClickZone]) -> Vec<usize> {
 }
 
 #[test]
-fn the_bar_goes_from_edge_to_edge_and_every_button_fills_its_height() {
+fn the_bar_floats_and_its_buttons_reach_to_the_edges() {
     let theme = niwoe_config::ThemeConfig::default();
     for width in [1280, 1920] {
         let (canvas, clicks, ground) = draw(width, &programs(), &theme);
-        assert_eq!((ground[0].w, ground[0].h), (width as i32, T.height));
+        let height = T.surface_height();
+        let bar = (ground[0].x, ground[0].y, ground[0].w, ground[0].h);
+        let gap = T.edge_gap;
+        assert_eq!(bar, (gap, T.shadow_room, width as i32 - 2 * gap, PANEL_H));
         assert!(ground[1].w == 0 && ground[2].w == 0);
-        let last = canvas.len() - 1;
-        assert!(canvas[3] > 0 && canvas[last] > 0, "no rounded corners");
+        let alpha = |x: i32, y: i32| canvas[((y * width as i32 + x) * 4 + 3) as usize];
+        assert!(
+            alpha(gap, bar.1) < alpha(gap + bar.2 / 2, bar.1 + 1),
+            "rounded"
+        );
         assert_eq!(tasks_in(&clicks), [0, 1, 2, 3, 4]);
         for zone in &clicks {
-            assert_eq!((zone.rect.y, zone.rect.h), (0, T.height), "{:?}", zone.id);
+            assert!(zone.rect.y >= T.shadow_room, "{:?}", zone.id);
+            assert_eq!(zone.rect.y + zone.rect.h, height, "{:?}", zone.id);
         }
         // The corners themselves can be clicked.
-        let at = |x: f64| clicks.iter().find(|zone| zone.rect.contains(x, 43.0));
+        let at = |x: f64| {
+            clicks
+                .iter()
+                .find(|zone| zone.rect.contains(x, f64::from(height) - 1.0))
+        };
         assert!(matches!(
             at(0.0).map(|zone| &zone.action),
             Some(ClickAction::ToggleLauncher)
@@ -134,10 +145,10 @@ fn the_bar_goes_from_edge_to_edge_and_every_button_fills_its_height() {
     }
 }
 
-/// The start menu has the session, so the bar has no button for it and the
-/// restart's dot sits on the start button.
+/// The Hub has the session, so this bar has no button for it and the
+/// restart's dot sits on the Hub's button.
 #[test]
-fn the_session_is_in_the_start_menu_only() {
+fn the_session_is_in_the_hub_only() {
     let theme = niwoe_config::ThemeConfig::default();
     let (plain, clicks, _) = draw(1280, &programs(), &theme);
     let (dotted, ..) = draw_with(1280, &programs(), &theme, true);
@@ -148,7 +159,7 @@ fn the_session_is_in_the_start_menu_only() {
         .filter(|i| plain[i * 4..][..4] != dotted[i * 4..][..4])
         .map(|i| (i % 1280) as i32)
         .collect();
-    assert!(!changed.is_empty() && changed.iter().all(|x| *x < T.start_width));
+    assert!(!changed.is_empty() && changed.iter().all(|x| *x < 2 * HUB_BUTTON));
 }
 
 #[test]
@@ -173,7 +184,7 @@ fn the_mark_tells_the_state_of_a_program() {
     let states: Vec<TaskState> = programs().iter().map(TaskState::of).collect();
     use TaskState::*;
     assert_eq!(states, [Idle, Active, Running, Several, Elsewhere]);
-    // Without a mark the lowest row of the button is only the ground.
+    // Without a mark its row is only the ground.
     let theme = niwoe_config::ThemeConfig::default();
     let (canvas, clicks, _) = draw(1280, &programs(), &theme);
     let marked = |index: usize| {
@@ -182,7 +193,7 @@ fn the_mark_tells_the_state_of_a_program() {
             .find(|z| matches!(z.action, ClickAction::Task(i) if i == index))
             .unwrap()
             .rect;
-        let row = (T.height - 1) as usize * 1280;
+        let row = (T.shadow_room + PANEL_H - T.task_inset - 1 - T.mark_height / 2) as usize * 1280;
         let pixel = |x: i32| canvas[(row + x as usize) * 4..][..4].to_vec();
         // Between the programs and the bar's right end.
         let ground = pixel(700);
@@ -191,7 +202,6 @@ fn the_mark_tells_the_state_of_a_program() {
             .count() as i32
     };
     assert_eq!(marked(0), 0);
-    assert_eq!(marked(1), T.task_width);
     assert_eq!(marked(2), T.mark_width);
     assert!(marked(3) >= T.mark_width);
     assert!((1..T.mark_width).contains(&marked(4)));
@@ -211,7 +221,7 @@ fn taskbar_previews() {
         for pixel in canvas.as_chunks_mut::<4>().0 {
             pixel.swap(0, 2);
         }
-        let size = tiny_skia::IntSize::from_wh(2000, 2 * T.height as u32).unwrap();
+        let size = tiny_skia::IntSize::from_wh(2000, 2 * T.surface_height() as u32).unwrap();
         Pixmap::from_vec(canvas, size)
             .unwrap()
             .save_png(format!("{dir}/taskbar-{mode}.png"))

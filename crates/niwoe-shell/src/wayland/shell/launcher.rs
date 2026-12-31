@@ -33,8 +33,6 @@ pub(crate) struct LauncherUi {
     pub(crate) hidden_execs: std::collections::HashSet<String>,
     pub(crate) search_query: String,
     pub(crate) hub_search_active: bool,
-    /// The Hub's device card, read on its first open.
-    pub(crate) hub_hardware: Option<crate::sysinfo::hardware::Hardware>,
     /// The start menu of the compact layout.
     pub(crate) start: crate::start_menu::StartMenu,
     pub(crate) window_picker: Option<crate::window_picker::Picker>,

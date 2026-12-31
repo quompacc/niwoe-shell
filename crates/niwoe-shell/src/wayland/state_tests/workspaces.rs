@@ -7,7 +7,7 @@ fn panel_global_activation_point_follows_the_bar() {
     crate::bar_place::with_layout(niwoe_config::DesktopLayout::Compact, || {
         assert_eq!(
             panel_global_activation_point((938.2, 20.7), 800),
-            crate::status_notifier::ActivationPoint { x: 938, y: 777 }
+            crate::status_notifier::ActivationPoint { x: 938, y: 755 }
         );
     });
 }

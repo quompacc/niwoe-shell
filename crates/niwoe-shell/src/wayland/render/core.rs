@@ -316,11 +316,7 @@ impl NiwoeShell {
 
     /// Blur behind each drawn island of the bar.
     fn set_panel_glass(&mut self, index: usize, islands: &crate::panel_view::PanelIslands) {
-        let radius = if crate::bar_place::compact() {
-            0
-        } else {
-            niwoe_tokens::Panel::DEFAULT.edge_radius
-        };
+        let radius = crate::bar_place::island_radius();
         self.glass.set(
             &mut self.screens[index].glass,
             islands

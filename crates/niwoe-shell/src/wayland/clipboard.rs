@@ -346,9 +346,7 @@ impl NiwoeShell {
         self.launcher.search_query.clear();
         self.launcher.hub_search_active = false;
         self.launcher.hub_hovered = None;
-        self.hub.all_apps = false;
         self.hub.clipboard = true;
-        self.hub.central = false;
         self.hub.selected = Some(0);
         self.launcher.dirty = true;
     }

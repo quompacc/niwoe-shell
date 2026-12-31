@@ -1,4 +1,4 @@
-//! What the start menu of the compact layout holds: every program by
+//! What the Hub at rest holds: every program by
 //! letter, the pinned ones, the files used last, and the way the keyboard
 //! goes through them. Drawing is in `start_view.rs`.
 

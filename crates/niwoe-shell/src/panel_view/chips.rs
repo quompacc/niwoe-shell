@@ -5,7 +5,7 @@ impl Widget for PanelDivider {
         WidgetStyle {
             size: UiSize {
                 width: ui_length(DIVIDER_W as f32),
-                height: ui_length(button_height() as f32),
+                height: ui_length(CHIP_H as f32),
             },
             ..Default::default()
         }
@@ -60,7 +60,7 @@ impl Widget for PanelStatusIcon {
         WidgetStyle {
             size: UiSize {
                 width: ui_length(self.width() as f32),
-                height: ui_length(button_height() as f32),
+                height: ui_length(CHIP_H as f32),
             },
             ..Default::default()
         }
@@ -95,7 +95,7 @@ impl Widget for PanelStatusIcon {
             );
         }
         if let Some(badge) = &self.badge {
-            paint_badge(canvas, round_part(area), badge, theme);
+            paint_badge(canvas, area, badge, theme);
         }
     }
 }
@@ -135,7 +135,7 @@ impl Widget for PanelStatusGroup {
             align_items: Some(AlignItems::Center),
             size: UiSize {
                 width: ui_length(self.width as f32),
-                height: ui_length(button_height() as f32),
+                height: ui_length(CHIP_H as f32),
             },
             padding: TaffyRect {
                 left: ui_length(STATUS_LABEL_PAD as f32),
@@ -183,7 +183,7 @@ impl Widget for PanelChip {
         WidgetStyle {
             size: UiSize {
                 width: ui_length(self.width as f32),
-                height: ui_length(button_height() as f32),
+                height: ui_length(CHIP_H as f32),
             },
             ..Default::default()
         }
@@ -217,7 +217,7 @@ impl Widget for PanelWorkspaceChip {
         WidgetStyle {
             size: UiSize {
                 width: ui_length(WS_W as f32),
-                height: ui_length(button_height() as f32),
+                height: ui_length(CHIP_H as f32),
             },
             flex_shrink: 0.0,
             ..Default::default()

@@ -29,7 +29,7 @@ impl NiwoeShell {
                 .as_ref()
                 .is_none_or(|output| *output == screen.output)
         };
-        let hub = self.hub_visible() && !self.hub.central && here(&s.launcher.output);
+        let hub = self.hub_visible() && here(&s.launcher.output);
         let shared = here(&s.network.output);
         let menu = shared && self.shared_popup.is_network();
         crate::panel_view::OpenButtons {

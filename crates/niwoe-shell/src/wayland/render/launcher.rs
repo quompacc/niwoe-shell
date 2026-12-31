@@ -1,19 +1,11 @@
 impl NiwoeShell {
-    pub(crate) fn launcher_geometry(&self) -> niwoe_tokens::Launcher {
-        niwoe_tokens::Launcher::HUB
-    }
-
     pub(crate) fn launcher_content_size(&self) -> (u32, u32) {
         let (width, height) = self.launcher_fitted_size();
         if self.welcome_visible() {
             let size = niwoe_tokens::Welcome::DEFAULT;
             (size.width as u32, size.height as u32)
-        } else if self.hub.central {
-            (width, height)
-        } else if crate::bar_place::compact() {
-            niwoe_tokens::StartMenu::DEFAULT.canvas_size(width, height)
         } else {
-            niwoe_tokens::Hub::DEFAULT.canvas_size(width, height)
+            niwoe_tokens::StartMenu::DEFAULT.canvas_size(width, height)
         }
     }
 
@@ -23,12 +15,6 @@ impl NiwoeShell {
             niwoe_tokens::Welcome::DEFAULT.rect(
                 self.surfaces.launcher.width,
                 self.surfaces.launcher.height,
-            )
-        } else if self.hub.central {
-            niwoe_tokens::Hub::DEFAULT.central_rect(
-                self.surfaces.launcher.width,
-                self.surfaces.launcher.height,
-                !self.launcher.search_query.is_empty(),
             )
         } else {
             crate::bar_place::hub_rect(
@@ -43,8 +29,7 @@ impl NiwoeShell {
             let (_, _, width, height) = self.launcher_card_rect();
             (width, height)
         } else {
-            let geometry = self.launcher_geometry();
-            (geometry.width as u32, geometry.height as u32)
+            (LAUNCHER_WIDTH, LAUNCHER_HEIGHT)
         }
     }
 
@@ -173,26 +158,15 @@ impl NiwoeShell {
                 &self.theme,
             );
         } else {
-            let store_note = crate::store::hub_note(&self.settings.updates);
             let input = crate::hub_view::HubInput {
-                pinned: &self.bar.pinned_apps,
                 windows: &self.compositor.windows,
-                focused_window: self.compositor.focused_window_id.as_deref(),
-                hardware: self
-                    .launcher
-                    .hub_hardware
-                    .as_ref()
-                    .map_or(&[], |h| h.parts.as_slice()),
                 apps: &self.launcher.state.apps,
                 icons: &self.icon_cache,
                 selected: self.hub.selected,
                 hovered: self.launcher.hub_hovered,
-                searching: self.hub_listing(),
-                central: self.hub.central,
                 query: &self.launcher.search_query,
                 results: hub_results,
                 shortcuts: self.settings.shortcuts.shown(),
-                store_note: &store_note,
                 clipboard: self.hub.clipboard.then_some(&self.clipboard.history),
                 start: self.start_input(),
             };

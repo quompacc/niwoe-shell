@@ -1,12 +1,12 @@
 //! Where the bar is and what follows from it: its height, the side the
-//! popups open from, the room for the cards. The bar floats at the top or
-//! lies flat at the bottom (`DesktopLayout`); everything that depends on
+//! popups open from, the room for the cards. The bar floats at the top in
+//! three parts or at the bottom in one (`DesktopLayout`); everything that depends on
 //! that asks here.
 
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
 use niwoe_config::DesktopLayout;
-use niwoe_tokens::{Launcher, Panel, Taskbar};
+use niwoe_tokens::{Panel, StartMenu, Taskbar};
 use smithay_client_toolkit::shell::wlr_layer::Anchor;
 
 use crate::wayland::zoomed_layer::ZoomedLayer;
@@ -75,7 +75,7 @@ pub(crate) fn with_layout<T>(layout: DesktopLayout, body: impl FnOnce() -> T) ->
 /// Height of the bar's surface, shadow included.
 pub(crate) fn surface_height() -> u32 {
     if compact() {
-        Taskbar::DEFAULT.height as u32
+        Taskbar::DEFAULT.surface_height() as u32
     } else {
         Panel::DEFAULT.surface_height()
     }
@@ -84,7 +84,7 @@ pub(crate) fn surface_height() -> u32 {
 /// The strip windows leave free.
 pub(crate) fn reservation() -> u32 {
     if compact() {
-        Taskbar::DEFAULT.height as u32
+        Taskbar::DEFAULT.window_reservation() as u32
     } else {
         Panel::DEFAULT.window_reservation()
     }
@@ -108,6 +108,15 @@ pub(crate) fn surface_top(output_height: i32) -> i32 {
         output_height - surface_height() as i32
     } else {
         0
+    }
+}
+
+/// How round the bar's islands are.
+pub(crate) fn island_radius() -> i32 {
+    if compact() {
+        Taskbar::DEFAULT.radius
+    } else {
+        Panel::DEFAULT.edge_radius
     }
 }
 
@@ -174,13 +183,9 @@ pub(crate) fn notifications(layer: &ZoomedLayer, unused: i32) {
 }
 
 /// The side panel: at the right edge over the whole height beside the bar.
-/// It lies flush in the compact layout and floats like the bar else.
+/// It floats like the bar.
 pub(crate) fn side_panel(layer: &ZoomedLayer) {
-    let gap = if compact() {
-        0
-    } else {
-        crate::NOTIFICATION_RIGHT_MARGIN
-    };
+    let gap = crate::NOTIFICATION_RIGHT_MARGIN;
     let anchor = Anchor::TOP | Anchor::BOTTOM | Anchor::RIGHT;
     place(layer, (anchor, [gap, gap, gap, 0]));
 }
@@ -191,11 +196,7 @@ pub(crate) fn side_panel_radius() -> i32 {
 
 /// The Hub's card on a monitor: x, y, w, h.
 pub(crate) fn hub_rect(width: u32, height: u32) -> (i32, i32, u32, u32) {
-    if compact() {
-        Taskbar::DEFAULT.hub_rect(width, height)
-    } else {
-        Launcher::HUB.fitted_rect(width, height)
-    }
+    StartMenu::DEFAULT.rect(width, height, reservation(), compact())
 }
 
 #[cfg(test)]
@@ -224,8 +225,8 @@ mod tests {
     #[test]
     fn popups_of_the_taskbar_open_upwards_and_touch_it() {
         with_layout(DesktopLayout::Compact, || {
-            assert_eq!((surface_height(), reservation()), (44, 44));
-            assert_eq!(surface_top(1080), 1036);
+            assert_eq!((surface_height(), reservation()), (66, 50));
+            assert_eq!(surface_top(1080), 1014);
             assert_eq!(anchor(), Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
             let left = beside(Along::Left(7), 5, 40);
             assert_eq!(left, (Anchor::BOTTOM | Anchor::LEFT, [0, 0, -35, 7]));

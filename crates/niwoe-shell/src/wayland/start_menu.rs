@@ -1,4 +1,4 @@
-//! The start menu of the compact layout in the running session: what it
+//! The Hub at rest in the running session: what it
 //! lists, keys, pointer and the menu of the right mouse button. Searching
 //! is the Hub's (`hub.rs`).
 
@@ -17,9 +17,8 @@ use crate::start_view::{self, Layout};
 const WHEEL_LINES: usize = 3;
 
 impl NiwoeShell {
-    /// The start menu stands where the Hub at rest would.
     pub(crate) fn start_visible(&self) -> bool {
-        crate::bar_place::compact() && self.hub_visible() && !self.hub_listing()
+        self.hub_visible() && !self.hub_listing()
     }
 
     fn start_layout(&self) -> Layout {
@@ -30,9 +29,6 @@ impl NiwoeShell {
 
     /// List the programs anew; also when they or the hidden ones changed.
     pub(crate) fn list_start_programs(&mut self) {
-        if !crate::bar_place::compact() {
-            return;
-        }
         let hidden = &self.launcher.hidden_execs;
         let (apps, lines) = start_menu::list(&self.launcher.state.apps, |app| hidden.contains(app));
         self.launcher.start.apps = apps;
@@ -46,7 +42,7 @@ impl NiwoeShell {
         self.launcher.start.scroll = 0;
         self.launcher.start.menu = None;
         self.list_start_programs();
-        if !crate::bar_place::compact() || self.launcher.start.recent_rx.is_some() {
+        if self.launcher.start.recent_rx.is_some() {
             return;
         }
         let (tx, rx) = std::sync::mpsc::channel();
@@ -227,18 +223,13 @@ impl NiwoeShell {
         crate::hub_state::program_of(&target, apps, pinned)
     }
 
-    /// The menu key in the Hub: the menu of what is selected.
+    /// The menu key in the list: the menu of what is selected.
     pub(crate) fn open_selected_menu(&mut self, qh: &QueueHandle<Self>) {
         let Some(index) = self.hub.selected else {
             return;
         };
-        let size = self.launcher_content_size();
-        let rect = if self.hub_listing() {
-            crate::hub_view::search::result_rect(index, size, &self.hub_results(), index)
-        } else {
-            crate::hub_view::layout(size.0).tiles.get(index).copied()
-        };
-        if let Some(rect) = rect {
+        let (size, rows) = (self.launcher_content_size(), self.hub_results());
+        if let Some(rect) = crate::hub_view::search::result_rect(index, size, &rows, index) {
             let at = (rect.x + rect.width / 2, rect.y + rect.height / 2);
             self.open_program_menu(qh, index, at, true);
         }

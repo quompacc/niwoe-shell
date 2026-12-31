@@ -1,28 +1,28 @@
-//! The flat taskbar of the compact layout (DESIGN.md, "Kompakt"): edge to
-//! edge at the bottom, square, programs as symbols only.
+//! The bar at the bottom of the screen (DESIGN.md, "Leiste"): one floating
+//! island from side to side with the programs as symbols. Its height and
+//! its buttons are those of the bar at the top (`Panel`).
 
-use crate::{glass_alpha_from, Backdrop, Palette, StartMenu};
+use crate::Panel;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Taskbar {
-    pub height: i32,
-    /// The button of the start menu, in the corner.
-    pub start_width: i32,
+    /// To the edge of the screen below it and to both sides.
+    pub edge_gap: i32,
+    pub radius: i32,
+    /// Room above it for its shadow, which falls downwards.
+    pub shadow_room: i32,
     /// One program and its symbol.
     pub task_width: i32,
     pub task_icon_size: i32,
-    /// The mark at a button's lower edge: as wide as the button while it is
-    /// active or its window is open, short while the program only runs, a
+    /// The veil on a program stays this far from the bar's edges.
+    pub task_inset: i32,
+    pub task_radius: i32,
+    /// The mark at a button's lower edge: long while its window is active, short while the program only runs, a
     /// dot while it runs on another workspace.
     pub mark_height: i32,
+    pub mark_active: i32,
     pub mark_width: i32,
     pub mark_dot: i32,
-    /// Bell and session.
-    pub control_width: i32,
-    pub clock_padding: i32,
-    /// The time; the date stands before it, `clock_gap` away.
-    pub clock_size: i32,
-    pub clock_gap: i32,
     /// Between the bar or a screen edge and a card.
     pub card_gap: i32,
     /// The name of a button, above it.
@@ -45,25 +45,21 @@ pub struct Taskbar {
     pub window_gap: i32,
     /// Between free windows that would open exactly on each other.
     pub cascade: i32,
-    /// Design cover of the bar's glass. Thinner than the cards': the bar
-    /// carries little text, and only its own strip lies behind it.
-    pub glass_dark: u8,
-    pub glass_light: u8,
 }
 
 impl Taskbar {
     pub const DEFAULT: Taskbar = Taskbar {
-        height: 44,
-        start_width: 52,
+        edge_gap: 6,
+        radius: 16,
+        shadow_room: 16,
+        task_inset: 3,
+        task_radius: 10,
+        mark_active: 24,
         task_width: 46,
         task_icon_size: 24,
         mark_height: 3,
         mark_width: 16,
         mark_dot: 5,
-        control_width: 40,
-        clock_padding: 16,
-        clock_size: 17,
-        clock_gap: 10,
         card_gap: 8,
         hint_height: 32,
         hint_padding: 12,
@@ -77,71 +73,21 @@ impl Taskbar {
         drag_threshold: 8,
         window_gap: 4,
         cascade: 32,
-        glass_dark: 112,
-        glass_light: 84,
     };
 
-    /// The cover of the bar's glass over `backdrop`; more than designed
-    /// where text would be hard to read.
-    pub fn glass_alpha(self, palette: Palette, backdrop: Backdrop) -> u8 {
-        let floor = if palette.is_light() {
-            self.glass_light
-        } else {
-            self.glass_dark
-        };
-        glass_alpha_from(palette, backdrop, floor)
+    /// Height of the bar's surface.
+    pub const fn surface_height(self) -> i32 {
+        self.shadow_room + Panel::DEFAULT.height as i32 + self.edge_gap
     }
 
-    /// The start menu on a `width` x `height` monitor: in the corner, right
-    /// on its button. x, y, w, h.
-    pub fn hub_rect(self, width: u32, height: u32) -> (i32, i32, u32, u32) {
-        let w = StartMenu::DEFAULT.width.min(width as i32).max(1);
-        let h = StartMenu::DEFAULT
-            .height
-            .min(height as i32 - self.height)
-            .max(1);
-        let y = (height as i32 - self.height - h).max(0);
-        (0, y, w as u32, h as u32)
+    /// The strip windows leave free.
+    pub const fn window_reservation(self) -> i32 {
+        Panel::DEFAULT.height as i32 + self.edge_gap
     }
 }
 
 impl Default for Taskbar {
     fn default() -> Self {
         Self::DEFAULT
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_bar_is_thinner_glass_than_the_cards_but_never_unreadable() {
-        let t = Taskbar::DEFAULT;
-        for (palette, kind, unkind) in [(Palette::DARK, 20, 250), (Palette::LIGHT, 200, 10)] {
-            let palette = palette.on_glass();
-            let over = |grey| Backdrop::Blurred {
-                darkest: grey,
-                brightest: grey,
-            };
-            let bar = t.glass_alpha(palette, over(kind));
-            assert!(bar < crate::glass_alpha(palette, over(kind)));
-            assert!(bar < t.glass_alpha(palette, over(unkind)));
-        }
-        let closed = Palette::LIGHT_CONTRAST;
-        assert_eq!(t.glass_alpha(closed, Backdrop::Unblurred), u8::MAX);
-    }
-
-    #[test]
-    fn cards_stay_on_the_monitor_and_above_the_bar() {
-        let t = Taskbar::DEFAULT;
-        for (w, h) in [(1280, 720), (1280, 800), (1920, 1080), (3840, 2160)] {
-            // The start menu stands on the bar, in the corner.
-            let (x, y, cw, ch) = t.hub_rect(w, h);
-            assert!(x == 0 && y >= 0 && cw <= w, "{w}x{h}");
-            assert_eq!(y + ch as i32, h as i32 - t.height);
-        }
-        let (x, y, w, h) = t.hub_rect(0, 0);
-        assert!(x >= 0 && y >= 0 && w >= 1 && h >= 1);
     }
 }

@@ -239,119 +239,6 @@ impl Default for WindowChrome {
     }
 }
 
-/// Launcher surface-overlay opacities (each applied over a `Palette` colour).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Launcher {
-    /// Canonical launcher surface width in logical pixels.
-    pub width: i32,
-    /// Canonical launcher surface height in logical pixels.
-    pub height: i32,
-    /// Gap between the launcher and the panel reservation.
-    pub panel_gap: i32,
-    /// Raster size requested for application icons in logical pixels.
-    pub app_icon_size: i32,
-    pub header_height: i32,
-    pub footer_height: i32,
-    pub sidebar_width: i32,
-    pub outer_pad: i32,
-    pub content_pad: i32,
-    pub search_height: i32,
-    pub sidebar_heading_height: i32,
-    pub favorite_row_height: i32,
-    pub app_heading_height: i32,
-    pub app_card_height: i32,
-    pub grid_gap: i32,
-    pub grid_columns: i32,
-    pub footer_button_size: i32,
-    pub footer_button_gap: i32,
-    /// Outer band behind the grid (0 = fully transparent: the compositor glass shows).
-    pub band_alpha: u8,
-    /// Resting cell background (0 = transparent).
-    pub cell_alpha: u8,
-    /// Hovered cell overlay (over `Palette::surface`).
-    pub hover_alpha: u8,
-    /// Selected cell overlay over the neutral `surface_alt` colour.
-    pub selected_alpha: u8,
-    /// Search-field fill (over `Palette::surface`).
-    pub search_field_alpha: u8,
-    /// Quiet accent hairline while the launcher search owns keyboard focus.
-    pub search_focus_alpha: u8,
-    /// Bento accent strip (over `Palette::accent`).
-    pub bento_accent_alpha: u8,
-    /// Power button when "armed" (over `Palette::error`).
-    pub power_armed_alpha: u8,
-    /// Section divider hairline (over `Palette::accent`).
-    pub divider_alpha: u8,
-}
-
-impl Launcher {
-    /// Search-only launcher; Settings retains its independent larger viewport.
-    pub const SEARCH: Launcher = Launcher {
-        width: 640,
-        height: 480,
-        header_height: 96,
-        footer_height: 40,
-        app_card_height: 56,
-        grid_gap: 4,
-        grid_columns: 1,
-        sidebar_width: 0,
-        content_pad: 16,
-        app_heading_height: 0,
-        ..Self::DEFAULT
-    };
-
-    /// Shared outer geometry for Hub overview and its inline search state.
-    pub const HUB: Launcher = Launcher {
-        width: crate::Hub::DEFAULT.width,
-        height: crate::Hub::DEFAULT.height,
-        header_height: 104,
-        footer_height: 48,
-        app_card_height: 60,
-        grid_gap: 4,
-        grid_columns: 1,
-        sidebar_width: 0,
-        content_pad: 24,
-        app_heading_height: 0,
-        ..Self::DEFAULT
-    };
-
-    pub const DEFAULT: Launcher = Launcher {
-        width: 880,
-        height: 620,
-        panel_gap: 2,
-        app_icon_size: 32,
-        header_height: 76,
-        footer_height: 64,
-        sidebar_width: 224,
-        outer_pad: 16,
-        content_pad: 24,
-        search_height: 44,
-        sidebar_heading_height: 36,
-        favorite_row_height: 48,
-        app_heading_height: 56,
-        app_card_height: 68,
-        grid_gap: 8,
-        grid_columns: 2,
-        footer_button_size: 36,
-        footer_button_gap: 4,
-        band_alpha: 0,
-        cell_alpha: 0,
-        hover_alpha: 42,
-        selected_alpha: 56,
-        search_field_alpha: 24,
-        search_focus_alpha: 52,
-        bento_accent_alpha: 105,
-        power_armed_alpha: 46,
-        divider_alpha: 44,
-    };
-}
-
-impl Default for Launcher {
-    fn default() -> Self {
-        Self::DEFAULT
-    }
-}
-
 pub use crate::settings::Settings;
 
 /// Geometry for the compact system-controls popover.
@@ -460,13 +347,6 @@ mod tests {
         // are used, so the change is deliberate and visible in one diff.
         assert_eq!(Scrollbar::DEFAULT.track_alpha, 25);
         assert_eq!(Scrollbar::DEFAULT.thumb_alpha, 180);
-        assert_eq!(Launcher::DEFAULT.hover_alpha, 42);
-        assert_eq!(Launcher::DEFAULT.width, 880);
-        assert_eq!(Launcher::DEFAULT.height, 620);
-        assert_eq!(Launcher::DEFAULT.panel_gap, 2);
-        assert_eq!(Launcher::DEFAULT.app_icon_size, 32);
-        assert_eq!(Launcher::DEFAULT.sidebar_width, 224);
-        assert_eq!(Launcher::DEFAULT.grid_columns, 2);
         assert_eq!(Panel::DEFAULT.surface_height(), 86);
         assert_eq!(Panel::DEFAULT.window_reservation(), 54);
         // The approved draft (Round 7): a bare number keeps the round
@@ -489,19 +369,8 @@ mod tests {
         assert_eq!(WindowChrome::DEFAULT.button_width, 38);
         assert_eq!(WindowChrome::DEFAULT.button_icon_size, 13);
         assert_eq!(WindowChrome::DEFAULT.separator_height, 1);
-        assert_eq!(Launcher::DEFAULT.selected_alpha, 56);
-        assert_eq!(Launcher::DEFAULT.search_focus_alpha, 52);
-        assert_eq!(Launcher::DEFAULT.divider_alpha, 44);
-        assert_eq!(
-            Settings::DEFAULT.sidebar_width,
-            Launcher::DEFAULT.sidebar_width
-        );
         assert_eq!(Settings::DEFAULT.display_identity_height, 112);
         assert_eq!(Settings::DEFAULT.display_control_height, 64);
-        assert_eq!(
-            Settings::DEFAULT.divider_alpha,
-            Launcher::DEFAULT.divider_alpha
-        );
         assert_eq!(Mask::DEFAULT.dim_alpha, 160);
         assert_eq!(QuickSettings::DEFAULT.width, 380);
         assert_eq!(QuickSettings::DEFAULT.height, 232);
@@ -512,7 +381,6 @@ mod tests {
     fn defaults_via_default_trait_match_consts() {
         assert_eq!(Scrollbar::default(), Scrollbar::DEFAULT);
         assert_eq!(Calendar::default(), Calendar::DEFAULT);
-        assert_eq!(Launcher::default(), Launcher::DEFAULT);
         assert_eq!(Settings::default(), Settings::DEFAULT);
         assert_eq!(Mask::default(), Mask::DEFAULT);
     }

@@ -1,7 +1,5 @@
-//! What the Hub's "Dieses Gerät" shows: processor, graphics, memory, disk
-//! and system. Read once when the Hub first opens; none of it changes while
-//! the session runs (DESIGN.md, "Ruhe statt Live-Werte"). A value that
-//! cannot be read is left out, not shown as a dash.
+//! The parts of the machine by name: processor, graphics and disk. None
+//! when a value cannot be read.
 
 use niwoe_i18n::t;
 use std::fs;
@@ -10,66 +8,8 @@ use std::path::{Path, PathBuf};
 /// Where the PCI name list lives (`hwdata`).
 const PCI_IDS: [&str; 2] = ["/usr/share/hwdata/pci.ids", "/usr/share/misc/pci.ids"];
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Part {
-    Processor,
-    Graphics,
-    Memory,
-    Disk,
-    System,
-}
-
-impl Part {
-    pub(crate) fn label(self) -> &'static str {
-        match self {
-            Part::Processor => t!("Processor"),
-            Part::Graphics => t!("Graphics"),
-            Part::Memory => t!("Memory##RAM"),
-            Part::Disk => t!("Disk"),
-            Part::System => t!("System"),
-        }
-    }
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct Hardware {
-    pub parts: Vec<(Part, String)>,
-}
-
-impl Hardware {
-    pub(crate) fn gather(os_name: &str) -> Self {
-        let read = |path: &str| fs::read_to_string(path).ok();
-        let mut parts = Vec::new();
-        if let Some(cpu) = read("/proc/cpuinfo").and_then(|s| processor(&s)) {
-            parts.push((Part::Processor, cpu));
-        }
-        if let Some(gpu) = graphics() {
-            parts.push((Part::Graphics, gpu));
-        }
-        if let Some(kib) = read("/proc/meminfo").and_then(|s| mem_total_kib(&s)) {
-            parts.push((Part::Memory, memory(kib)));
-        }
-        if let Some(disk) = read("/proc/self/mounts").and_then(|s| root_disk(&s)) {
-            parts.push((Part::Disk, disk));
-        }
-        parts.push((Part::System, system(os_name)));
-        Self { parts }
-    }
-}
-
-/// "NIWOE 0.28.9"; on another system its name comes first ("Arch Linux ·
-/// NIWOE 0.28.9").
-fn system(os_name: &str) -> String {
-    let niwoe = concat!("NIWOE ", env!("CARGO_PKG_VERSION"));
-    if os_name == "NIWOE" {
-        niwoe.to_string()
-    } else {
-        format!("{os_name} · {niwoe}")
-    }
-}
-
 /// "Intel Core i9-14900 · 32 Threads" from /proc/cpuinfo.
-fn processor(cpuinfo: &str) -> Option<String> {
+pub(super) fn processor(cpuinfo: &str) -> Option<String> {
     let model = cpuinfo
         .lines()
         .find_map(|l| l.strip_prefix("model name"))
@@ -104,29 +44,9 @@ fn clean_cpu_name(name: &str) -> String {
         .join(" ")
 }
 
-fn mem_total_kib(meminfo: &str) -> Option<u64> {
-    meminfo
-        .lines()
-        .find_map(|l| l.strip_prefix("MemTotal:"))?
-        .split_whitespace()
-        .next()?
-        .parse()
-        .ok()
-}
-
-/// "62 GiB", or with one German decimal below 10 GiB ("7,8 GiB").
-fn memory(kib: u64) -> String {
-    let gib = kib as f64 / 1_048_576.0;
-    if gib >= 10.0 {
-        format!("{} GiB", gib.round() as u64)
-    } else {
-        format!("{} GiB", niwoe_i18n::decimal(gib, 1))
-    }
-}
-
 /// The first graphics card's name: the NVIDIA driver's own, else the PCI
 /// name list, else nothing.
-fn graphics() -> Option<String> {
+pub(super) fn graphics() -> Option<String> {
     if let Some(name) = nvidia_model() {
         return Some(name);
     }
@@ -197,7 +117,7 @@ fn pci_name(ids: &str, vendor: &str, device: &str) -> Option<String> {
 }
 
 /// "WD_BLACK SN770 · 2 TB" for the disk that holds `/`.
-fn root_disk(mounts: &str) -> Option<String> {
+pub(super) fn root_disk(mounts: &str) -> Option<String> {
     let device = mounts
         .lines()
         .map(|l| l.split_whitespace().collect::<Vec<_>>())
@@ -273,20 +193,6 @@ mod tests {
         let amd = "processor : 0\nmodel name : AMD Ryzen 7 7800X3D 8-Core Processor\n";
         assert_eq!(processor(amd).as_deref(), Some("AMD Ryzen 7 7800X3D"));
         assert_eq!(processor("flags : fpu\n"), None);
-    }
-
-    #[test]
-    fn system_names_niwoe_once() {
-        let niwoe = concat!("NIWOE ", env!("CARGO_PKG_VERSION"));
-        assert_eq!(system("NIWOE"), niwoe);
-        assert_eq!(system("Arch Linux"), format!("Arch Linux · {niwoe}"));
-    }
-
-    #[test]
-    fn memory_rounds_like_a_label() {
-        assert_eq!(memory(65_000_000), "62 GiB");
-        assert_eq!(memory(8_178_000), "7,8 GiB");
-        assert_eq!(mem_total_kib("MemTotal:  8178000 kB\n"), Some(8_178_000));
     }
 
     #[test]

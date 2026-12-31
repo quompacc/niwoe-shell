@@ -161,8 +161,8 @@ impl NiwoeShell {
         command: Command,
     ) -> Result<(), String> {
         match command {
-            Command::HubToggle => self.toggle_launcher(),
-            Command::SearchToggle => self.toggle_search(qh),
+            // The Hub begins with the search.
+            Command::HubToggle | Command::SearchToggle => self.toggle_launcher(),
             Command::ClipboardToggle => self.toggle_clipboard(qh),
             Command::QuickSettingsToggle => self.toggle_status_menu(qh, false),
             Command::SettingsOpen => self.open_settings_category(qh, self.settings.category),

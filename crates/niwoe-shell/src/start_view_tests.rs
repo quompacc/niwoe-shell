@@ -114,20 +114,14 @@ fn the_menu_draws_its_selection_and_an_armed_button() {
             ("neustart", None, None),
         ] {
             let input = crate::hub_view::HubInput {
-                pinned: &[],
                 windows: &[],
-                focused_window: None,
-                hardware: &[],
                 apps: &[],
                 icons: &icons,
                 selected: None,
                 hovered: None,
-                searching: false,
-                central: false,
                 query: "",
                 results: &[],
                 shortcuts: &[],
-                store_note: "",
                 clipboard: None,
                 start: Some(Input {
                     menu: &menu,
@@ -144,9 +138,7 @@ fn the_menu_draws_its_selection_and_an_armed_button() {
                 }),
             };
             let mut canvas = vec![0; (720 * height * 4) as usize];
-            crate::bar_place::with_layout(niwoe_config::DesktopLayout::Compact, || {
-                crate::hub_view::draw_hub(&mut canvas, 720, height, &input, &config);
-            });
+            crate::hub_view::draw_hub(&mut canvas, 720, height, &input, &config);
             assert!(!seen.contains(&canvas), "{name} {state} looks like another");
             if let Ok(dir) = std::env::var("NIWOE_HUB_PREVIEW") {
                 let mut shot = canvas.clone();

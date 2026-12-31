@@ -1,4 +1,4 @@
-//! The start menu of the compact layout. Drawing and hit-testing share one
+//! The Hub at rest. Drawing and hit-testing share one
 //! layout. The search field sits where the Hub draws it, so typing moves
 //! nothing.
 
@@ -58,13 +58,14 @@ pub(crate) fn layout(width: u32, height: u32, menu: &StartMenu, pinned: usize) -
         width,
         height: S.footer_height,
     };
+    // The text begins where the search field does, a chosen row before it.
     let list = Rect {
-        x: 0,
+        x: H.padding - GAP,
         y: top,
-        width: S.list_width,
+        width: S.list_width - (H.padding - GAP) - GAP,
         height: footer.y - top,
     };
-    let x = list.width + S.gap;
+    let x = S.list_width + S.gap;
     let right = Rect {
         x,
         y: top,
@@ -228,7 +229,7 @@ pub(crate) fn draw(pm: &mut PixmapMut<'_>, size: (u32, u32), input: &Input<'_>, 
     for (index, app) in input.pinned.iter().take(order.tiles).enumerate() {
         let tile = l.tile(index);
         if marked(order.tile(index)) {
-            fill(pm, tile, ink.selected, 0);
+            fill(pm, tile, ink.selected, H.tile_radius);
         }
         let text_h = H.label_height;
         let icon = Rect {
@@ -258,12 +259,12 @@ pub(crate) fn draw(pm: &mut PixmapMut<'_>, size: (u32, u32), input: &Input<'_>, 
         symbol_row(pm, row, file_symbol(&file.name), &file.name, at, ink);
     }
 
-    fill(pm, l.store, ink.control, 0);
+    fill(pm, l.store, ink.control, H.row_radius);
     outline(
         pm,
         l.store,
         ink.rim,
-        0,
+        H.row_radius,
         niwoe_tokens::Controls::BORDER as f32,
     );
     let store = t!("Store: find new apps");
@@ -293,7 +294,7 @@ fn draw_list(
                 let mut text = [0; 4];
                 let text = letter.encode_utf8(&mut text);
                 let row = Rect {
-                    x: rect.x + H.padding,
+                    x: rect.x + GAP,
                     ..rect
                 };
                 text_at(pm, text, row.x, row, SMALL, ink.accent);
@@ -303,11 +304,11 @@ fn draw_list(
                     continue;
                 };
                 if marked(at) {
-                    fill(pm, rect, ink.selected, 0);
+                    fill(pm, rect, ink.selected, H.row_radius);
                 }
                 let size = H.app_icon_size;
                 let icon = Rect {
-                    x: rect.x + H.padding,
+                    x: rect.x + GAP,
                     width: size,
                     ..rect
                 };
@@ -321,7 +322,7 @@ fn draw_list(
     }
     // A fine line ends the column; on it, where in the list this is.
     let line = Rect {
-        x: l.list.x + l.list.width - 1,
+        x: S.list_width - 1,
         width: 1,
         ..l.list
     };
@@ -337,7 +338,7 @@ fn draw_list(
             width: S.scrollbar_width,
             height,
         };
-        fill(pm, thumb, ink.selected, 0);
+        fill(pm, thumb, ink.selected, S.scrollbar_width / 2);
     }
 }
 
@@ -351,7 +352,7 @@ fn symbol_row(
     ink: &Ink,
 ) {
     if marked {
-        fill(pm, row, ink.selected, 0);
+        fill(pm, row, ink.selected, H.row_radius);
     }
     let icon = Controls::SYMBOL_SIZE as i32;
     let y = row.y + (row.height - icon) / 2;
@@ -401,7 +402,7 @@ fn draw_footer(
             .action()
             .is_some_and(|(_, id)| input.armed == Some(id));
         if marked || armed {
-            fill(pm, button, ink.selected, 0);
+            fill(pm, button, ink.selected, S.button_size / 2);
         }
         let color = if armed {
             ink.error

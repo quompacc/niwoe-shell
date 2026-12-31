@@ -7,7 +7,7 @@
 use niwoe_i18n::t;
 use std::fs;
 
-pub(crate) mod hardware;
+mod hardware;
 
 const UNKNOWN: &str = "—";
 
@@ -18,7 +18,9 @@ pub struct SystemInfo {
     pub kernel: String,
     pub uptime: String,
     pub cpu: String,
+    pub graphics: String,
     pub memory: String,
+    pub disk: String,
 }
 
 impl SystemInfo {
@@ -52,12 +54,9 @@ impl SystemInfo {
             .map(format_uptime)
             .unwrap_or_else(|| UNKNOWN.to_string());
 
-        let cpu = read("/proc/cpuinfo")
-            .map(|s| {
-                let (model, count) = parse_cpuinfo(&s);
-                format_cpu(model, count)
-            })
-            .unwrap_or_else(|| UNKNOWN.to_string());
+        let cpu = read("/proc/cpuinfo").and_then(|s| hardware::processor(&s));
+        let disk = read("/proc/self/mounts").and_then(|s| hardware::root_disk(&s));
+        let part = |name: Option<String>| name.unwrap_or_else(|| UNKNOWN.to_string());
 
         let memory = read("/proc/meminfo")
             .map(|s| {
@@ -71,20 +70,24 @@ impl SystemInfo {
             hostname,
             kernel,
             uptime,
-            cpu,
+            cpu: part(cpu),
+            graphics: part(hardware::graphics()),
             memory,
+            disk: part(disk),
         }
     }
 
     /// Label/value pairs for the settings view, in display order.
-    pub fn rows(&self) -> [(&'static str, &str); 6] {
+    pub fn rows(&self) -> [(&'static str, &str); 8] {
         [
             (t!("System"), self.os_name.as_str()),
             (t!("Hostname"), self.hostname.as_str()),
             (t!("Kernel"), self.kernel.as_str()),
             (t!("Uptime"), self.uptime.as_str()),
             (t!("Processor"), self.cpu.as_str()),
+            (t!("Graphics"), self.graphics.as_str()),
             (t!("Memory"), self.memory.as_str()),
+            (t!("Disk"), self.disk.as_str()),
         ]
     }
 }
@@ -114,36 +117,6 @@ fn format_uptime(secs: u64) -> String {
         format!("{hours}h {minutes}m")
     } else {
         format!("{minutes}m")
-    }
-}
-
-fn parse_cpuinfo(s: &str) -> (Option<String>, usize) {
-    let mut model = None;
-    let mut count = 0usize;
-    for line in s.lines() {
-        if line.starts_with("processor") {
-            count += 1;
-        }
-        if model.is_none() {
-            if let Some(rest) = line.strip_prefix("model name") {
-                if let Some((_, value)) = rest.split_once(':') {
-                    let value = value.trim();
-                    if !value.is_empty() {
-                        model = Some(value.to_string());
-                    }
-                }
-            }
-        }
-    }
-    (model, count)
-}
-
-fn format_cpu(model: Option<String>, count: usize) -> String {
-    match (model, count) {
-        (Some(m), n) if n > 0 => format!("{m} ({n}×)"),
-        (Some(m), _) => m,
-        (None, n) if n > 0 => format!("{n} CPUs"),
-        _ => UNKNOWN.to_string(),
     }
 }
 
@@ -198,16 +171,6 @@ mod tests {
         assert_eq!(format_uptime(90), "1m");
         assert_eq!(format_uptime(3_660), "1h 1m");
         assert_eq!(format_uptime(90_061), "1d 1h 1m");
-    }
-
-    #[test]
-    fn cpuinfo_counts_processors_and_takes_first_model() {
-        let info = "processor\t: 0\nmodel name\t: AMD Ryzen 7\nprocessor\t: 1\nmodel name\t: AMD Ryzen 7\n";
-        let (model, count) = parse_cpuinfo(info);
-        assert_eq!(model.as_deref(), Some("AMD Ryzen 7"));
-        assert_eq!(count, 2);
-        assert_eq!(format_cpu(model, count), "AMD Ryzen 7 (2×)");
-        assert_eq!(format_cpu(None, 4), "4 CPUs");
     }
 
     #[test]

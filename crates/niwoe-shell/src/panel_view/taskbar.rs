@@ -1,41 +1,18 @@
-// The taskbar of the compact layout (DESIGN.md, "Kompakt"): flat, edge to
-// edge, one symbol per program. Its other buttons are those of the
-// floating bar in the taskbar's flat look (`paint_button_state`).
+// The bar at the bottom (DESIGN.md, "Leiste"): one island from side to
+// side, one symbol per program. Glass, shadow and all other buttons are
+// those of the bar at the top.
 
 const T: niwoe_tokens::Taskbar = niwoe_tokens::Taskbar::DEFAULT;
 
-/// The compact layout is on: buttons are square and as tall as the bar.
-fn flat() -> bool {
-    crate::bar_place::compact()
-}
-
-/// Height of a button in the bar.
-fn button_height() -> i32 {
-    if flat() {
-        T.height
-    } else {
-        CHIP_H
-    }
-}
-
-/// Size of a button that is round in the floating bar.
-fn round_button_size(flat_width: i32) -> (i32, i32) {
-    if flat() {
-        (flat_width, T.height)
-    } else {
-        (HUB_BUTTON, HUB_BUTTON)
-    }
-}
-
-/// A mark `width` wide at the lower edge of a button.
+/// A mark `width` wide at the lower edge of a lit button.
 fn paint_mark(canvas: &mut PixmapMut<'_>, area: Rect, width: i32, color: Color) {
     let mark = Rect {
         x: area.x + (area.width - width) / 2,
-        y: area.y + area.height - T.mark_height,
+        y: area.y + area.height - T.task_inset - T.mark_height,
         width,
         height: T.mark_height,
     };
-    if let Some(path) = rounded_rect_path(mark, 0) {
+    if let Some(path) = rounded_rect_path(mark, T.mark_height / 2) {
         paint_fill(canvas, &path, color);
     }
 }
@@ -67,6 +44,16 @@ impl TaskState {
     }
 }
 
+/// Where a program's button is lit.
+fn task_veil(area: Rect) -> Rect {
+    Rect {
+        x: area.x + T.task_inset / 2,
+        y: area.y + T.task_inset,
+        width: area.width - 2 * (T.task_inset / 2),
+        height: area.height - 2 * T.task_inset,
+    }
+}
+
 struct TaskButton {
     index: usize,
     icon: Option<Pixmap>,
@@ -82,7 +69,7 @@ impl Widget for TaskButton {
         WidgetStyle {
             size: UiSize {
                 width: ui_length(T.task_width as f32),
-                height: ui_length(T.height as f32),
+                height: ui_length(PANEL_H as f32),
             },
             flex_shrink: 0.0,
             ..Default::default()
@@ -91,7 +78,7 @@ impl Widget for TaskButton {
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
         let active = self.state == TaskState::Active;
-        paint_button_state(area, canvas, theme, state, active);
+        paint_state(task_veil(area), T.task_radius, canvas, theme, state, active);
         let size = T.task_icon_size;
         match &self.icon {
             Some(icon) => paint_icon(canvas, icon, area, size as u32),
@@ -107,7 +94,7 @@ impl Widget for TaskButton {
         let quiet = theme.palette.text_dim;
         match self.state {
             TaskState::Idle => {}
-            TaskState::Active => paint_mark(canvas, area, area.width, theme.palette.accent),
+            TaskState::Active => paint_mark(canvas, area, T.mark_active, theme.palette.accent),
             TaskState::Elsewhere => paint_mark(canvas, area, T.mark_dot, quiet),
             TaskState::Running => paint_mark(canvas, area, T.mark_width, quiet),
             TaskState::Several => {
@@ -138,7 +125,7 @@ impl Widget for MoreTasks {
         WidgetStyle {
             size: UiSize {
                 width: ui_length(T.task_width as f32),
-                height: ui_length(T.height as f32),
+                height: ui_length(PANEL_H as f32),
             },
             flex_shrink: 0.0,
             ..Default::default()
@@ -146,7 +133,7 @@ impl Widget for MoreTasks {
     }
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
-        paint_button_state(area, canvas, theme, state, false);
+        paint_state(task_veil(area), T.task_radius, canvas, theme, state, false);
         let label = format!("+{}", self.hidden);
         let (width, height) = measure_text(&label, FONT_SIZE);
         paint_text(
@@ -174,13 +161,17 @@ fn fitting_tasks(tasks: &[crate::tasks::Task], slots: usize) -> Vec<usize> {
     order
 }
 
-/// A row of buttons at one end of the bar, side by side without gaps.
+/// A row of buttons at one end of the bar.
 fn bar_end(children: Vec<Box<dyn Widget>>) -> Container {
     Container::new(
         WidgetStyle {
             flex_direction: FlexDirection::Row,
             align_items: Some(AlignItems::Center),
             flex_shrink: 0.0,
+            gap: UiSize {
+                width: ui_length(ISLAND_ITEM_GAP as f32),
+                height: ui_length(0.0_f32),
+            },
             ..Default::default()
         },
         children,
@@ -199,7 +190,8 @@ fn row_width(buttons: &[Box<dyn Widget>]) -> i32 {
 /// Start button and programs on the left; workspaces, status and clock on
 /// the right.
 fn taskbar_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
-    let width = input.width as i32;
+    let width = input.width as i32 - 2 * T.edge_gap;
+    let pad = PanelTokens::DEFAULT.island_padding_start;
     let tabs = workspace_tabs(
         width / 4,
         input.active_workspace,
@@ -229,20 +221,20 @@ fn taskbar_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
         input.updates,
         theme,
     );
-    let end_w = tabs.width + DIVIDER_W + status_w + clock_w;
+    let end_w = tabs.width + DIVIDER_W + status_w + clock_w + 3 * ISLAND_ITEM_GAP;
     let mut end = tabs.children;
     end.push(Box::new(PanelDivider));
     end.push(Box::new(status));
     end.push(Box::new(clock));
 
-    let room = width - T.start_width - end_w - T.card_gap;
-    let slots = (room / T.task_width).max(0) as usize;
+    let room = width - 2 * pad - HUB_BUTTON - end_w - T.card_gap;
+    let slots = (room / (T.task_width + ISLAND_ITEM_GAP)).max(0) as usize;
     let shown = fitting_tasks(input.tasks, slots);
     let hidden = input.tasks.len() - shown.len();
     let mut start: Vec<Box<dyn Widget>> = Vec::with_capacity(shown.len() + 2);
     start.push(Box::new(HubButton {
         open: input.open.hub,
-        // Its menu has the session: the dot of the floating bar's power
+        // The Hub has the session: the dot of the floating bar's power
         // button sits here.
         dot: input.restart_pending && !input.open.hub,
     }));
@@ -262,38 +254,40 @@ fn taskbar_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
         start.push(Box::new(MoreTasks { hidden }));
     }
 
-    Box::new(Container::new(
+    // One island in a track as wide as itself.
+    let whole = Container::new(
         WidgetStyle {
             flex_direction: FlexDirection::Row,
             justify_content: Some(JustifyContent::SpaceBetween),
             align_items: Some(AlignItems::Center),
             size: UiSize {
                 width: ui_length(width as f32),
-                height: ui_length(T.height as f32),
+                height: ui_length(PANEL_H as f32),
+            },
+            padding: TaffyRect {
+                left: ui_length(pad as f32),
+                right: ui_length(pad as f32),
+                top: ui_length(0.0_f32),
+                bottom: ui_length(0.0_f32),
             },
             ..Default::default()
         },
         vec![Box::new(bar_end(start)), Box::new(bar_end(end))],
+    );
+    Box::new(Container::new(
+        WidgetStyle {
+            size: UiSize {
+                width: ui_length(input.width as f32),
+                height: ui_length(T.surface_height() as f32),
+            },
+            padding: TaffyRect {
+                left: ui_length(T.edge_gap as f32),
+                right: ui_length(T.edge_gap as f32),
+                top: ui_length(T.shadow_room as f32),
+                bottom: ui_length(T.edge_gap as f32),
+            },
+            ..Default::default()
+        },
+        vec![Box::new(island_track(width as f32, JustifyContent::FlexStart, whole))],
     ))
-}
-
-/// The flat bar's ground: the glass tint and a fine line along its top.
-fn paint_taskbar_ground(
-    canvas: &mut PixmapMut<'_>,
-    area: Rect,
-    theme: &niwoe_config::ThemeConfig,
-) {
-    let tint = theme.glass_tint_color();
-    let alpha = theme
-        .decorations
-        .shell_surface_fill_alpha(ThemeSurface::Panel);
-    if let Some(path) = rounded_rect_path(area, 0) {
-        let fill = Color::rgba(tint.r, tint.g, tint.b, alpha);
-        paint_fill(canvas, &path, fill);
-    }
-    let line = Rect { height: 1, ..area };
-    if let Some(path) = rounded_rect_path(line, 0) {
-        let border = crate::ui::tokens::glass_border_from_config(theme);
-        paint_fill(canvas, &path, border);
-    }
 }

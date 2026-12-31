@@ -24,7 +24,6 @@
 1 result	1 Treffer
 1 song	1 Titel
 1 update	1 Aktualisierung
-1 update ready	1 Aktualisierung bereit
 12 hours	12 Stunden
 24 hours	24 Stunden
 A change to the system	Eine Änderung am System
@@ -69,8 +68,6 @@ Africa	Afrika
 After the check for updates	Erst nach der Prüfung auf Updates
 Again	Nochmal
 Albums	Alben
-All apps	Alle Programme
-All apps ›	Alle Programme ›
 All devices, including the camera	Alle Geräte, auch die Kamera
 All entries	Alle Einträge
 All file types	Alle Dateitypen einzeln
@@ -81,7 +78,6 @@ All inboxes	Alle Posteingänge
 All packages	Alle Pakete
 All packages are up to date	Alle Pakete sind aktuell
 All results in the store	Alle Treffer im Store
-All settings ›	Alle Einstellungen ›
 All windows · {count}	Alle Fenster · {count}
 Also in Arch	Auch in Arch
 Always use for {files}	Immer für {files} verwenden
@@ -300,7 +296,6 @@ Discard	Verwerfen
 Disconnect	Trennen
 Disconnected	Getrennt
 Discover	Entdecken
-Discover new apps	Neue Programme entdecken
 Disk	Datenträger
 Display	Bildschirm
 Display {number}	Bildschirm {number}
@@ -603,7 +598,6 @@ May	Mai
 May access	Darf zugreifen auf
 Medium	Mittel
 Memory	Speicher
-Memory##RAM	Arbeitsspeicher
 Microphone	Mikrofon
 Microphone off	Mikrofon aus
 Microphone off or on	Mikrofon aus oder an
@@ -854,7 +848,6 @@ Open settings	Einstellungen öffnen
 Open terminal	Terminal öffnen
 Open the overview	Übersicht öffnen
 Open windows	Offene Fenster
-Open windows · {count}	Offene Fenster · {count}
 Open with	Öffnen mit
 Open {count}	{count} öffnen
 Open {host} anyway	{host} trotzdem öffnen
@@ -1145,11 +1138,9 @@ Shift	Umschalt
 Short	Kurz
 Short. Four or five random words are better.	Kurz. Vier oder fünf zufällige Wörter sind besser.
 Shortcuts	Tastenkürzel
-Shortcuts ›	Tastenkürzel ›
 Shortcuts › {group}	Tastenkürzel › {group}
 Show	Anzeigen
 Show all apps	Alle Programme zeigen
-Show all ›	Alle anzeigen ›
 Show column as tabs	Spalte als Reiter zeigen
 Show folder	Ordner zeigen
 Show log ›	Protokoll anzeigen ›
@@ -1432,7 +1423,6 @@ This cannot be played	Das lässt sich nicht abspielen
 This cannot be saved. Please check it.	So lässt sich das nicht speichern. Bitte prüfe es.
 This cannot be undone.	Das lässt sich nicht rückgängig machen.
 This computer	Dieser Computer
-This device	Dieses Gerät
 This display	Dieser Bildschirm
 This file cannot be played	Diese Datei lässt sich nicht abspielen
 This file could not be unpacked.	Diese Datei ließ sich nicht entpacken.
@@ -1694,7 +1684,6 @@ yes	ja
 {count} selected · {size} in total	{count} ausgewählt · zusammen {size}
 {count} songs	{count} Titel
 {count} updates	{count} Aktualisierungen
-{count} updates ready	{count} Aktualisierungen bereit
 {count} weeks	{count} Wochen
 {day} {month}##panel	{day}. {month}
 {done} of {total}. You can go on working.	{done} von {total}. Du kannst normal weiterarbeiten.

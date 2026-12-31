@@ -192,7 +192,6 @@ impl NiwoeShell {
                 }
             }
             self.bar.last_clock = crate::wayland::time::formatted_time(self.appearance.clock);
-            self.launcher.hub_hardware = None;
             self.store.stale = true;
             self.store.rebuild(&self.launcher.state.apps);
             for category in [

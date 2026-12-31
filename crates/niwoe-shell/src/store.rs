@@ -250,20 +250,6 @@ pub(crate) fn listing(ui: &StoreUi) -> Listing<'_> {
     }
 }
 
-/// The second line of the store's card in the Hub: the updates ready
-/// (once the package service was asked), else an invitation.
-pub(crate) fn hub_note(updates: &crate::updates::View) -> std::borrow::Cow<'static, str> {
-    let ready = match updates.check {
-        crate::updates::CheckState::Ready => updates.count(),
-        _ => 0,
-    };
-    match ready {
-        0 => t!("Discover new apps").into(),
-        1 => t!("1 update ready").into(),
-        n => t!("{count} updates ready", count = n).into(),
-    }
-}
-
 /// The sidebar's last line: where the programs come from.
 pub(crate) fn sources_line(repositories: &[(String, bool)], flathub: bool) -> &'static str {
     if repositories.is_empty() {
