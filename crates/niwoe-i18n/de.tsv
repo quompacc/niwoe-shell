@@ -345,6 +345,7 @@ Display	Bildschirm
 Display {number}	Bildschirm {number}
 Displays	Anzeige
 Do not disturb	Nicht stören
+Do not start with the login	Nicht mehr mit der Anmeldung starten
 Documents	Dokumente
 Documents folder	Ordner Dokumente
 Does the device show the same code?	Zeigt das Gerät denselben Code?
@@ -628,6 +629,7 @@ Looking for drives	Platten werden gesucht
 Looking for it …	Wird gesucht …
 Looking through the files	Die Dateien werden durchgesehen
 Luxembourg	Luxemburg
+Mail · {count} unread	Mail · {count} ungelesen
 MORE FIELDS	WEITERE ANGABEN
 MORE IN THE STORE	MEHR IM STORE
 MORE PASSWORDS	WEITERE PASSWÖRTER
@@ -1033,6 +1035,7 @@ Question from “{name}”	Rückfrage von „{name}“
 Queue disabled	Warteschlange deaktiviert
 Quick settings and notifications	Schnelleinstellungen und Benachrichtigungen
 Quiet and frugal, or as fast as it can.	Leise und sparsam oder so schnell wie möglich.
+Quit	Beenden
 RECOMMENDED	EMPFOHLEN
 Read again	Neu einlesen
 Read and change	Lesen und ändern
@@ -1112,6 +1115,7 @@ Sleep after	Bereitschaft nach
 Sleep now	Jetzt in Bereitschaft
 SPEED	TEMPO
 SSH server	SSH-Server
+Start with the login	Mit der Anmeldung starten
 SUBTITLES	UNTERTITEL
 SYSTEM	SYSTEM
 Sat	Sa
@@ -1783,6 +1787,7 @@ yes	ja
 {count} months	{count} Monate
 {count} more	{count} weitere
 {count} more packages	{count} weitere Pakete
+{count} new mails	{count} neue Mails
 {count} of them already exist there; you will be asked.	{count} davon gibt es dort schon; du wirst gefragt.
 {count} of {total} already exist in “{place}”.	{count} von {total} gibt es in „{place}“ schon.
 {count} packages updated	{count} Pakete aktualisiert

@@ -23,6 +23,14 @@ impl Activation {
         Activation(globals.bind(qh, 1..=1, ()).ok())
     }
 
+    /// Bring `surface` to the front with the `token` of whoever asked for it.
+    pub fn activate(&self, token: String, surface: &WlSurface) -> bool {
+        if let Some(activation) = &self.0 {
+            activation.activate(token, surface);
+        }
+        self.0.is_some()
+    }
+
     /// Ask for a token for a program about to start, after the input
     /// `serial` on `surface`; it comes as the event `Done`. `false` when
     /// the compositor has none to give.

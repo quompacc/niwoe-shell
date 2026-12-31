@@ -16,7 +16,8 @@ fn main() {
     if let Err(e) = niwoe_sys::limits::keep_to_itself() {
         failed(format!("memory is not protected: {e}"));
     }
-    if let Err(e) = ui::run() {
+    let words = std::env::args().skip(1).collect();
+    if let Err(e) = ui::run(words) {
         failed(e);
     }
 }

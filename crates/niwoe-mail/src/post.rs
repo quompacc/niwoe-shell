@@ -69,6 +69,8 @@ pub enum News {
     /// Lists that show one of these are out of date.
     Changed(Changes),
     Lines(Lines),
+    /// New mail in an inbox.
+    Arrived(Vec<desk::Line>),
     /// What was looked for, as far as it is here.
     Found(Query, Lines),
     /// What the providers found, and whether all of them said so.
@@ -472,6 +474,13 @@ fn line(account: &Account, store: &Arc<Mutex<Store>>, tell: &Tell) -> Line {
         if let Event::Changed(changes) = &event {
             tell(News::Changed(changes.clone()));
         }
+        if let Event::Arrived { folder, above } = event {
+            match desk::arrived(&lock(&counted), folder, above) {
+                Ok(lines) if !lines.is_empty() => tell(News::Arrived(lines)),
+                Ok(_) => {}
+                Err(e) => tracing::warn!("arrived: {e}"),
+            }
+        }
         if event == Event::Letters {
             letters::tell_letters(&counted, tell.as_ref());
         }
@@ -513,7 +522,11 @@ fn heard(state: &mut State, event: &Event) {
                 Problem::Malformed | Problem::Refused | Problem::Store => Some(Trouble::Answer),
             };
         }
-        Event::Changed(_) | Event::Folders | Event::Letters | Event::Undone(_) => {}
+        Event::Changed(_)
+        | Event::Folders
+        | Event::Letters
+        | Event::Arrived { .. }
+        | Event::Undone(_) => {}
     }
 }
 

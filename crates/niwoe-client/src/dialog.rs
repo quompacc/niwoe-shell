@@ -108,8 +108,9 @@ where
     Ok(None)
 }
 
-pub async fn next(stream: &mut MessageStream) -> Option<zbus::Result<zbus::Message>> {
-    use zbus::export::futures_core::Stream;
+pub async fn next<S: zbus::export::futures_core::Stream + Unpin>(
+    stream: &mut S,
+) -> Option<S::Item> {
     std::future::poll_fn(|cx| std::pin::Pin::new(&mut *stream).poll_next(cx)).await
 }
 

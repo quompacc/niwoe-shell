@@ -56,6 +56,7 @@ struct Buffer {
 
 pub struct Pane {
     kind: Kind,
+    title: String,
     pub surface: WlSurface,
     surface_scale: SurfaceScale,
     /// The user's text size (`niwoe_ui::zoom`).
@@ -95,6 +96,7 @@ impl Pane {
             .map(|e| e.get_background_effect(&surface, &wl.qh, ()));
         let mut pane = Pane {
             kind,
+            title: String::new(),
             surface,
             surface_scale,
             zoom: Zoom::NONE,
@@ -243,7 +245,8 @@ impl Pane {
         niwoe_ui::scale::stay(self.scale());
     }
 
-    pub fn set_title(&self, title: &str) {
+    pub fn set_title(&mut self, title: &str) {
+        self.title = title.to_owned();
         self.toplevel.set_title(title.to_owned());
     }
 
@@ -298,6 +301,51 @@ impl Pane {
             };
             paint(on.pixels, on.width, on.height, &mut frame);
         });
+        wl.flush();
+    }
+
+    pub fn is_shown(&self) -> bool {
+        !self.hidden
+    }
+
+    /// Take the window away; the program goes on ([`crate::background`]).
+    /// Its pictures go with it.
+    pub fn put_away(&mut self) {
+        if self.hidden {
+            return;
+        }
+        self.hidden = true;
+        for mut b in self.buffers.drain(..) {
+            b.mapping.as_mut_slice().fill(0);
+            b.buffer.destroy();
+        }
+        if let Some(effect) = &self.effect {
+            effect.destroy();
+        }
+        self.toplevel.destroy();
+        self.xdg_surface.destroy();
+        self.surface.destroy();
+    }
+
+    /// Show the window. One that is there already comes to the front.
+    pub fn show<U: Wired>(&mut self, wl: &Wl<U>, look: &Look, token: Option<String>) {
+        if let (false, Some(token)) = (self.hidden, &token) {
+            if wl.activation.activate(token.clone(), &self.surface) {
+                return wl.flush();
+            }
+        }
+        // Without a leave only a new window comes to the front.
+        self.put_away();
+        let (title, size) = (std::mem::take(&mut self.title), self.size);
+        let mut kind = self.kind;
+        if size.0 > 0 && size.1 > 0 {
+            kind.size = size;
+        }
+        *self = Pane::open(wl, kind, look);
+        self.set_title(&title);
+        if let Some(token) = token {
+            wl.activation.activate(token, &self.surface);
+        }
         wl.flush();
     }
 

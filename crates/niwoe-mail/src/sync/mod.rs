@@ -118,6 +118,11 @@ pub enum Event {
     /// These are its folders now.
     Folders,
     Changed(Changes),
+    /// Mail above this UID came to an inbox.
+    Arrived {
+        folder: i64,
+        above: u32,
+    },
     /// Letters are another way now.
     Letters,
     /// The server refused what the user changed; it is as before.

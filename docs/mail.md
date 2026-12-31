@@ -163,3 +163,15 @@ Der Nutzer will nichts auf ein Paket bauen, das liegen bleibt. Darum:
 - `cargo test -p niwoe-mail --lib -- --ignored real_`: echte Anbieter suchen, echte Server grüßen, ohne Anmeldung.
 - `tools/mail/keyring.sh`: der Schlüsselbund, in einer eigenen Sitzung mit eigenem Schlüsselbund.
 - `NIWOE_MAIL_PREVIEW=<Ordner> cargo test -p niwoe-mail preview`: Bilder des Fensters.
+
+## Im Hintergrund
+
+Seit 31.12.2026: Minimieren und Schließen legen das Fenster weg, der Prozess holt weiter Mails. Er steht nur noch als
+Symbol in der Leiste (`niwoe_client::background`, auch für andere Programme): Klick öffnet das Fenster, das Menü hat
+„Mail schreiben“, „Mit der Anmeldung starten“ (ab Werk aus) und „Beenden“. Ohne Konto endet Mail mit dem Fenster.
+
+- **Neue Mails** meldet eine Benachrichtigung mit Absender und Betreff, mehrere auf einmal eine gemeinsame; ein Klick
+  öffnet die neueste. Neu ist, was im Posteingang über der zuletzt gesehenen UID liegt und ungelesen ist
+  (`Event::Arrived`): auch, was kam, während der Rechner aus war, nie das erste Abholen eines Kontos.
+- **Ein Mal je Benutzer:** Ein zweiter Start reicht seine Worte (`mailto:`) an den ersten weiter und endet.
+- Der Sperrbildschirm zeigt keine Meldungen.

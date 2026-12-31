@@ -22,4 +22,5 @@ package() {
 	_put 755 usr/bin "$_bin"/{niwoe-mail,niwoe-mail-page}
 	_put 644 usr/share/applications system/mail/org.niwoe.Mail.desktop
 	_put 644 usr/share/icons/hicolor/scalable/apps assets/icons/org.niwoe.Mail.svg
+	_put 644 usr/share/icons/hicolor/symbolic/apps assets/icons/symbolic/org.niwoe.Mail-symbolic.svg
 }

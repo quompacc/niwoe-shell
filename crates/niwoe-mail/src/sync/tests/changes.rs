@@ -209,3 +209,39 @@ async fn unread_ones_that_are_not_here_are_counted() {
     assert_eq!((h.cached("INBOX").len(), unread(&h)), (3, 1));
     h.stop().await;
 }
+
+#[tokio::test]
+async fn only_mail_that_comes_later_is_told_as_new() {
+    let mut h = Harness::start(folders(), |s| s.capabilities = ALL.into());
+    h.idling().await;
+    let inbox = h.folder("INBOX");
+    let arrived = |h: &mut Harness| {
+        let mut all = Vec::new();
+        while let Ok(event) = h.events.try_recv() {
+            if let Event::Arrived { folder, above } = event {
+                all.push((folder, above));
+            }
+        }
+        all
+    };
+    assert_eq!(arrived(&mut h), []);
+    h.fake.with(|s| {
+        let f = &mut s.folders[0];
+        for uid in [4, 5] {
+            let mut m = Msg::new(uid, true);
+            m.modseq = 90;
+            f.messages.push(m);
+        }
+        f.messages[4].flags = "\\Seen".into();
+        (f.uidnext, f.modseq) = (6, 90);
+    });
+    h.fake.push(&["* 5 EXISTS"]);
+    h.until("new mail", |h| h.cached("INBOX").len() == 5).await;
+    h.idling().await;
+    assert_eq!(arrived(&mut h), [(inbox, 3)]);
+    // What was read elsewhere is none.
+    let new = h.db(|s| s.arrived(inbox, 3)).unwrap();
+    let new: Vec<u32> = new.iter().map(|m| m.message.uid).collect();
+    assert_eq!(new, [4]);
+    h.stop().await;
+}

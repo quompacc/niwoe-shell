@@ -104,6 +104,12 @@ pub fn lines(store: &Store, scope: ListScope, count: u32) -> Result<Lines, Broke
     Ok(list(scope, &folders, rows, count, older))
 }
 
+/// New mail in an inbox, newest first.
+pub fn arrived(store: &Store, folder: i64, above: u32) -> Result<Vec<Line>, Broken> {
+    let rows = store.arrived(folder, above)?;
+    Ok(rows.into_iter().map(|row| line(row, false)).collect())
+}
+
 /// Where a search looks: everywhere but in spam and trash, unless it begins
 /// there.
 pub fn looked_through(store: &Store, scope: ListScope) -> Result<Folders, Broken> {

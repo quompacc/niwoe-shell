@@ -205,6 +205,8 @@ impl App {
             News::NotSent(letter, flaw) => self.not_sent(*letter, &flaw),
             News::NotKept(id) => self.not_kept(id),
             News::Changed(changes) => self.mails.changed(&changes),
+            // The sign in the bar tells.
+            News::Arrived(_) => return,
             News::Lines(lines) => self.mails.listed(lines),
             News::Found(query, lines) => self.mails.found(&query, lines),
             News::Further(query, ids, whole) => self.mails.found_further(&query, ids, whole),

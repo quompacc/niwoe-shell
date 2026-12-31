@@ -2,6 +2,7 @@
 
 mod app;
 mod art;
+mod behind;
 mod clip;
 mod desk;
 mod files;
@@ -33,6 +34,7 @@ mod text;
 mod tools;
 mod writing;
 
+use niwoe_client::background::{self, Asked, Start};
 use niwoe_client::clip::copy_text;
 use niwoe_client::keyboard::Keyboard;
 use niwoe_client::look::Look;
@@ -43,12 +45,14 @@ use niwoe_client::wl::Wl;
 use niwoe_i18n::t;
 use niwoe_mail::accounts::{Account, Accounts};
 use niwoe_mail::address::Address;
+use niwoe_mail::letter::Letter;
 use niwoe_mail::net::{self, Trouble};
 use niwoe_mail::post::{Goal, News, Post};
 use niwoe_mail::server::{self, Setup};
 use niwoe_mail::{find, secret, web};
 use niwoe_mime::user_dirs;
 use niwoe_scene::keys::Key;
+use niwoe_scene::window::Button;
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
 use smithay_client_toolkit::reexports::calloop::{EventLoop, LoopHandle};
@@ -89,6 +93,7 @@ enum Got {
     Place(i64, u32, PathBuf),
     /// The user could not be asked for one.
     NoDialog,
+    Asked(Asked),
     Drawn(u32, Option<web::Drawn>),
 }
 
@@ -120,13 +125,27 @@ struct Ui {
     keeps: bool,
     /// The window goes as soon as the last mail is out.
     ends: bool,
+    /// How it is called back once its window is gone.
+    behind: behind::Behind,
+    /// A letter from a link, until the database is open.
+    begins: Option<Letter>,
 }
 
-pub fn run() -> Result<(), String> {
+/// `words`: `--background`, or a `mailto:` link.
+pub fn run(mut words: Vec<String>) -> Result<(), String> {
     let look = Look::load();
     let mut event_loop: EventLoop<'static, Ui> = EventLoop::try_new().map_err(|e| e.to_string())?;
     let handle = event_loop.handle();
     let got = channel_to(&handle, Ui::got)?;
+    let quietly = words.iter().any(|w| w == background::QUIETLY);
+    words.retain(|w| w != background::QUIETLY);
+    let asks = got.clone();
+    let asked = move |asked| drop(asks.send(Got::Asked(asked)));
+    let entries = behind::entries();
+    let behind = match background::start(behind::about(), words.clone(), entries, asked) {
+        Start::Here(behind) => behind,
+        Start::Elsewhere => return Ok(()),
+    };
     let accounts = Accounts::load();
     if let Err(e) = &accounts {
         tracing::warn!("mail.toml: {e}");
@@ -147,9 +166,20 @@ pub fn run() -> Result<(), String> {
         drawings: 0,
         keeps: false,
         ends: false,
+        behind,
+        begins: None,
         handle,
     };
     ui.window.set_title(t!("Mail"));
+    if quietly {
+        if !ui.stays() {
+            return Ok(());
+        }
+        ui.put_away();
+    }
+    if let Some(word) = words.first() {
+        ui.link(word);
+    }
     program::run(&mut ui, queue, &mut event_loop)
 }
 
@@ -221,11 +251,22 @@ impl Ui {
                     // Without the engine its text is all there is to say.
                     mail.web = mail.web.take().filter(|_| web::is_there());
                 }
+                if let News::Arrived(new) = &news {
+                    self.arrived(new);
+                }
+                let counts = matches!(news, News::Shelves(..));
                 self.app.heard(news);
+                if counts {
+                    self.count();
+                }
+                if let Some(letter) = self.begins.take_if(|_| self.app.desk.ready) {
+                    self.app.write_new(letter);
+                }
                 if self.ends && !self.app.sends() {
                     self.running = false;
                 }
             }
+            Got::Asked(asked) => self.asked(asked),
             Got::NoDialog => self.app.note = Some(t!("The file dialog does not open.")),
             Got::File(letter, file) => {
                 if let Some(post) = &self.post {
@@ -276,6 +317,7 @@ impl Ui {
             Action::Redraw => {}
             Action::Close => return self.close(),
             Action::Move => self.window.grab(&self.wl, self.app.frame, serial),
+            Action::Frame(Button::Minimize) if self.stays() => return self.put_away(),
             Action::Frame(button) => self.window.ask(self.app.frame, button),
             Action::Paste => self.ask_clipboard(),
             Action::Copy(text) => copy_text(&self.wl, self.serial, &text),
@@ -408,6 +450,23 @@ impl Ui {
         }
     }
 
+    fn quit(&mut self) {
+        self.app.named();
+        self.app.leave_letter();
+        self.ask();
+        // Sending is not broken off; whoever closes once more means it.
+        if self.app.sends() && !self.ends {
+            self.ends = true;
+            self.app.note = Some(t!("A mail is still being sent. Then the window closes."));
+            self.redraw();
+            return;
+        }
+        if let Some(post) = &self.post {
+            post.settle();
+        }
+        self.running = false;
+    }
+
     /// The accounts are others now.
     fn staff(&self) {
         if let Some(post) = &self.post {
@@ -461,20 +520,10 @@ impl Program for Ui {
     }
 
     fn close(&mut self) {
-        self.app.named();
-        self.app.leave_letter();
-        self.ask();
-        // Sending is not broken off; whoever closes once more means it.
-        if self.app.sends() && !self.ends {
-            self.ends = true;
-            self.app.note = Some(t!("A mail is still being sent. Then the window closes."));
-            self.redraw();
-            return;
+        match self.stays() {
+            true => self.put_away(),
+            false => self.quit(),
         }
-        if let Some(post) = &self.post {
-            post.settle();
-        }
-        self.running = false;
     }
 
     fn draw(&mut self) {

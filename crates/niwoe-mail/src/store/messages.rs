@@ -379,6 +379,17 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// The unread ones of a folder with a higher UID, newest first.
+    pub fn arrived(&self, folder: i64, above: u32) -> Result<Vec<MessageRow>, Broken> {
+        let mut stmt = self.conn.prepare(&format!(
+            "SELECT {MESSAGE_COLUMNS} FROM message m
+             WHERE m.folder_id = ?1 AND m.uid > ?2 AND m.seen = 0 AND m.apart = 0 AND {STAYS}
+             ORDER BY m.uid DESC"
+        ))?;
+        let rows = stmt.query_map(params![folder, above], message_row)?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     pub fn message(&self, id: i64) -> Result<Option<MessageRow>, Broken> {
         let mut stmt = self.conn.prepare(&format!(
             "SELECT {MESSAGE_COLUMNS} FROM message m WHERE m.id = ?1"

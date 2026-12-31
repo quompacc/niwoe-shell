@@ -45,6 +45,8 @@ impl Engine {
             };
         }
         let modseq = mailbox.highest_modseq;
+        // Mail above this came since it was looked last, however long ago.
+        let known = state.uidnext.map(|_| state.highest_uid);
         let done = if state.uidnext.is_none() {
             self.initial_sync(conn, folder, &mailbox, &mut state)
                 .await?
@@ -76,6 +78,10 @@ impl Engine {
         state.highest_modseq = modseq;
         self.db(|s| s.set_folder_sync(folder.id, &state))?;
         self.emit(changes);
+        if let Some(above) = known.filter(|&k| is_inbox(folder) && k < state.highest_uid) {
+            let folder = folder.id;
+            self.events.as_ref()(Event::Arrived { folder, above });
+        }
         Ok(())
     }
 
