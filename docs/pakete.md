@@ -109,7 +109,7 @@ Im Metapaket `niwoe-desktop` (was die Funktionen des Desktops brauchen):
 | `xwayland-satellite` | X11-Programme |
 | `xdg-desktop-portal`, `-gtk`, `-gnome` | Portale laut `niri-portals.conf` (Dateidialog, Bildschirmfreigabe, Einstellungen) |
 | `networkmanager` | Netzwerk-Seite und -Menü (`nmcli`) |
-| `bluez` | Bluetooth |
+| `bluez`, `bluez-utils` | Bluetooth; `bluetoothctl` hat bei Arch ein eigenes Paket |
 | `swayidle` | Leerlauf, Sperre im Leerlauf |
 | `brightnessctl`, `playerctl` | Helligkeits- und Medientasten |
 | `wl-mirror` | Zweiter Bildschirm zeigt das Bild des Hauptbildschirms |

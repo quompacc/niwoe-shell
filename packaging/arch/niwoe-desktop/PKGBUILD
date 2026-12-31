@@ -10,7 +10,7 @@ depends=("niwoe-shell=$_v" "niwoe-greeter=$_v" "niwoe-boot=$_v"
 	"niwoe-preview=$_v" "niwoe-player=$_v" "niwoe-music=$_v" "niwoe-files=$_v"
 	"niwoe-passwords=$_v" "niwoe-cursors=$_v" niwoe-keyring niwoe-catalog
 	xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-gnome
-	xwayland-satellite networkmanager bluez swayidle brightnessctl playerctl
+	xwayland-satellite networkmanager bluez bluez-utils swayidle brightnessctl playerctl
 	wf-recorder wl-mirror wl-clipboard ffmpeg kitty ttf-dejavu
 	ttf-nerd-fonts-symbols inter-font papirus-icon-theme qt5ct qt6ct xdg-utils
 	cups restic fuse2 flatpak)
