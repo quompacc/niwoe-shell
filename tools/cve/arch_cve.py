@@ -22,6 +22,7 @@ HERE = pathlib.Path(__file__).parent
 
 # Arch pkgbase -> Debian source name, where they differ.
 ALIASES = {
+    "boost": "boost1.90",
     "networkmanager": "network-manager", "glib2": "glib2.0", "gtk3": "gtk+3.0",
     "gtk2": "gtk+2.0", "grub": "grub2", "libpng": "libpng1.6",
     "polkit": "policykit-1", "python": "python3.14", "sqlite": "sqlite3",
