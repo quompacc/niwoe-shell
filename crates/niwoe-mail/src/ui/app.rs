@@ -20,8 +20,10 @@ use niwoe_tokens::{Input, Mail};
 use super::area::Area;
 use super::dates::{self, Dates, When};
 use super::desk::Desk;
+use super::links::{Join, Links};
 use super::mails::{Mails, Want};
 use super::page::Look;
+use super::people::{People, Who};
 use super::place::{places, Places};
 use super::setup::{Draft, Part};
 use super::tools::{Do, Doing, Tool};
@@ -82,7 +84,10 @@ pub enum Target {
     Setup(Part),
     /// A part of the calendar.
     Date(When),
-    /// Mail or calendar, in the strip at the edge.
+    /// A part of the contacts, and of the page that connects.
+    Who(Who),
+    Join(Join),
+    /// Mail, calendar or contacts, in the strip at the edge.
     Area(Area),
 }
 
@@ -121,6 +126,8 @@ pub struct App {
     pub desk: Desk,
     pub area: Area,
     pub dates: Dates,
+    pub people: People,
+    pub links: Links,
     /// The field for the name of an account, while it is written in.
     pub naming: Option<(u32, Field)>,
     /// The part the pointer selects text in.
@@ -158,6 +165,8 @@ impl App {
             desk: Desk::default(),
             area: Area::default(),
             dates: Dates::new(dates::now(), view),
+            people: People::default(),
+            links: Links::default(),
             naming: None,
             draws: None,
             doing: None,
@@ -239,10 +248,11 @@ impl App {
                 }
             }
             News::Taken(taken) => self.taken(taken),
-            News::Calendars(all) => self.dates_heard(all),
-            News::Dates(id, state) => drop(self.dates.states.insert(id, state)),
+            News::Calendars(all) => self.calendars_are(all),
+            News::Dates(id, kind, state) => drop(self.links.states.insert((id, kind), state)),
             News::Days(days, all) if days == self.dates.span() => self.dates.all = all,
             News::Days(..) => return,
+            News::People(all) => self.people_are(all),
             News::Read(id, got) => {
                 let pane = self.mails.panes(self.width, self.height).read;
                 self.mails.came(id, got, pane.map_or(0.0, |r| r.w));
@@ -277,6 +287,7 @@ impl App {
         self.mails.arrange(self.width, self.height);
         self.arrange_letter();
         self.arrange_dates();
+        self.arrange_people();
         let area = self.side_rows();
         let height = (self.side().len() as i32 * M.row) as f32;
         self.side_scroll.by(0.0, area.h, height);
@@ -330,8 +341,10 @@ impl App {
 
     /// The rows of the left column.
     pub fn side(&self) -> Vec<Target> {
-        if self.area == Area::Dates {
-            return self.dates_rows();
+        match self.area {
+            Area::Mail => {}
+            Area::Dates => return self.dates_rows(),
+            Area::People => return self.people_rows(),
         }
         let accounts = &self.accounts.all;
         let mut rows = Vec::new();
@@ -353,7 +366,7 @@ impl App {
     /// Between the head and "Add account".
     pub fn side_rows(&self) -> Rect {
         let y = match self.area {
-            Area::Mail => M.head as f32,
+            Area::Mail | Area::People => M.head as f32,
             Area::Dates => self.dates_top(),
         };
         let add = self.add_row();
@@ -387,7 +400,7 @@ impl App {
     pub fn add_target(&self) -> Target {
         match self.area {
             Area::Mail => Target::Add,
-            Area::Dates => Target::Date(When::Accounts),
+            Area::Dates | Area::People => Target::Join(Join::Page),
         }
     }
 
@@ -482,8 +495,10 @@ impl App {
             let hit = rows.find(|(i, _)| self.row(*i).contains(x, y));
             return hit.map_or(Target::Ground, |(_, target)| target);
         }
-        if self.area == Area::Dates {
-            return self.dates_at(x, y);
+        match self.area {
+            Area::Mail => {}
+            Area::Dates => return self.dates_at(x, y),
+            Area::People => return self.people_at(x, y),
         }
         match self.spot_at(x, y) {
             Some(Some(spot)) => return Target::Write(spot),
@@ -560,6 +575,7 @@ impl App {
         let fields = [Spot::To, Spot::Cc, Spot::Bcc, Spot::Subject, Spot::Text];
         match self.touch.over {
             Target::Setup(part) => writes(part),
+            Target::Who(Who::Search) => true,
             Target::Write(spot) => fields.contains(&spot),
             Target::Name | Target::Search | Target::Text => true,
             _ => false,

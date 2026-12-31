@@ -6,6 +6,7 @@ use std::path::PathBuf;
 
 use chrono::NaiveDate;
 use niwoe_i18n::t;
+use niwoe_mail::cal::Kind;
 use niwoe_mail::desk::{Line, Lines, Reading, Shelf};
 use niwoe_mail::letter::{Answer, Letter, Person};
 use niwoe_mail::net::Role;
@@ -57,7 +58,9 @@ pub enum Want {
     Accounts,
     /// The calendars: where an account has them, what is on these days, which
     /// show, and ask the providers now.
-    FindDates(u32),
+    FindPlace(u32, Kind),
+    /// Everybody in the address books.
+    People,
     Days(NaiveDate, NaiveDate),
     ShowCalendar(i64, bool),
     DatesAgain,
@@ -122,6 +125,37 @@ pub fn shelf_word(shelf: &Shelf) -> (&str, Symbol) {
     }
 }
 
+/// A list and what is open of it; where only one of them has room, `open`
+/// says which.
+pub fn panes(open: bool, width: i32, height: i32) -> Panes {
+    let (side, top) = (M.side as f32, M.head as f32);
+    let (w, h) = (width as f32 - side, height as f32 - top);
+    let whole = Rect::new(side, top, w, h);
+    // Over the list is the field to search with.
+    let under = |r: Rect| {
+        let field = Search::HEIGHT as f32;
+        Rect::new(r.x, r.y + field, r.w, r.h - field)
+    };
+    if width >= M.side + M.list + M.read_min {
+        let list = under(Rect::new(side, top, M.list as f32, h));
+        let read = Rect::new(list.right(), top, w - list.w, h);
+        return Panes {
+            list: Some(list),
+            read: Some(read),
+        };
+    }
+    match open {
+        true => Panes {
+            list: None,
+            read: Some(whole),
+        },
+        false => Panes {
+            list: Some(under(whole)),
+            read: None,
+        },
+    }
+}
+
 impl Mails {
     pub fn shelf(&self, id: i64) -> Option<&Shelf> {
         self.shelves.values().flatten().find(|s| s.id == id)
@@ -153,32 +187,7 @@ impl Mails {
     // ---- where things are ----
 
     pub fn panes(&self, width: i32, height: i32) -> Panes {
-        let (side, top) = (M.side as f32, M.head as f32);
-        let (w, h) = (width as f32 - side, height as f32 - top);
-        let whole = Rect::new(side, top, w, h);
-        // Over the list is the field to search with.
-        let under = |r: Rect| {
-            let field = Search::HEIGHT as f32;
-            Rect::new(r.x, r.y + field, r.w, r.h - field)
-        };
-        if width >= M.side + M.list + M.read_min {
-            let list = under(Rect::new(side, top, M.list as f32, h));
-            let read = Rect::new(list.right(), top, w - list.w, h);
-            return Panes {
-                list: Some(list),
-                read: Some(read),
-            };
-        }
-        match self.chosen {
-            Some(_) => Panes {
-                list: None,
-                read: Some(whole),
-            },
-            None => Panes {
-                list: Some(under(whole)),
-                read: None,
-            },
-        }
+        panes(self.chosen.is_some(), width, height)
     }
 
     pub fn line(&self, i: usize, pane: Rect) -> Rect {

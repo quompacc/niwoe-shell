@@ -1,10 +1,11 @@
-//! Where the calendars of an account are. The domain names the server
+//! Where the calendars and address books of an account are. The domain names the server
 //! itself (SRV, RFC 6764); such an answer is not signed, so only a server
 //! of the same owner counts, and the user sees it before the password goes
 //! there.
 
 use url::Url;
 
+use super::Kind;
 use crate::accounts::Account;
 use crate::dns;
 
@@ -13,13 +14,37 @@ const BROWSER: [&str; 1] = ["imap.gmail.com"];
 
 /// Known by the server of the mail: with a domain of one's own there the
 /// domain names none. Asked on 2026-12-31; all want name and password.
-const KNOWN: [(&str, &str); 6] = [
-    ("imap.mail.me.com", "https://caldav.icloud.com/"),
-    ("imap.gmx.net", "https://caldav.gmx.net/"),
-    ("imap.web.de", "https://caldav.web.de/"),
-    ("imap.mailbox.org", "https://dav.mailbox.org/"),
-    ("posteo.de", "https://posteo.de:8443/"),
-    ("mail.infomaniak.com", "https://sync.infomaniak.com/"),
+const KNOWN: [(&str, &str, &str); 6] = [
+    (
+        "imap.mail.me.com",
+        "https://caldav.icloud.com/",
+        "https://contacts.icloud.com/",
+    ),
+    (
+        "imap.gmx.net",
+        "https://caldav.gmx.net/",
+        "https://carddav.gmx.net/CardDavProxy/carddav/",
+    ),
+    (
+        "imap.web.de",
+        "https://caldav.web.de/",
+        "https://carddav.web.de/CardDavProxy/carddav/",
+    ),
+    (
+        "imap.mailbox.org",
+        "https://dav.mailbox.org/",
+        "https://dav.mailbox.org/",
+    ),
+    (
+        "posteo.de",
+        "https://posteo.de:8443/",
+        "https://posteo.de:8843/",
+    ),
+    (
+        "mail.infomaniak.com",
+        "https://sync.infomaniak.com/",
+        "https://sync.infomaniak.com/",
+    ),
 ];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -31,13 +56,13 @@ pub enum Place {
 }
 
 /// Waits for the name server: for a thread.
-pub fn find(account: &Account) -> Place {
-    known(&account.imap.host).unwrap_or_else(|| {
+pub fn find(account: &Account, kind: Kind) -> Place {
+    known(&account.imap.host, kind).unwrap_or_else(|| {
         let domain = account.address.rsplit('@').next().unwrap_or_default();
         let owner = owner(&account.imap.host);
         let ask = [Some(domain), owner.as_deref()];
         let named = ask.into_iter().flatten().find_map(|domain| {
-            let (host, port) = dns::calendar_server(domain)?;
+            let (host, port) = dns::calendar_server(domain, kind)?;
             let mine = [Some(domain), owner.as_deref()];
             named(&host, port, mine.into_iter().flatten())
         });
@@ -45,11 +70,15 @@ pub fn find(account: &Account) -> Place {
     })
 }
 
-fn known(imap: &str) -> Option<Place> {
+fn known(imap: &str, kind: Kind) -> Option<Place> {
     if BROWSER.contains(&imap) {
         return Some(Place::Browser);
     }
-    let (_, at) = KNOWN.iter().find(|(host, _)| *host == imap)?;
+    let (_, dates, people) = KNOWN.iter().find(|k| k.0 == imap)?;
+    let at = match kind {
+        Kind::Dates => dates,
+        Kind::People => people,
+    };
     Url::parse(at).ok().map(Place::At)
 }
 
@@ -115,11 +144,11 @@ mod tests {
 
     #[test]
     fn known_ones_are_found_without_a_question() {
-        assert_eq!(known("imap.gmail.com"), Some(Place::Browser));
-        assert!(matches!(known("imap.mail.me.com"), Some(Place::At(_))));
-        assert_eq!(known("imap.verein.example"), None);
-        assert!(KNOWN
-            .iter()
-            .all(|(host, _)| matches!(known(host), Some(Place::At(_)))));
+        for kind in [Kind::Dates, Kind::People] {
+            assert_eq!(known("imap.gmail.com", kind), Some(Place::Browser));
+            assert_eq!(known("imap.verein.example", kind), None);
+            let at = |k: &(&str, &str, &str)| matches!(known(k.0, kind), Some(Place::At(_)));
+            assert!(KNOWN.iter().all(at));
+        }
     }
 }

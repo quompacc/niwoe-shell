@@ -18,11 +18,11 @@ use tiny_skia::{Pixmap, PixmapMut};
 
 use super::app::{App, Target, M};
 use super::dates::{hours, title_of, When, CELLS, D};
-use super::{render_accounts, render_hours};
+use super::{render_hours, render_links};
 
 pub fn dates(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Option<Pixmap>) {
-    if app.dates.accounts {
-        return render_accounts::accounts(out, app, p);
+    if app.links.on {
+        return render_links::links(out, app, p);
     }
     head(out, app, p);
     match app.dates.view {

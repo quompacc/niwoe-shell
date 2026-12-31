@@ -1,4 +1,4 @@
-//! The strip at the left edge: mail, calendar, each with a column of its
+//! The strip at the left edge: mail, calendar, contacts, each with a column of its
 //! own beside it.
 
 use niwoe_i18n::t;
@@ -14,15 +14,17 @@ pub enum Area {
     #[default]
     Mail,
     Dates,
+    People,
 }
 
-pub const AREAS: [Area; 2] = [Area::Mail, Area::Dates];
+pub const AREAS: [Area; 3] = [Area::Mail, Area::Dates, Area::People];
 
 impl Area {
     pub fn word(self) -> &'static str {
         match self {
             Area::Mail => t!("Mail"),
             Area::Dates => t!("Calendar"),
+            Area::People => t!("Contacts"),
         }
     }
 
@@ -30,6 +32,7 @@ impl Area {
         match self {
             Area::Mail => Symbol::Mail,
             Area::Dates => Symbol::Calendar,
+            Area::People => Symbol::User,
         }
     }
 }
@@ -52,6 +55,7 @@ impl App {
         match area {
             Area::Mail => self.area = Area::Mail,
             Area::Dates => self.open_dates(),
+            Area::People => self.open_people(),
         }
         self.arrange();
     }

@@ -20,6 +20,7 @@ use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
 
 use crate::accounts::Account;
+use crate::cal::people::Contact;
 use crate::cal::{self, Calendar, Happening};
 use crate::desk::{self, Lines, Reading, Shelf};
 use crate::letter::{Attached, Flaw, Letter};
@@ -102,9 +103,11 @@ pub enum News {
     /// These calendars there are; what is in them may be different, too.
     Calendars(Vec<Calendar>),
     /// How the calendars of an account are doing.
-    Dates(u32, cal::State),
+    Dates(u32, cal::Kind, cal::State),
     /// What takes place from the first of these days to the last.
     Days((NaiveDate, NaiveDate), Vec<Happening>),
+    /// Everybody in the address books, in order.
+    People(Vec<Contact>),
 }
 
 enum Order {

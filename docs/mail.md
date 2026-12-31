@@ -96,13 +96,18 @@ sondern den Dienst (`Post::list`, `older`, `read`), und hört die Antwort als `N
   geht nicht.
 - Eine Mail, die offen und angekommen ist, gilt als gelesen. Knöpfe darüber, die rechte Maustaste in der Liste, Entf.
 
-## Kalender
+## Kalender und Kontakte
 
-`src/cal/` in der Bibliothek, `post/calendar.rs` im Dienst, `ui/dates.rs` und `ui/render_dates.rs` im Fenster. Bisher **nur
+Eine schmale Leiste am Rand (`ui/area.rs`, Strg+1 bis 3) führt zu Mail, Kalender und Kontakten; jeder Bereich hat seine
+eigene Spalte, was offen war, bleibt offen. `src/cal/` in der Bibliothek, `post/calendar.rs` im Dienst. Bisher **nur
 lesen**: Nach außen gehen `PROPFIND` und `REPORT`, andere Befehle kennt `cal/http.rs` nicht.
 
-- **Verbinden will der Nutzer selbst:** Die Seite „Kalender verbinden“ nennt zuerst den Server, erst der Knopf schickt das
-  Passwort des Mailkontos dorthin. Die Adresse steht danach als `calendar` in `mail.toml`; „Trennen“ wirft die Termine hier weg.
+- **Kalender im Fenster:** Tag, Woche, Monat und Jahr (`cal::View`, gemerkt als `view` in `mail.toml`). Zustand und Tasten in
+  `ui/dates.rs`, Plätze in `ui/dates_place.rs`, die Stunden in `ui/hours.rs`.
+- **Kontakte** (`ui/people.rs`): Liste mit Suche, daneben die Karte. Ein Adressbuch liegt wie ein Kalender in der Datenbank
+  (`kind` = 1), ein Kontakt wie ein Termin; `cal/people.rs` liest ihn (vCard). Fotos werden nicht behalten.
+- **Verbinden will der Nutzer selbst:** Die Seite „Kalender verbinden“ oder „Kontakte verbinden“ (`ui/links.rs`) nennt zuerst den Server, erst der Knopf schickt das
+  Passwort des Mailkontos dorthin. Die Adresse steht danach als `calendar` oder `contacts` in `mail.toml`; „Trennen“ wirft das Geholte hier weg.
 - **Server finden** (`cal/place.rs`): kleine Liste nach dem Mailserver, sonst der SRV-Eintrag der Domain. Er ist nicht
   signiert, darum zählt nur ein Server desselben Besitzers; dasselbe gilt für jede Umleitung und jeden Verweis des Servers.
   Google lässt nur über den Browser hinein und geht noch nicht. Von Hand eintragen (Nextcloud) geht noch nicht.
@@ -114,7 +119,7 @@ lesen**: Nach außen gehen `PROPFIND` und `REPORT`, andere Befehle kennt `cal/ht
 - Termine liegen in derselben verschlüsselten Datenbank (`calendar`, `event`). Text von außen wird bereinigt.
 - `tools/mail/caldav.sh` prüft den Abgleich gegen einen echten Server (Radicale), der nur dafür läuft.
 
-Es fehlen: anlegen und ändern, Einladungen aus Mails, Erinnerungen, Wochenansicht, Kontakte.
+Es fehlen: anlegen und ändern, Einladungen aus Mails, Erinnerungen, Vorschläge aus den Kontakten im Feld „An“, Fotos.
 
 ## Suchen
 

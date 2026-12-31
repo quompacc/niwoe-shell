@@ -7,23 +7,25 @@ mod ask;
 mod behind;
 mod clip;
 mod dates;
-mod dates_accounts;
 mod dates_place;
 mod desk;
 mod files;
 mod hours;
 mod input;
+mod links;
 mod mails;
 mod naming;
 mod page;
+mod people;
 mod place;
 #[cfg(test)]
 mod preview;
 mod render;
-mod render_accounts;
 mod render_dates;
 mod render_hours;
+mod render_links;
 mod render_mails;
+mod render_people;
 mod render_writing;
 mod search;
 mod setup;
@@ -35,6 +37,8 @@ mod tests_art;
 mod tests_dates;
 #[cfg(test)]
 mod tests_mails;
+#[cfg(test)]
+mod tests_people;
 #[cfg(test)]
 mod tests_search;
 #[cfg(test)]
@@ -56,7 +60,7 @@ use niwoe_client::wl::Wl;
 use niwoe_i18n::t;
 use niwoe_mail::accounts::{Account, Accounts};
 use niwoe_mail::address::Address;
-use niwoe_mail::cal::place::Place;
+use niwoe_mail::cal::{self, place::Place};
 use niwoe_mail::letter::Letter;
 use niwoe_mail::net::{self, Trouble};
 use niwoe_mail::post::{Goal, News, Post};
@@ -105,8 +109,8 @@ enum Got {
     NoDialog,
     Asked(Asked),
     Drawn(u32, Option<web::Drawn>),
-    /// Where the calendars of an account are.
-    Dates(u32, Place),
+    /// Where the calendars or contacts of an account are.
+    PlaceOf(u32, cal::Kind, Place),
 }
 
 enum NotAdded {
@@ -238,6 +242,8 @@ impl Ui {
             Got::Pasted(text) => {
                 if let Some(draft) = &mut self.app.setup {
                     draft.pasted(&text);
+                } else if self.app.area == area::Area::People {
+                    self.app.people_pasted(&text);
                 } else if self.app.naming.is_some() || self.app.mails.search.on {
                     let line = text.trim().chars().filter(|c| !c.is_control());
                     let line = line.collect::<String>();
@@ -297,7 +303,7 @@ impl Ui {
                     post.take(mail, part, Goal::Keep(path));
                 }
             }
-            Got::Dates(id, place) => self.app.dates_found(id, place),
+            Got::PlaceOf(id, kind, place) => self.app.place_found(id, kind, place),
             Got::Drawn(turn, drawn) => self.app.mails.drew(turn, drawn),
             _ => return,
         }

@@ -1,5 +1,5 @@
 #!/bin/sh
-# The calendar test of niwoe-mail against a real server (Radicale) that runs
+# The calendar and contacts test of niwoe-mail against a real server (Radicale) that runs
 # only for this, with made-up appointments. NIWOE_RADICALE names its python
 # when it is not the system's.
 set -eu
@@ -34,6 +34,10 @@ while [ $n -le 120 ]; do
     printf 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:x\r\nBEGIN:VEVENT\r\nUID:%s\r\nDTSTAMP:20260101T000000Z\r\nDTSTART:2026%02d%02dT080000Z\r\nDURATION:PT1H\r\nSUMMARY:Probe & <%s>\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n' \
         $n $((n % 12 + 1)) $((n % 28 + 1)) $n >"$home/a b&$n.ics"
     n=$((n + 1))
+done
+for i in 1 2 3; do
+    printf 'BEGIN:VCARD\r\nVERSION:3.0\r\nUID:p%s\r\nFN:Probe %s\r\nN:%s;Probe;;;\r\nEMAIL:p%s@probe.example\r\nPHOTO;ENCODING=b;TYPE=JPEG:AAAA\r\nEND:VCARD\r\n' \
+        $i $i $i $i >"$dir/data/collection-root/erika/people/p$i.vcf"
 done
 "$python" -m radicale --config "$dir/config" >"$dir/log" 2>&1 &
 server=$!

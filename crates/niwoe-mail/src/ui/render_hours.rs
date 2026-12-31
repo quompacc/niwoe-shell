@@ -33,7 +33,7 @@ pub fn column(out: &mut PixmapMut, app: &App, p: Palette) {
         View::Year => t!("Year"),
     });
     let shown = views.iter().position(|v| v.0 == app.dates.view);
-    let shown = shown.filter(|_| !app.dates.accounts);
+    let shown = shown.filter(|_| !app.links.on);
     let touch = |i: usize| app.touch.on(Target::Date(When::View(views[i].0)));
     segments::paint(out, bar, &words, shown, touch, p);
 

@@ -1,4 +1,5 @@
-//! The calendars: a line of its own for every account that has some.
+//! The calendars and address books: a line of its own for every account that
+//! has some.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -9,7 +10,7 @@ use tokio::task::JoinHandle;
 
 use super::{lock, password, News, Office, Order, Post, Tell};
 use crate::accounts::Account;
-use crate::cal::{dates, sync};
+use crate::cal::{dates, people, sync, Kind};
 use crate::store::Store;
 
 pub(super) enum Dates {
@@ -17,6 +18,8 @@ pub(super) enum Dates {
     Days(NaiveDate, NaiveDate),
     /// Show a calendar, or not.
     Show(i64, bool),
+    /// Everybody in the address books.
+    People,
     /// Ask the providers now.
     Again,
 }
@@ -28,7 +31,7 @@ struct Line {
 }
 
 #[derive(Default)]
-pub(super) struct Desk(HashMap<u32, Line>);
+pub(super) struct Desk(HashMap<(u32, Kind), Line>);
 
 impl Desk {
     pub(super) fn again(&self) {
@@ -42,6 +45,10 @@ impl Desk {
 impl Post {
     pub fn days(&self, from: NaiveDate, to: NaiveDate) {
         let _ = self.0.send(Order::Dates(Dates::Days(from, to)));
+    }
+
+    pub fn people(&self) {
+        let _ = self.0.send(Order::Dates(Dates::People));
     }
 
     pub fn show_calendar(&self, id: i64, shown: bool) {
@@ -66,6 +73,16 @@ impl Office {
         let Some(open) = &self.open else { return };
         match dates {
             Dates::Again => self.dates.again(),
+            Dates::People => {
+                let all = match lock(&open.store).contacts() {
+                    Ok(all) => all,
+                    Err(e) => return tracing::warn!("contacts: {e}"),
+                };
+                let read = |(id, book, raw): &(i64, i64, String)| people::read((*id, *book), raw);
+                let mut all: Vec<_> = all.iter().filter_map(read).collect();
+                people::in_order(&mut all);
+                (self.tell)(News::People(all));
+            }
             Dates::Show(id, shown) => {
                 if let Err(e) = lock(&open.store).show_calendar(id, shown) {
                     tracing::warn!("calendar: {e}");
@@ -92,43 +109,64 @@ impl Office {
     /// Bring the lines in line with the accounts.
     pub(super) async fn connect_dates(&mut self) {
         let Some(open) = &self.open else { return };
-        let wanted = self.accounts.iter().filter(|a| a.calendar.is_some());
-        let wanted: Vec<&Account> = wanted.collect();
+        let mut wanted: Vec<(Kind, &Account)> = Vec::new();
+        for kind in [Kind::Dates, Kind::People] {
+            let all = self.accounts.iter().filter(|a| a.place(kind).is_some());
+            wanted.extend(all.map(|a| (kind, a)));
+        }
         let lines = &mut self.dates.0;
-        let ended: Vec<u32> = lines
+        let same = |kind: Kind, line: &Line| {
+            let mut all = wanted.iter();
+            all.any(|(k, a)| *k == kind && line.fits(kind, a))
+        };
+        let ended: Vec<(u32, Kind)> = lines
             .iter()
-            .filter(|(_, l)| !wanted.contains(&&l.account))
-            .map(|(id, _)| *id)
+            .filter(|((_, kind), line)| !same(*kind, line))
+            .map(|(key, _)| *key)
             .collect();
-        for line in ended.iter().filter_map(|id| lines.remove(id)) {
+        for line in ended.iter().filter_map(|key| lines.remove(key)) {
             line.task.abort();
             let _ = line.task.await;
         }
-        let ids: Vec<u32> = wanted.iter().map(|a| a.id).collect();
-        let kept = lock(&open.store).keep_only_calendars(&ids);
-        if let Err(e) = kept {
-            tracing::warn!("calendars: {e}");
+        for kind in [Kind::Dates, Kind::People] {
+            let ids = wanted.iter().filter(|w| w.0 == kind).map(|w| w.1.id);
+            let ids: Vec<u32> = ids.collect();
+            if let Err(e) = lock(&open.store).keep_only_calendars(kind, &ids) {
+                tracing::warn!("calendars: {e}");
+            }
         }
         tell_calendars(&open.store, &self.tell);
-        for account in wanted {
+        for (kind, account) in wanted {
             let id = account.id;
-            if lines.contains_key(&id) {
+            if lines.contains_key(&(id, kind)) {
                 continue;
             }
             let (again, asked) = mpsc::channel(1);
             let (tell, store) = (self.tell.clone(), open.store.clone());
             let hear = move |event| match event {
-                sync::Event::State(state) => tell(News::Dates(id, state)),
+                sync::Event::State(state) => tell(News::Dates(id, kind, state)),
                 sync::Event::Changed => tell_calendars(&store, &tell),
             };
             let (store, hear) = (open.store.clone(), Arc::new(hear));
-            let task = sync::run(account.clone(), password(id), store, hear, asked);
+            let task = sync::run(account.clone(), kind, password(id), store, hear, asked);
             let line = Line {
                 account: account.clone(),
                 again,
                 task: tokio::spawn(task),
             };
-            lines.insert(id, line);
+            lines.insert((id, kind), line);
         }
+    }
+}
+
+impl Line {
+    /// It asks as this account wants it: what else changed does not matter.
+    fn fits(&self, kind: Kind, account: &Account) -> bool {
+        let own = &self.account;
+        let (a, b) = (
+            (own.id, &own.imap, &own.address),
+            (account.id, &account.imap, &account.address),
+        );
+        a == b && own.place(kind) == account.place(kind)
     }
 }

@@ -1,23 +1,38 @@
-//! What is said to a CalDAV server and what it answers, as text.
+//! What is said to a CalDAV or CardDAV server and what it answers, as text.
 
 use roxmltree::{Document, Node};
 
+use super::Kind;
 use crate::clean::clean_text;
 
 const DAV: &str = "DAV:";
 const CAL: &str = "urn:ietf:params:xml:ns:caldav";
+const CARD: &str = "urn:ietf:params:xml:ns:carddav";
 const APPLE: &str = "http://apple.com/ns/ical/";
 const SERVER: &str = "http://calendarserver.org/ns/";
 
 pub const WHO: &str = r#"<?xml version="1.0" encoding="utf-8"?><propfind xmlns="DAV:"><prop><current-user-principal/></prop></propfind>"#;
-pub const HOME: &str = r#"<?xml version="1.0" encoding="utf-8"?><propfind xmlns="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><prop><c:calendar-home-set/></prop></propfind>"#;
+const HOME: &str = r#"<?xml version="1.0" encoding="utf-8"?><propfind xmlns="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><prop><c:calendar-home-set/></prop></propfind>"#;
+const BOOKS: &str = r#"<?xml version="1.0" encoding="utf-8"?><propfind xmlns="DAV:" xmlns:c="urn:ietf:params:xml:ns:carddav"><prop><c:addressbook-home-set/></prop></propfind>"#;
 pub const CALENDARS: &str = r#"<?xml version="1.0" encoding="utf-8"?><propfind xmlns="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:a="http://apple.com/ns/ical/" xmlns:s="http://calendarserver.org/ns/"><prop><resourcetype/><displayname/><sync-token/><s:getctag/><a:calendar-color/><c:supported-calendar-component-set/></prop></propfind>"#;
 pub const TAGS: &str = r#"<?xml version="1.0" encoding="utf-8"?><propfind xmlns="DAV:"><prop><getetag/><resourcetype/></prop></propfind>"#;
 
-/// Asks for these appointments whole.
-pub fn fetch(hrefs: &[String]) -> String {
-    let mut out = String::from(
-        r#"<?xml version="1.0" encoding="utf-8"?><c:calendar-multiget xmlns="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><prop><getetag/><c:calendar-data/></prop>"#,
+/// Asks where the calendars or the address books are.
+pub fn home_of(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Dates => HOME,
+        Kind::People => BOOKS,
+    }
+}
+
+/// Asks for these appointments or contacts whole.
+pub fn fetch(kind: Kind, hrefs: &[String]) -> String {
+    let (report, space, data) = match kind {
+        Kind::Dates => ("calendar-multiget", CAL, "calendar-data"),
+        Kind::People => ("addressbook-multiget", CARD, "address-data"),
+    };
+    let mut out = format!(
+        r#"<?xml version="1.0" encoding="utf-8"?><c:{report} xmlns="DAV:" xmlns:c="{space}"><prop><getetag/><c:{data}/></prop>"#
     );
     for href in hrefs {
         out.push_str("<href>");
@@ -31,7 +46,7 @@ pub fn fetch(hrefs: &[String]) -> String {
         }
         out.push_str("</href>");
     }
-    out.push_str("</c:calendar-multiget>");
+    out.push_str(&format!("</c:{report}>"));
     out
 }
 
@@ -45,7 +60,7 @@ pub struct Found {
     pub tag: Option<String>,
 }
 
-/// An appointment: where it is, which version, its text.
+/// An appointment or a contact: where it is, which version, its text.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Item {
     pub href: String,
@@ -94,19 +109,26 @@ pub fn who(answer: &str) -> Option<String> {
     address(answer, DAV, "current-user-principal")
 }
 
-/// Where that user's calendars are.
-pub fn home(answer: &str) -> Option<String> {
-    address(answer, CAL, "calendar-home-set")
+/// Where that user's calendars or address books are.
+pub fn home(kind: Kind, answer: &str) -> Option<String> {
+    match kind {
+        Kind::Dates => address(answer, CAL, "calendar-home-set"),
+        Kind::People => address(answer, CARD, "addressbook-home-set"),
+    }
 }
 
 /// `None` when the answer makes no sense: then nothing here is given up.
-pub fn calendars(answer: &str) -> Option<Vec<Found>> {
+pub fn calendars(kind: Kind, answer: &str) -> Option<Vec<Found>> {
     let read = Document::parse(answer).ok()?;
     read.root_element()
         .has_tag_name((DAV, "multistatus"))
         .then_some(())?;
     let found = told(&read).filter_map(|(href, props)| {
-        child(of(&props, DAV, "resourcetype")?, CAL, "calendar")?;
+        let is = of(&props, DAV, "resourcetype")?;
+        match kind {
+            Kind::Dates => child(is, CAL, "calendar")?,
+            Kind::People => child(is, CARD, "addressbook")?,
+        };
         let holds = of(&props, CAL, "supported-calendar-component-set");
         let events = holds.is_none_or(|set| {
             let kinds = || set.children().filter(|n| n.has_tag_name((CAL, "comp")));
@@ -161,7 +183,9 @@ pub fn items(answer: &str) -> Option<Vec<Item>> {
         Some(Item {
             href,
             tag: of(&props, DAV, "getetag").and_then(text)?,
-            raw: of(&props, CAL, "calendar-data").and_then(text)?,
+            raw: of(&props, CAL, "calendar-data")
+                .or_else(|| of(&props, CARD, "address-data"))
+                .and_then(text)?,
         })
     });
     Some(found.collect())

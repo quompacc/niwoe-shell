@@ -8,12 +8,19 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
+## Für die nächste Version (noch nicht veröffentlicht)
+
+- **Mail, Kalender und Kontakte getrennt** (Wunsch des Nutzers): schmale Leiste mit Symbolen, jeder Bereich mit eigener
+  Spalte. Der Kalender hat Tag, Woche, Monat und Jahr, Kalenderwochen und einen kleinen Monat zum Springen.
+- **Kontakte ansehen:** Liste mit Suche, Karte, von dort eine Mail beginnen, Nummern kopieren. In der VM mit erfundenen
+  Kontakten gegen einen echten Server gesehen, auch die Umstellung der Datenbank von 0.36.0. Mit iCloud noch nicht geprüft.
+
 ## 0.36.0 (veröffentlicht am 31.12.2026)
 
 - **Kalender im Mailprogramm, erster Teil: ansehen.** Monatsblatt, Tag daneben, Kalender ein- und ausblenden, verbinden
   und trennen. Neue Abhängigkeit `calcard` mit Begleitern (Nutzer, 31.12.2026), GNOME Kalender/Kontakte nicht: eigener
   Datendienst und zweite Anmeldung. In der VM gegen einen echten Kalenderserver mit erfundenen Terminen gesehen, auch eine
-  Änderung und den Ausfall des Servers. Mit iCloud noch nicht geprüft: das verbindet der Nutzer.
+  Änderung und den Ausfall des Servers. Mit iCloud am 31.12.2026 vom Nutzer verbunden, seine Termine sind da.
 
 ## 0.35.3 (veröffentlicht am 31.12.2026)
 

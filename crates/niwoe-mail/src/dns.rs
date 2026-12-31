@@ -2,6 +2,7 @@
 //! like this one (SRV, RFC 6186 and 8314). The answers come from outside
 //! and unsigned: what they name is shown before a password goes there.
 
+use crate::cal;
 use niwoe_sys::resolve::query;
 
 use crate::address::{host, Address};
@@ -40,9 +41,13 @@ pub fn named(address: &Address) -> Option<Setup> {
     })
 }
 
-/// The calendar server a domain names (RFC 6764).
-pub fn calendar_server(domain: &str) -> Option<(String, u16)> {
-    service_at(&query(&format!("_caldavs._tcp.{domain}."), SRV)?)
+/// The calendar or contacts server a domain names (RFC 6764).
+pub fn calendar_server(domain: &str, kind: cal::Kind) -> Option<(String, u16)> {
+    let service = match kind {
+        cal::Kind::Dates => "_caldavs",
+        cal::Kind::People => "_carddavs",
+    };
+    service_at(&query(&format!("{service}._tcp.{domain}."), SRV)?)
 }
 
 /// Host and port of the preferred SRV record.

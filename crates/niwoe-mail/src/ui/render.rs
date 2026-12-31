@@ -1,6 +1,7 @@
 //! Drawing the window.
 
 use niwoe_i18n::t;
+use niwoe_mail::cal::Kind as LinkKind;
 use niwoe_mail::net::Trouble;
 use niwoe_mail::post::Shut;
 use niwoe_mail::server::{Kind, Security, Server};
@@ -20,10 +21,12 @@ use super::app::{App, Target, M};
 use super::area::{rail, Area};
 use super::dates::When;
 use super::mails::shelf_word;
+use super::people::Who;
 use super::place::{back_word, go_word, hand_word};
 use super::render_dates::{color, dates};
 use super::render_hours::column;
 use super::render_mails::{mails, over, Scratch};
+use super::render_people::people;
 use super::render_writing::writing;
 use super::setup::{Draft, Part, Stage, KINDS};
 
@@ -49,6 +52,7 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &App, frame: &mut 
             // In a narrow window the page takes the place of the list.
             let beside = app.writing_pane().x > M.side as f32;
             match (&app.desk.writing, app.shows_mails()) {
+                _ if app.area == Area::People => people(out, app, p, scratch),
                 _ if app.area == Area::Dates => dates(out, app, p, &mut scratch.read),
                 (None, false) => account(out, app, p),
                 (Some(_), _) if !beside => {}
@@ -131,9 +135,22 @@ fn row(out: &mut PixmapMut, app: &App, target: Target, r: Rect, p: Palette) {
             (sign, name, count) = (Symbol::Mail, t!("All inboxes"), mails.unread());
             !writes && mails.scope == Some(ListScope::Unified)
         }
-        Target::Date(When::Accounts) => {
-            name = t!("Connect calendars");
-            app.dates.accounts
+        Target::Join(_) => {
+            name = match app.kind() {
+                LinkKind::Dates => t!("Connect calendars"),
+                LinkKind::People => t!("Connect contacts"),
+            };
+            app.links.on
+        }
+        Target::Who(Who::All) => {
+            (sign, name) = (Symbol::User, t!("All contacts"));
+            app.people.book.is_none() && !app.links.on
+        }
+        Target::Who(Who::Book(id)) => {
+            sign = Symbol::Document;
+            let book = app.people.books.iter().find(|b| b.id == id);
+            name = book.map_or("", |b| app.book_word(b));
+            app.people.book == Some(id) && !app.links.on
         }
         Target::Date(When::Owner(id)) => {
             let account = app.accounts.all.iter().find(|a| a.id == id);

@@ -1,12 +1,11 @@
 //! The calendar: what of it shows, what takes place then, and what a press
 //! does. Where it all is: `dates_place.rs`, the hours `hours.rs`.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use chrono::{Datelike, Days, Months, NaiveDate, NaiveDateTime};
 use niwoe_i18n::t;
-use niwoe_mail::cal::place::Place;
-use niwoe_mail::cal::{Calendar, Happening, State, View};
+use niwoe_mail::cal::{Calendar, Happening, Kind, View};
 use niwoe_scene::draw::line_height;
 use niwoe_scene::input::wrap;
 use niwoe_scene::keys::Key;
@@ -41,11 +40,6 @@ pub enum When {
     Owner(u32),
     /// A calendar in the left column: shows it, or not.
     Calendar(i64),
-    /// The page with the accounts.
-    Accounts,
-    Connect(usize),
-    Disconnect(usize),
-    Again,
     Previous,
     Next,
     Today,
@@ -74,8 +68,6 @@ pub struct Entry {
 }
 
 pub struct Dates {
-    /// The page with the accounts shows.
-    pub accounts: bool,
     pub now: NaiveDateTime,
     pub view: View,
     pub day: NaiveDate,
@@ -84,9 +76,6 @@ pub struct Dates {
     pub calendars: Vec<Calendar>,
     /// Everything on the days that show.
     pub all: Vec<Happening>,
-    pub states: HashMap<u32, State>,
-    /// Where an account's calendars could be; `None` while it is looked for.
-    pub places: HashMap<u32, Option<Place>>,
     pub open: Option<(i64, NaiveDateTime)>,
     pub entries: Vec<Entry>,
     pub height: f32,
@@ -124,15 +113,12 @@ pub fn month_title(month: NaiveDate) -> String {
 impl Dates {
     pub fn new(now: NaiveDateTime, view: View) -> Dates {
         Dates {
-            accounts: false,
             now,
             view,
             day: now.date(),
             small: first(now.date()),
             calendars: Vec::new(),
             all: Vec::new(),
-            states: HashMap::new(),
-            places: HashMap::new(),
             open: None,
             entries: Vec::new(),
             height: 0.0,
@@ -302,15 +288,17 @@ impl App {
     pub fn open_dates(&mut self) {
         self.area = Area::Dates;
         let none = self.accounts.all.iter().all(|a| a.calendar.is_none());
-        self.show_accounts(none);
+        self.show_links(none);
         self.dates.open = None;
         (self.dates.day, self.dates.small) = (self.dates.today(), first(self.dates.today()));
         self.begin_view();
     }
 
-    pub fn dates_heard(&mut self, calendars: Vec<Calendar>) {
-        self.dates.calendars = calendars;
+    pub fn calendars_are(&mut self, all: Vec<Calendar>) {
+        let (dates, people) = all.into_iter().partition(|c| c.kind == Kind::Dates);
+        self.dates.calendars = dates;
         self.ask_days();
+        self.books_are(people);
     }
 
     fn ask_days(&mut self) {
@@ -335,7 +323,7 @@ impl App {
     }
 
     fn show_view(&mut self, view: View) {
-        self.dates.accounts = false;
+        self.links.on = false;
         if std::mem::replace(&mut self.dates.view, view) != view {
             self.accounts.view = view;
             self.mails.wants.push(Want::Accounts);
@@ -349,7 +337,8 @@ impl App {
         let before = self.dates.span();
         let dates = &mut self.dates;
         (dates.day, dates.open, dates.scroll) = (day, None, Scroll::default());
-        (dates.accounts, dates.small) = (false, first(day));
+        dates.small = first(day);
+        self.links.on = false;
         if self.dates.span() != before {
             self.ask_days();
         }
@@ -410,8 +399,7 @@ impl App {
                 self.dates.small = on.unwrap_or(self.dates.small);
             }
             When::Small(i) => self.turn_to(cell_day(self.dates.small, i)),
-            When::Accounts | When::Owner(_) => self.show_accounts(true),
-            When::Again => self.mails.wants.push(Want::DatesAgain),
+            When::Owner(_) => self.show_links(true),
             When::Calendar(id) => {
                 let known = self.dates.calendars.iter_mut().find(|c| c.id == id);
                 if let Some(calendar) = known {
@@ -420,8 +408,6 @@ impl App {
                     self.mails.wants.push(Want::ShowCalendar(id, shown));
                 }
             }
-            When::Connect(i) => self.connect_dates(i),
-            When::Disconnect(i) => self.disconnect_dates(i),
             When::Previous => self.turn(false),
             When::Next => self.turn(true),
             When::Today => self.turn_to(self.dates.today()),
@@ -477,7 +463,7 @@ impl App {
     }
 
     pub fn dates_wheel(&mut self, steps: f64, x: f64, y: f64) -> bool {
-        if self.dates.accounts {
+        if self.links.on {
             return false;
         }
         let list = self.day_list();
@@ -503,11 +489,11 @@ impl App {
             self.mails.wants.push(Want::DatesAgain);
             return Action::Redraw;
         }
-        if self.dates.accounts {
+        if self.links.on {
             if key != Key::Escape {
                 return Action::None;
             }
-            self.show_accounts(false);
+            self.show_links(false);
             self.ask_days();
             return Action::Redraw;
         }

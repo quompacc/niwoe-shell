@@ -2,7 +2,7 @@
 
 use chrono::NaiveDate;
 use niwoe_mail::cal::place::Place;
-use niwoe_mail::cal::{Calendar, Happening, State, View};
+use niwoe_mail::cal::{Calendar, Happening, Kind, State, View};
 use niwoe_mail::net::Trouble;
 use niwoe_mail::post::News;
 use niwoe_scene::keys::{Key, Mods};
@@ -10,6 +10,7 @@ use niwoe_scene::keys::{Key, Mods};
 use super::app::{App, Target, M};
 use super::area::{Area, AREAS};
 use super::dates::{hours, When, CELLS};
+use super::links::Join;
 use super::mails::Want;
 use super::tests::{german, with_accounts};
 
@@ -47,11 +48,12 @@ pub fn january(width: i32, height: i32) -> App {
     let calendar = |id, name: &str, color| Calendar {
         id,
         account: 0,
+        kind: Kind::Dates,
         name: name.into(),
         color,
         shown: id != 3,
     };
-    app.heard(News::Dates(0, State::Fresh));
+    app.heard(News::Dates(0, Kind::Dates, State::Fresh));
     app.heard(News::Calendars(vec![
         calendar(1, "Privat", Some([0x2f, 0x9e, 0x6e])),
         calendar(2, "Verein", Some([0xe0, 0x7a, 0x3f])),
@@ -165,11 +167,11 @@ pub fn connecting(width: i32, height: i32) -> App {
     app.resize(width, height);
     app.accounts.all[1].calendar = Some("https://caldav.gmx.net/".into());
     app.open_dates();
-    press(&mut app, When::Accounts);
-    app.heard(News::Dates(1, State::Stuck(Trouble::Rejected)));
+    app.use_link(Join::Page);
+    app.heard(News::Dates(1, Kind::Dates, State::Stuck(Trouble::Rejected)));
     let at = Place::At("https://caldav.icloud.com/".parse().unwrap());
-    app.dates_found(0, at);
-    app.dates_found(2, Place::Browser);
+    app.place_found(0, Kind::Dates, at);
+    app.place_found(2, Kind::Dates, Place::Browser);
     app
 }
 
@@ -259,19 +261,23 @@ fn a_day_has_what_lasts_over_it() {
 fn nobody_is_asked_before_the_user_connects() {
     let mut app = with_accounts(&["erika@icloud.com"]);
     app.go_to(Area::Dates);
-    assert!(app.dates.accounts);
-    assert!(app.wants().contains(&Want::FindDates(0)));
-    assert!(app.dates_button(0).is_none());
-    app.dates_found(0, Place::At("https://caldav.icloud.com/".parse().unwrap()));
+    assert!(app.links.on);
+    assert!(app.wants().contains(&Want::FindPlace(0, Kind::Dates)));
+    assert!(app.link_button(0).is_none());
+    app.place_found(
+        0,
+        Kind::Dates,
+        Place::At("https://caldav.icloud.com/".parse().unwrap()),
+    );
     assert_eq!(app.accounts.all[0].calendar, None);
-    let (what, _, r) = app.dates_button(0).unwrap();
+    let (what, _, r) = app.link_button(0).unwrap();
     let (x, y) = (f64::from(r.x + 3.0), f64::from(r.middle()));
-    assert_eq!(app.at(x, y), Target::Date(what));
-    press(&mut app, what);
+    assert_eq!(app.at(x, y), Target::Join(what));
+    app.use_link(what);
     let at = app.accounts.all[0].calendar.as_deref();
     assert_eq!(at, Some("https://caldav.icloud.com/"));
     assert_eq!(app.wants(), [Want::Staff]);
-    press(&mut app, When::Disconnect(0));
+    app.use_link(Join::Disconnect(0));
     assert_eq!(app.accounts.all[0].calendar, None);
     // Somebody else's page closes it.
     app.key(

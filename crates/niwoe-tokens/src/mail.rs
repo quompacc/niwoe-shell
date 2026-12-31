@@ -40,6 +40,11 @@ pub struct Mail {
     pub mail: i32,
     pub dot: i32,
     pub read_min: i32,
+    /// A contact in the list, the ground of its initials, and of those on
+    /// the open card.
+    pub contact: i32,
+    pub initials: i32,
+    pub initials_open: i32,
     /// The widest lines of a mail, and the room between them.
     pub page_max: i32,
     pub line_gap: i32,
@@ -79,6 +84,9 @@ impl Mail {
         mail: 76,
         dot: 8,
         read_min: 400,
+        contact: 56,
+        initials: 36,
+        initials_open: 64,
         page_max: 760,
         line_gap: 4,
         card_radius: Radius::DEFAULT.lg,

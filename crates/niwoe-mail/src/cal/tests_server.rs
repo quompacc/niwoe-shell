@@ -8,6 +8,7 @@ use zeroize::Zeroizing;
 use super::dav::{self, Item};
 use super::http::Login;
 use super::sync::{round, Tell};
+use super::Kind;
 use crate::store::tests::{again, store};
 
 /// The way iCloud answers: its own names for the spaces, calendars beside
@@ -30,7 +31,7 @@ const LIST: &str = r##"<?xml version="1.0" encoding="UTF-8"?>
 
 #[test]
 fn only_calendars_with_appointments_count() {
-    let all = dav::calendars(LIST).unwrap();
+    let all = dav::calendars(Kind::Dates, LIST).unwrap();
     assert_eq!(all.len(), 1);
     assert_eq!(
         (&*all[0].name, all[0].color),
@@ -44,7 +45,7 @@ fn only_calendars_with_appointments_count() {
         "not xml",
         "<!DOCTYPE a [<!ENTITY b 'c'>]><a>&b;</a>",
     ] {
-        assert_eq!(dav::calendars(odd), None);
+        assert_eq!(dav::calendars(Kind::Dates, odd), None);
         assert_eq!(dav::tags(odd), None);
     }
 }
@@ -52,14 +53,14 @@ fn only_calendars_with_appointments_count() {
 #[test]
 fn a_changed_calendar_keeps_its_number_and_a_gone_one_its_events_not() {
     let (_dir, mut store) = store();
-    let mut found = dav::calendars(LIST).unwrap();
-    assert!(store.set_calendars(1, &found).unwrap());
-    assert!(!store.set_calendars(1, &found).unwrap());
+    let mut found = dav::calendars(Kind::Dates, LIST).unwrap();
+    assert!(store.set_calendars(1, Kind::Dates, &found).unwrap());
+    assert!(!store.set_calendars(1, Kind::Dates, &found).unwrap());
     let (id, tag) = store.calendar_at(1, "/1/calendars/home/").unwrap().unwrap();
     assert_eq!(tag, None);
     store.show_calendar(id, false).unwrap();
     found[0].name = "Zuhause".into();
-    assert!(store.set_calendars(1, &found).unwrap());
+    assert!(store.set_calendars(1, Kind::Dates, &found).unwrap());
     let kept = store.calendars().unwrap();
     assert_eq!(
         (kept[0].id, &*kept[0].name, kept[0].shown),
@@ -91,7 +92,7 @@ fn a_changed_calendar_keeps_its_number_and_a_gone_one_its_events_not() {
         (new, gone),
         (vec!["a".to_owned(), "c".into()], vec!["b".to_owned()])
     );
-    store.keep_only_calendars(&[2]).unwrap();
+    store.keep_only_calendars(Kind::Dates, &[2]).unwrap();
     assert!(store.calendars().unwrap().is_empty());
     assert!(store.events(june.0, june.1).unwrap().is_empty());
 }
@@ -108,10 +109,10 @@ fn a_real_server_is_followed() {
         user: "erika".into(),
         password: Zeroizing::new(password.into()),
     };
-    let wrong = round(1, &with("falsch"), &at, &store, &tell);
+    let wrong = round((1, Kind::Dates), &with("falsch"), &at, &store, &tell);
     assert_eq!(wrong, Err(crate::net::Trouble::Rejected));
     let count = || {
-        round(1, &with("ge\"h:eim\\"), &at, &store, &tell).unwrap();
+        round((1, Kind::Dates), &with("ge\"h:eim\\"), &at, &store, &tell).unwrap();
         let store = again(&dir);
         let year = |y: i32| chrono::NaiveDate::from_ymd_opt(y, 1, 1).unwrap();
         (
@@ -121,6 +122,15 @@ fn a_real_server_is_followed() {
     };
     assert_eq!(count(), (1, 120));
     assert_eq!(count(), (1, 120));
+    // The address book beside it, without its pictures.
+    let people = || {
+        let login = with("ge\"h:eim\\");
+        round((1, Kind::People), &login, &at, &store, &tell).unwrap();
+        again(&dir).contacts().unwrap()
+    };
+    assert_eq!(people().len(), 3);
+    assert!(people().iter().all(|(_, _, raw)| !raw.contains("PHOTO")));
+    assert_eq!(count(), (2, 120));
     // The script takes one away and changes another in between.
     let change = std::env::var("NIWOE_TEST_CALDAV_CHANGE").unwrap();
     assert!(std::process::Command::new("sh")
@@ -128,5 +138,5 @@ fn a_real_server_is_followed() {
         .status()
         .unwrap()
         .success());
-    assert_eq!(count(), (1, 119));
+    assert_eq!(count(), (2, 119));
 }

@@ -1,4 +1,4 @@
-//! Keeps the calendars of an account in line with its server. Asked are
+//! Keeps the calendars or address books of an account in line with its server. Asked are
 //! the calendars, then for each that changed the versions of what is in it,
 //! then what is new, whole. What is gone there goes here.
 
@@ -11,7 +11,7 @@ use url::Url;
 use super::dav::{self, Item};
 use super::http::{ask, Ask, Login};
 use super::place::may_lead;
-use super::State;
+use super::{people, Kind, State};
 use crate::accounts::Account;
 use crate::net::Trouble;
 use crate::store::{Broken, Store};
@@ -21,6 +21,8 @@ use crate::sync::Password;
 const EVERY: Duration = Duration::from_secs(15 * 60);
 /// So many appointments at once.
 const BATCH: usize = 50;
+/// Contacts may have their pictures in them.
+const FEW: usize = 20;
 
 /// What the window hears.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,13 +37,14 @@ pub type Tell = Arc<dyn Fn(Event) + Send + Sync>;
 /// Until the channel is closed; anything on it asks at once.
 pub async fn run(
     account: Account,
+    kind: Kind,
     password: Password,
     store: Arc<Mutex<Store>>,
     tell: Tell,
     mut again: mpsc::Receiver<()>,
 ) {
     let Some(at) = account
-        .calendar
+        .place(kind)
         .as_deref()
         .and_then(|at| Url::parse(at).ok())
     else {
@@ -55,7 +58,7 @@ pub async fn run(
         let (password, store, hear) = (password.clone(), store.clone(), tell.clone());
         let round = tokio::task::spawn_blocking(move || {
             let password = password().ok_or(Trouble::Rejected)?;
-            round(id, &Login { user, password }, &at, &store, &hear)
+            round((id, kind), &Login { user, password }, &at, &store, &hear)
         });
         let done = round.await.unwrap_or(Err(Trouble::Answer));
         tell(Event::State(match done {
@@ -102,32 +105,36 @@ fn link(from: &Url, href: &str) -> Result<Url, Trouble> {
 }
 
 /// The page that lists the calendars.
-fn home(login: &Login, at: &Url) -> Result<Url, Trouble> {
+fn home(kind: Kind, login: &Login, at: &Url) -> Result<Url, Trouble> {
     let one = Ask::Find { inside: false };
     let who = |at: &Url| {
         let (at, said) = ask(login, at, one, dav::WHO)?;
         link(&at, &dav::who(&said).ok_or(Trouble::Answer)?)
     };
+    let known = match kind {
+        Kind::Dates => "/.well-known/caldav",
+        Kind::People => "/.well-known/carddav",
+    };
     // Some tell only at the place made for asking.
     let who = who(at).or_else(|why| match why {
-        Trouble::Answer => who(&link(at, "/.well-known/caldav")?),
+        Trouble::Answer => who(&link(at, known)?),
         other => Err(other),
     })?;
-    let (at, said) = ask(login, &who, one, dav::HOME)?;
-    link(&at, &dav::home(&said).ok_or(Trouble::Answer)?)
+    let (at, said) = ask(login, &who, one, dav::home_of(kind))?;
+    link(&at, &dav::home(kind, &said).ok_or(Trouble::Answer)?)
 }
 
 pub(super) fn round(
-    account: u32,
+    (account, kind): (u32, Kind),
     login: &Login,
     at: &Url,
     store: &Mutex<Store>,
     tell: &Tell,
 ) -> Result<(), Trouble> {
     let inside = Ask::Find { inside: true };
-    let (home, said) = ask(login, &home(login, at)?, inside, dav::CALENDARS)?;
-    let found = dav::calendars(&said).ok_or(Trouble::Answer)?;
-    if locked(store, |s| s.set_calendars(account, &found))? {
+    let (home, said) = ask(login, &home(kind, login, at)?, inside, dav::CALENDARS)?;
+    let found = dav::calendars(kind, &said).ok_or(Trouble::Answer)?;
+    if locked(store, |s| s.set_calendars(account, kind, &found))? {
         tell(Event::Changed);
     }
     for calendar in found {
@@ -144,9 +151,16 @@ pub(super) fn round(
             tell(Event::Changed);
         }
         let mut whole = true;
-        for some in new.chunks(BATCH) {
-            let (_, said) = ask(login, &at, Ask::Report, &dav::fetch(some))?;
-            let items: Vec<Item> = dav::items(&said).ok_or(Trouble::Answer)?;
+        let batch = match kind {
+            Kind::Dates => BATCH,
+            Kind::People => FEW,
+        };
+        for some in new.chunks(batch) {
+            let (_, said) = ask(login, &at, Ask::Report, &dav::fetch(kind, some))?;
+            let mut items: Vec<Item> = dav::items(&said).ok_or(Trouble::Answer)?;
+            if kind == Kind::People {
+                items.iter_mut().for_each(|i| i.raw = people::slim(&i.raw));
+            }
             whole &= items.len() == some.len();
             locked(store, |s| s.keep_events(id, &items))?;
             tell(Event::Changed);

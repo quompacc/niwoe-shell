@@ -20,6 +20,7 @@ use super::tests::{click, german, searched, with_accounts, write};
 use super::tests_art;
 use super::tests_dates;
 use super::tests_mails::{self, reading};
+use super::tests_people;
 use super::tests_search;
 use super::tests_text;
 use super::tests_writing;
@@ -42,7 +43,7 @@ fn doing(connection: Connection, first: bool, kept: u32, why: Option<Trouble>) -
 fn preview() {
     let dir = std::env::var_os("NIWOE_MAIL_PREVIEW").map(PathBuf::from);
     type Page = fn() -> App;
-    let pages: [(&str, Page); 38] = [
+    let pages: [(&str, Page); 40] = [
         ("adresse", || App::new(Ok(Accounts::default()))),
         ("adresse-falsch", || {
             let mut a = App::new(Ok(Accounts::default()));
@@ -205,6 +206,8 @@ fn preview() {
         ("kalender-konten", || {
             tests_dates::connecting(M.width, M.height)
         }),
+        ("kontakte", || tests_people::contacts(M.width, M.height)),
+        ("kontakte-offen", || tests_people::opened(M.width, M.height)),
         ("unlesbar", || {
             App::new(Err("expected `=` at line 3".into()))
         }),

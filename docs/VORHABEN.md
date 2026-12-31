@@ -5,7 +5,7 @@ Vom Nutzer am 30.12.2026 bestellt, in dieser Reihenfolge. Was fertig ist, wander
 | # | Vorhaben | Womit |
 |---|---|---|
 | 1 | **Mail** (`niwoe-mail`): klein, mit nahezu jedem Anbieter, sonst jeder Wert von Hand | Kern aus dem eigenen `emailclient-rs`, Oberfläche neu |
-| 2 | **Kalender** (Lesen gebaut, [mail.md](mail.md)), dann anlegen und ändern, Einladungen, **Kontakte**: im selben Programm, dieselben Konten | CalDAV, CardDAV, `calcard` |
+| 2 | **Kalender** und **Kontakte** (Lesen gebaut, [mail.md](mail.md)), dann anlegen und ändern, Einladungen: im selben Programm, dieselben Konten | CalDAV, CardDAV, `calcard` |
 | 3 | **Suche in der Mitte** (wie Spotlight): Super + Leertaste, auch in der kompakten Ansicht | siehe unten |
 | 4 | **Taschenrechner**: Fenster, rechnet mit demselben Code wie die Suche | neu, klein |
 | 5 | **Nachtlicht**: wärmere Farben am Abend, nach Uhrzeit | Kompositor, Schalter in Seitenleiste und Anzeige |

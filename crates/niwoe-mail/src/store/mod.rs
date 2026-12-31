@@ -174,6 +174,8 @@ const STEPS: &[&str] = &[
         UNIQUE (calendar_id, href)
     ) STRICT;
     CREATE INDEX event_days ON event (first, last);",
+    // 1: an address book, and what is in it are contacts.
+    "ALTER TABLE calendar ADD COLUMN kind INTEGER NOT NULL DEFAULT 0;",
 ];
 
 /// Why the database did not do it.

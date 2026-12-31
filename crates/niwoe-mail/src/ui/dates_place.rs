@@ -92,7 +92,7 @@ impl App {
     /// The line of the time it is is in sight.
     pub fn shows_now(&self) -> bool {
         let days = self.dates.columns();
-        let hours = self.area == Area::Dates && !self.dates.accounts;
+        let hours = self.area == Area::Dates && !self.links.on;
         hours && days.contains(&self.dates.today())
     }
 
@@ -258,11 +258,8 @@ impl App {
             let part = self.dates_column_at(x, y);
             return part.map_or(Target::Ground, Target::Date);
         }
-        if self.dates.accounts {
-            let mut buttons = (0..self.accounts.all.len()).filter_map(|i| self.dates_button(i));
-            let button = buttons.find(|b| hit(b.2)).map(|b| b.0);
-            let again = || self.dates_again().filter(|r| hit(*r)).map(|_| When::Again);
-            return button.or_else(again).map_or(Target::Ground, Target::Date);
+        if self.links.on {
+            return self.links_at(x, y);
         }
         if let Some((what, _)) = self.turners().into_iter().find(|(_, r)| hit(*r)) {
             return Target::Date(what);

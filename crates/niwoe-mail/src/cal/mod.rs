@@ -1,13 +1,16 @@
-//! The calendars of the accounts (CalDAV, RFC 4791). They are only read:
-//! nothing here can change one at the provider.
+//! The calendars and the address books of the accounts (CalDAV, RFC 4791,
+//! CardDAV, RFC 6352). They are only read: nothing here can change one at the
+//! provider. An address book is kept like a calendar, a contact like an
+//! appointment; [`Kind`] tells them apart.
 //!
 //! [`place`] finds the server, [`http`] asks it, [`dav`] reads what it says,
 //! [`sync`] keeps the database in line with it, and [`dates`] works out when
-//! something takes place.
+//! something takes place, [`people`] who is in an address book.
 
 pub mod dates;
 pub mod dav;
 mod http;
+pub mod people;
 pub mod place;
 pub mod sync;
 #[cfg(test)]
@@ -21,6 +24,13 @@ pub use dav::Found;
 use crate::net::Trouble;
 use serde::{Deserialize, Serialize};
 
+/// What an account may have at a server.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Kind {
+    Dates,
+    People,
+}
+
 /// So much of the calendar shows at once.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -32,11 +42,12 @@ pub enum View {
     Year,
 }
 
-/// A calendar as it is kept here.
+/// A calendar or an address book as it is kept here.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Calendar {
     pub id: i64,
     pub account: u32,
+    pub kind: Kind,
     pub name: String,
     /// The colour it has at the provider.
     pub color: Option<[u8; 3]>,

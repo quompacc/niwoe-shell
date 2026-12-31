@@ -29,7 +29,7 @@ use super::tools::{Do, Tool};
 #[derive(Default)]
 pub struct Scratch {
     pub side: Option<Pixmap>,
-    list: Option<Pixmap>,
+    pub list: Option<Pixmap>,
     pub read: Option<Pixmap>,
 }
 

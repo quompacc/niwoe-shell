@@ -4,6 +4,7 @@
 (no subject)	(kein Betreff)
 (no title)	(ohne Titel)
 --cancel-label=Cancel	--cancel-label=Abbrechen
+(no name)	(kein Name)
 --file-filter=Pictures | *.jpg *.jpeg *.png *.webp	--file-filter=Bilder | *.jpg *.jpeg *.png *.webp
 --ok-label=Choose	--ok-label=Auswählen
 --start needs area, screen or window	--start braucht area, screen oder window
@@ -12,6 +13,7 @@
 1 album	1 Album
 1 app	1 Programm
 1 byte	1 Byte
+1 contact	1 Kontakt
 1 item	1 Objekt
 1 more package	1 weiteres Paket
 1 package updated	1 Paket aktualisiert
@@ -35,7 +37,9 @@ A restart finishes an update.	Ein Neustart schließt ein Update ab.
 A secret is stored in the slot. The database then opens	Auf den Platz kommt ein Geheimnis. Die Datenbank öffnet dann
 A##key	B
 ACTIVE	AKTIV
+Address##contact	Adresse
 After the first time, until you quit	Nach dem ersten Mal, bis du beendest
+All contacts	Alle Kontakte
 APPS	PROGRAMME
 All day	Ganztägig
 Asked by {program}	Gefragt von {program}
@@ -145,6 +149,7 @@ Before installing an app	Vor der Installation eines Programms
 Before removing an app	Vor dem Entfernen eines Programms
 Belgrade	Belgrad
 Below	Unten
+Birthday	Geburtstag
 Black and white with clear outlines	Schwarz und Weiß mit klaren Kanten
 Blind copy	Blindkopie
 Bluetooth	Bluetooth
@@ -166,6 +171,7 @@ Choose a driver	Treiber wählen
 Choose one below. It then stays and is offered in every program.	Wähle unten einen aus. Er bleibt dann und steht in jedem Programm zur Auswahl.
 COLLECTION	SAMMLUNG
 Color world	Farbwelt
+Connect contacts	Kontakte verbinden
 CONNECTIONS	VERBINDUNGEN
 Caches and the trash never are in the backup.	Zwischenspeicher und Papierkorb sind nie dabei.
 Cairo	Kairo
@@ -234,6 +240,7 @@ Connecting …	Verbinde …
 Connection	Verbindung
 Connection lost	Verbindung unterbrochen
 Connections	Verbindungen
+Contacts	Kontakte
 Continue in the store	Im Store weitersuchen
 Control other programs and services	Andere Programme und Dienste steuern
 Copenhagen	Kopenhagen
@@ -329,7 +336,9 @@ Expires tomorrow	Läuft morgen ab
 Expires##password	Läuft ab
 Extend	Erweitern
 FALSE	FALSCH
+Fax	Fax
 Fetching the appointments …	Termine werden geholt …
+Fetching the contacts …	Die Kontakte werden geholt …
 Films and running updates keep it awake.	Filme und laufende Updates halten den Rechner wach.
 Forest	Wald
 FREE	FREI
@@ -543,10 +552,11 @@ Look inside	Durchsuchen
 Looking at the place	Der Ort wird geprüft
 Looking for drives	Platten werden gesucht
 Looking for it …	Wird gesucht …
-Looking for the calendar server …	Kalenderserver wird gesucht …
+Looking for the server …	Der Server wird gesucht …
 Looking through the files	Die Dateien werden durchgesehen
 Luxembourg	Luxemburg
 Mail · {count} unread	Mail · {count} ungelesen
+Mobile	Mobil
 Mocha	Mokka
 Month	Monat
 MORE FIELDS	WEITERE ANGABEN
@@ -638,11 +648,13 @@ New password for a key	Neues Passwort für einen Schlüssel
 NIWOE catches up on missed backups.	Verpasste Sicherungen holt NIWOE nach.
 NIWOE default	Vorgabe von NIWOE
 NIWOE repository	NIWOE-Paketquelle
+NIWOE shows the contacts of your mail accounts. It asks the contacts server of the same provider, with the password of the account, and changes nothing there.	NIWOE zeigt die Kontakte deiner Mailkonten. Gefragt wird der Kontakteserver desselben Anbieters, mit dem Passwort des Kontos. Geändert wird dort nichts.
 NIWOE started with niri	NIWOE läuft mit niri
 NIWOE test page	NIWOE Testseite
 NIWOE with niri	NIWOE mit niri
 NIWOE's own compositor did not start. Everything works, windows behave a little differently. Its log: {file}	Der eigene Kompositor von NIWOE ist nicht gestartet. Alles funktioniert, nur Fenster verhalten sich etwas anders. Sein Protokoll: {file}
 NIWOE: key of the backup	NIWOE: Schlüssel der Datensicherung
+No contacts	Keine Kontakte
 No other printer found	Kein weiterer Drucker gefunden
 No printer set up yet	Noch kein Drucker eingerichtet
 NOTE	NOTIZ
@@ -751,6 +763,7 @@ Not sent: the provider takes no mail at the moment. Please try again later.	Nich
 Not sent: the server for sending cannot be reached.	Nicht gesendet: Der Server für das Senden ist nicht erreichbar.
 Not sent: the server for sending does not accept the password.	Nicht gesendet: Der Server für das Senden nimmt das Passwort nicht an.
 Not set	Nicht festgelegt
+Note	Notiz
 Nothing found	Nichts gefunden
 Nothing found. Please write the servers down.	Nichts gefunden. Bitte trage die Server ein.
 Nothing found. There are more apps on the page “Flathub”.	Nichts gefunden. Mehr Programme gibt es auf der Seite „Flathub“.
@@ -910,6 +923,7 @@ Print it	Drucken
 Printer list unavailable	Druckerliste nicht verfügbar
 Printers	Drucker
 Printing	Druckt
+Private##contact	Privat
 Processor	Prozessor
 Profile list unavailable	Profilliste nicht verfügbar
 Project website ›	Webseite des Projekts ›
@@ -1169,12 +1183,12 @@ System	System
 System bus: {error}	Systembus: {error}
 System status	Systemstatus
 System##language	System
-The calendar server gives no answer that makes sense	Der Kalenderserver antwortet nicht verständlich
-The calendar server refuses the password	Der Kalenderserver lehnt das Passwort ab
 The package libfido2 is missing	Das Paket libfido2 fehlt
 The printer could not be removed	Der Drucker wurde nicht entfernt
 The printer could not be set up	Der Drucker wurde nicht eingerichtet
-The provider names no calendar server	Der Anbieter nennt keinen Kalenderserver
+The provider names no server for it	Der Anbieter nennt keinen Server dafür
+The server gives no answer that makes sense	Der Server antwortet nichts Brauchbares
+The server refuses the password	Der Server lehnt das Passwort ab
 The two passwords differ	Die beiden Passwörter sind verschieden
 This is another YubiKey than before	Das ist ein anderer YubiKey als vorhin
 This YubiKey asks for its PIN, that does not work here	Dieser YubiKey verlangt seine PIN, das geht hier nicht
@@ -1531,6 +1545,7 @@ Without a name	Ohne Namen
 Without input	Ohne Eingabe
 Without it nobody can read the backup, not even you. Not only on this computer.	Ohne ihn kommt niemand an die Sicherung, auch du nicht. Nicht nur auf diesem Rechner aufheben.
 Without the key file nobody can open it. Keep a copy.	Ohne die Schlüsseldatei öffnet sie niemand. Hebe eine Kopie auf.
+Work	Arbeit
 Workspace above	Arbeitsfläche darüber
 Workspace below	Arbeitsfläche darunter
 Workspace {number}	Arbeitsfläche {number}
@@ -1622,11 +1637,13 @@ wf-recorder is not installed	wf-recorder ist nicht installiert
 {kind} files	{kind}-Dateien
 {kind} · from {app}	{kind} · aus {app}
 {model} · {threads} threads	{model} · {threads} Threads
+{month} {day}	{day}. {month}
 {name} copied · deleted in {seconds} s	{name} kopiert · wird in {seconds} s gelöscht
 {name} has a password of its own for mail. You set it in your account there.	{name} hat für Mail ein eigenes Passwort. Du legst es dort in deinem Konto fest.
 {name} lets mail programs in only through its page in the browser. NIWOE cannot do that yet.	{name} lässt Mailprogramme nur über seine Seite im Browser hinein. Das kann NIWOE noch nicht.
 {name} wants an app password here, not your usual one. You make it in your account there.	{name} will hier ein App-Passwort, nicht dein übliches. Du erzeugst es dort in deinem Konto.
 {name} · here	{name} · hier
+{n} contacts	{n} Kontakte
 {n} mails kept	{n} Mails gespeichert
 {page} of {pages}	{page} von {pages}
 {percent}%	{percent} %

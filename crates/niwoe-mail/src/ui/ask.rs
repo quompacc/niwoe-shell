@@ -45,12 +45,12 @@ impl Ui {
                 }
                 continue;
             }
-            if let Want::FindDates(id) = want {
+            if let Want::FindPlace(id, kind) = want {
                 let all = &self.app.accounts.all;
                 if let Some(account) = all.iter().find(|a| a.id == id).cloned() {
                     let got = self.got.clone();
-                    in_thread("find calendars", move || {
-                        let _ = got.send(Got::Dates(id, place::find(&account)));
+                    in_thread("find a server", move || {
+                        let _ = got.send(Got::PlaceOf(id, kind, place::find(&account, kind)));
                     });
                 }
                 continue;
@@ -76,6 +76,7 @@ impl Ui {
                 }
                 Want::Days(from, to) => post.days(from, to),
                 Want::ShowCalendar(id, shown) => post.show_calendar(id, shown),
+                Want::People => post.people(),
                 Want::DatesAgain => post.dates_again(),
                 Want::Show(mail, part) => post.take(mail, part, Goal::Show),
                 Want::Keep(mail, part, name) => {
@@ -87,7 +88,7 @@ impl Ui {
                     choose(got, place, move |path| Got::Place(mail, part, path));
                 }
                 Want::Open(_) | Want::Start(_) | Want::Copy(_) => {}
-                Want::Accounts | Want::Staff | Want::FindDates(_) => {}
+                Want::Accounts | Want::Staff | Want::FindPlace(..) => {}
             }
         }
     }

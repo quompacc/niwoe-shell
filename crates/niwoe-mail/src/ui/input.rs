@@ -9,6 +9,7 @@ use niwoe_scene::window::Button;
 
 use super::app::{Action, App, Target, M};
 use super::area::{Area, AREAS};
+use super::people::Who;
 use super::setup::{Draft, Wish};
 
 impl App {
@@ -19,6 +20,7 @@ impl App {
             match draws {
                 Target::Write(spot) => self.point(spot, x, y, true),
                 Target::Search => self.press_search(x, true),
+                Target::Who(_) => self.press_people(x, true),
                 Target::Text => self.mark(x, y, true),
                 _ => self.press_name(x, true),
             }
@@ -59,6 +61,10 @@ impl App {
             Target::Search => {
                 self.press_search(x, mods.shift);
                 self.draws = Some(Target::Search);
+            }
+            Target::Who(Who::Search) => {
+                self.press_people(x, mods.shift);
+                self.draws = Some(Target::Who(Who::Search));
             }
             Target::Name => {
                 self.press_name(x, mods.shift);
@@ -127,6 +133,11 @@ impl App {
             Target::Do(what) => self.act(what),
             Target::Date(what) => self.use_date(what),
             Target::Back => self.mails.close(),
+            Target::Who(what) => self.use_who(what),
+            Target::Join(what) => {
+                self.use_link(what);
+                self.arrange();
+            }
             Target::Area(area) => self.go_to(area),
             Target::Again => return Action::Again,
             Target::Anew => return Action::Anew,
@@ -161,6 +172,8 @@ impl App {
             self.side_scroll.by(way, area.h, height)
         } else if self.area == Area::Dates {
             self.dates_wheel(steps, x, y)
+        } else if self.area == Area::People {
+            self.people_wheel(steps, x)
         } else if self.desk.writing.is_some() && x >= f64::from(self.writing_pane().x) {
             let pane = self.writing_pane();
             let writing = self.desk.writing.as_mut();
@@ -193,7 +206,7 @@ impl App {
         let gone = self.accounts.all.remove(self.chosen);
         self.states.remove(&gone.id);
         self.mails.shelves.remove(&gone.id);
-        self.dates.states.remove(&gone.id);
+        self.links.states.retain(|(id, _), _| *id != gone.id);
         self.chosen = self.chosen.saturating_sub(1);
         if self.accounts.all.is_empty() {
             self.setup = Some(Draft::new());
@@ -246,6 +259,9 @@ impl App {
         }
         if self.area == Area::Dates {
             return self.dates_key(key);
+        }
+        if self.area == Area::People {
+            return self.people_key(key, mods, text);
         }
         if self.shows_mails() && mods.ctrl && key == Key::Char('f') {
             self.go_search();

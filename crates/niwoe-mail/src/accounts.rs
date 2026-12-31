@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use niwoe_sys::atomic_file::{write_atomic, MODE_PRIVATE};
 use serde::{Deserialize, Serialize};
 
-use crate::cal::View;
+use crate::cal::{Kind, View};
 use crate::server::Server;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -23,8 +23,27 @@ pub struct Account {
     /// Where its calendars are, once the user wants them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub calendar: Option<String>,
+    /// And its address books.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contacts: Option<String>,
     pub imap: Server,
     pub smtp: Server,
+}
+
+impl Account {
+    pub fn place(&self, kind: Kind) -> &Option<String> {
+        match kind {
+            Kind::Dates => &self.calendar,
+            Kind::People => &self.contacts,
+        }
+    }
+
+    pub fn set_place(&mut self, kind: Kind, at: Option<String>) {
+        match kind {
+            Kind::Dates => self.calendar = at,
+            Kind::People => self.contacts = at,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -97,6 +116,7 @@ mod tests {
             imap: setup.imap.clone(),
             smtp: setup.smtp.clone(),
             calendar: Some("https://dav.example.org/".into()),
+            contacts: None,
         };
         let mut all = Accounts::default();
         assert_eq!(all.next_id(), 0);

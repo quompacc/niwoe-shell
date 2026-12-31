@@ -1,4 +1,4 @@
-//! The calendars and what is in them. All of it can be fetched again.
+//! The calendars and address books and what is in them. All of it can be fetched again.
 
 use std::collections::HashMap;
 
@@ -7,7 +7,14 @@ use rusqlite::{params, OptionalExtension};
 
 use super::{Broken, Store};
 use crate::cal::dav::Item;
-use crate::cal::{dates, Calendar, Found};
+use crate::cal::{dates, Calendar, Found, Kind};
+
+fn as_number(kind: Kind) -> i64 {
+    match kind {
+        Kind::Dates => 0,
+        Kind::People => 1,
+    }
+}
 
 fn hex(color: [u8; 3]) -> i64 {
     let [r, g, b] = color.map(i64::from);
@@ -17,21 +24,35 @@ fn hex(color: [u8; 3]) -> i64 {
 impl Store {
     /// The account has these calendars now; whether that is news. One that
     /// stays keeps its number, one that is gone takes everything along.
-    pub fn set_calendars(&mut self, account: u32, found: &[Found]) -> Result<bool, Broken> {
+    pub fn set_calendars(
+        &mut self,
+        account: u32,
+        kind: Kind,
+        found: &[Found],
+    ) -> Result<bool, Broken> {
         let tx = self.conn.transaction()?;
         let mut news = 0;
         for one in found {
             news += tx.execute(
-                "INSERT INTO calendar (account_id, href, name, color) VALUES (?1, ?2, ?3, ?4)
+                "INSERT INTO calendar (account_id, href, name, color, kind)
+                 VALUES (?1, ?2, ?3, ?4, ?5)
                  ON CONFLICT (account_id, href) DO UPDATE SET
                      name = excluded.name, color = excluded.color
                  WHERE name IS NOT excluded.name OR color IS NOT excluded.color",
-                params![account, one.href, one.name, one.color.map(hex)],
+                params![
+                    account,
+                    one.href,
+                    one.name,
+                    one.color.map(hex),
+                    as_number(kind)
+                ],
             )?;
         }
         let known: Vec<(i64, String)> = tx
-            .prepare("SELECT id, href FROM calendar WHERE account_id = ?1")?
-            .query_map([account], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .prepare("SELECT id, href FROM calendar WHERE account_id = ?1 AND kind = ?2")?
+            .query_map(params![account, as_number(kind)], |row| {
+                Ok((row.get(0)?, row.get(1)?))
+            })?
             .collect::<rusqlite::Result<_>>()?;
         for (id, href) in known {
             if !found.iter().any(|f| f.href == href) {
@@ -42,23 +63,23 @@ impl Store {
         Ok(news > 0)
     }
 
-    /// Calendars of other accounts go.
-    pub fn keep_only_calendars(&mut self, accounts: &[u32]) -> Result<(), Broken> {
+    /// Those of other accounts go.
+    pub fn keep_only_calendars(&mut self, kind: Kind, accounts: &[u32]) -> Result<(), Broken> {
         let known: Vec<u32> = self
             .conn
-            .prepare("SELECT DISTINCT account_id FROM calendar")?
-            .query_map([], |row| row.get(0))?
+            .prepare("SELECT DISTINCT account_id FROM calendar WHERE kind = ?1")?
+            .query_map([as_number(kind)], |row| row.get(0))?
             .collect::<rusqlite::Result<_>>()?;
         for account in known.iter().filter(|a| !accounts.contains(a)) {
-            let gone = "DELETE FROM calendar WHERE account_id = ?1";
-            self.conn.execute(gone, [account])?;
+            let gone = "DELETE FROM calendar WHERE account_id = ?1 AND kind = ?2";
+            self.conn.execute(gone, params![account, as_number(kind)])?;
         }
         Ok(())
     }
 
     pub fn calendars(&self) -> Result<Vec<Calendar>, Broken> {
         let mut all = self.conn.prepare(
-            "SELECT id, account_id, name, color, shown FROM calendar
+            "SELECT id, account_id, name, color, shown, kind FROM calendar
              ORDER BY account_id, name COLLATE NOCASE, id",
         )?;
         let all = all.query_map([], |row| {
@@ -69,6 +90,10 @@ impl Store {
                 name: row.get(2)?,
                 color: color.map(|c| [(c >> 16) as u8, (c >> 8) as u8, c as u8]),
                 shown: row.get(4)?,
+                kind: match row.get(5)? {
+                    0 => Kind::Dates,
+                    _ => Kind::People,
+                },
             })
         })?;
         Ok(all.collect::<rusqlite::Result<_>>()?)
@@ -161,11 +186,21 @@ impl Store {
         let mut all = self.conn.prepare(
             "SELECT event.id, calendar_id, raw FROM event
              JOIN calendar ON calendar.id = calendar_id
-             WHERE shown AND first <= ?2 AND (last IS NULL OR last >= ?1)",
+             WHERE kind = 0 AND shown AND first <= ?2 AND (last IS NULL OR last >= ?1)",
         )?;
         let all = all.query_map([number(from), number(to)], |row| {
             Ok((row.get(0)?, row.get(1)?, row.get(2)?))
         })?;
+        Ok(all.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Every contact: its number, its address book, its text.
+    pub fn contacts(&self) -> Result<Vec<(i64, i64, String)>, Broken> {
+        let mut all = self.conn.prepare(
+            "SELECT event.id, calendar_id, raw FROM event
+             JOIN calendar ON calendar.id = calendar_id WHERE kind = 1",
+        )?;
+        let all = all.query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?;
         Ok(all.collect::<rusqlite::Result<_>>()?)
     }
 }
