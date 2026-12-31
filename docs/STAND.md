@@ -24,7 +24,8 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 - **Ein Aussehen (Nutzer, 31.12.2026):** Fenster sind deckend, ohne Unschärfe. Die eckige Fassung ist weg, `corners` und die
   `square`-Zweige sind gelöscht. Es gibt einen Hub statt dreier (Hub, Startmenü, Suche in der Mitte). Die Leiste unten ist
   eine schwebende Insel aus den Teilen der oberen. Fensterknöpfe rund wie in GNOME, dort jetzt auch Minimieren und
-  Vergrößern. Im Probemodus des Kompositors gesehen, noch nicht auf dem Rechner des Nutzers. Messung: `messwerte.md`.
+  Vergrößern. Minimierte Fenster stehen auch in der oberen Leiste. In der Test-VM
+  gesehen (0.33.0-3), das Symbol eines minimierten Fensters oben nur im Probemodus; noch nichts auf dem Rechner des Nutzers. Messung: `messwerte.md`.
 - **Hub:** ohne Technik-Einträge (`NON_LAUNCHER_DESKTOP_IDS`).
 
 ## Pflege und Überwachung (30.12.2026)
