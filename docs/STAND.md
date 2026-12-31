@@ -8,7 +8,7 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
-## 0.37.0 (31.12.2026)
+## 0.37.0 (veröffentlicht am 31.12.2026)
 
 - **Mail, Kalender und Kontakte getrennt** (Wunsch des Nutzers): schmale Leiste mit Symbolen, jeder Bereich mit eigener
   Spalte. Der Kalender hat Tag, Woche, Monat und Jahr, Kalenderwochen und einen kleinen Monat zum Springen.
