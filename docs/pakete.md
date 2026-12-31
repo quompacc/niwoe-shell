@@ -229,7 +229,8 @@ den Dateien, bevor es sie signiert, und prüft jede Signatur mit dem
 
 ## Der Schlüssel
 
-Der echte Schlüssel ist noch nicht angelegt. So geht es:
+Angelegt am 31.12.2026, Fingerabdruck `4EFE B718 E350 1138 C920 338D 7CAA F6C4 233F B0CB`. Der Unterschlüssel zum
+Signieren endet am 30.12.2028. So geht es:
 
 1. `packaging/arch/keygen.sh ORDNER` fragt ein Passwort ab und legt zwei Schlüssel an: den Hauptschlüssel, der nur
    beglaubigt, und darunter einen zum Signieren, der nach zwei Jahren endet.
