@@ -97,17 +97,8 @@ grell“); auch das helle Hintergrundbild endet bei 91 % Helligkeit.
   36 × 20 (Nutzer, 23.12.2026: „wirkt nicht filigran“).
 - Runde Ecken sind echte Kreisbögen, Kanten liegen als ganzer Pixel innen
   (`paint_edge`), sonst wirken sie weich.
-- Der Aufbau bestimmt die Form (Nutzer, 24.12.2026): „Schwebend“ ist rund mit
-  den Radien unten, „Kompakt“ überall eckig: Fenster, Karten, Menüs, Knöpfe,
-  Felder, Zeilen, Kacheln, in der Shell wie in Dateidialog, Musik, Player,
-  Bildvorschau, Bildschirmfoto, Passwortfenster, Sperre und Anmeldung. In
-  beiden rund bleibt, was selbst eine runde Form ist: Schalter, Griff und
-  Schiene der Regler, Auswahlpunkte, Statuspunkte, Zähler, Benutzerbild. Der
-  Startbildschirm mit dem Passwort der Platte folgt dem letzten Benutzer, sobald
-  das Startabbild neu gebaut wird (jedes Kernel-Update).
-  Entschieden wird das nur in `niwoe_tokens::corners`; die gemeinsamen Formen
-  fragen dort nach, `capsule` und `paint_capsule` sind die immer runden. Ein
-  Test verbietet eigene Rundungen daneben.
+- Beide Aufbauten sehen gleich aus (Nutzer, 31.12.2026): dieselben Rundungen, Knöpfe und Farben. „Schwebend“ und
+  „Kompakt“ unterscheiden sich nur darin, wo die Leiste ist und was sie zeigt. Die eckige Fassung gibt es nicht mehr.
 - Radien 8 / 12 / 14 / 20 / 24 und voll gerundet (Pille) für Inseln, Suchfeld
   und Schnellschalter. Entwurf, wird in Phase 4 festgelegt.
 - Alle Maße sind zentrale Tokens.
@@ -169,8 +160,7 @@ Einstellungen → Barrierefreiheit. Alles gilt sofort und bleibt erhalten
 - **Hoher Kontrast** ist je Modus eine eigene Palette
   (`Palette::DARK_CONTRAST`, `LIGHT_CONTRAST`): Schwarz und Weiß, Text und
   Akzent mindestens 7:1 (`niwoe-tokens/tests/contrast.rs`), sichtbare
-  Kanten, kein durchscheinendes Glas, auch nicht beim inaktiven Terminal
-  (`TerminalGlass::CLOSED`). Keine Ansicht hat dafür eigene Farben.
+  Kanten, kein durchscheinendes Glas. Keine Ansicht hat dafür eigene Farben.
 - **Größerer Text** (125 %, 150 %) vergrößert Text, Symbole und
   Klickflächen gemeinsam (`niwoe_ui::Zoom`). Gerechnet wird weiter in
   eigenen Pixeln, umgerechnet nur am Rand zum Compositor; gezeichnet wird
@@ -236,42 +226,11 @@ Einstellungen → Barrierefreiheit. Alles gilt sofort und bleibt erhalten
 
 ## Terminal
 
-Entscheidungen des Nutzers vom 20.12.2026: Das Terminal ist Glas, das
-aktive Fenster aus demselben Material wie die anderen Fenster, das inaktive
-deutlich durchscheinender, aber nicht zu sehr. Schrift ist eine, die das
-System schon hat. kitty ist das einzige Terminal von NIWOE, foot ist
-entfernt (Nutzer, 20.12.2026); `$TERMINAL` bleibt die Wahl des Benutzers,
-die Glas-Regel gilt aber nur für kitty.
+kitty ist das einzige Terminal von NIWOE; `$TERMINAL` bleibt die Wahl des Benutzers.
 
-- Aktives Fenster: kitty malt seinen Hintergrund wie jedes Programmfenster
-  von NIWOE (`WindowBar::ground`, Nutzer, 28.12.2026; vorher das hellere Glas
-  der Karten). So sticht die Knopfleiste, die der Kompositor darüberlegt,
-  nicht heraus. niri zeichnet dahinter weich: Fensterregel
-  `background-effect { blur true }` für `app-id="^kitty$"`, dieselbe globale
-  Unschärfe wie für die Ebenen der Shell (kein eigener `blur {}`-Block).
-  Ändern sich Bild oder Modus, schreibt die Shell `niwoe-theme.conf` neu.
-  Andere Programme bleiben deckend.
-- Inaktives Fenster: Die Stärke der Unschärfe ist in niri 26.04 nur global,
-  und kitty kann ein unfokussiertes Fenster nicht anders decken. Der
-  Unterschied kommt deshalb über niris `opacity` (`is-active=false`), die
-  auch den Text zurücknimmt: dunkel ×0,72, hell ×0,66 der aktiven Deckung
-  (`niwoe_tokens::TerminalGlass`). Gewünscht waren etwa 0,6 bzw. 0,5–0,6;
-  darunter fällt normaler Text über dem Standardbild unter 4,5:1.
-- Kontrast: Jede Textfarbe hält im aktiven Fenster 4,5:1 und im inaktiven
-  3:1 über jedem Grau des Hintergrundbilds; normaler Text inaktiv 4,5:1 über
-  dem Standardbild des Modus. Die Graustufen (Schwarz, Weiß, helles
-  Schwarz) halten 3:1. Wo nötig rückt eine Farbe zur Textfarbe; im hellen
-  Modus werden die Farben dadurch dunkler.
-- Schwebend liegt das Terminal über anderen Fenstern. niris Standard-xray
-  zeigte dort das Hintergrundbild und schnitt ein „Loch“ durch die Fenster
-  darunter; deshalb `xray false` für schwebende kitty-Fenster: niri zeichnet
-  weich, was wirklich darunter liegt (in niri 26.04 experimentell, während
-  der Öffnen-/Schließen-Animation ohne Unschärfe). Schwebend entfällt die
-  Absenkung für inaktive Fenster; normaler Text hält dann über schwarzem
-  wie weißem Fensterinhalt mindestens 4,5:1. Die bunten Farben sind nur für das Hintergrundbild
-  geprüft.
-- Der Fokusrahmen füllt den Fensterhintergrund nicht
-  (`draw-border-with-background false`), sonst färbt er das Glas.
+- Deckend wie jedes Fenster (Nutzer, 31.12.2026): Grund ist `WindowBar::ground`, nichts scheint durch, auch nicht beim
+  inaktiven. Vorher war es Glas; gemessen in `messwerte.md`.
+- Jede Textfarbe hält auf diesem Grund 4,5:1, die Graustufen 3:1. Wo nötig rückt eine Farbe zur Textfarbe.
 - Schrift DejaVu Sans Mono 11, Zeilenhöhe 108 %, Symbole aus
   `Symbols Nerd Font Mono`. Inter ist proportional und taugt nicht fürs
   Terminal; JetBrains Mono hat in Void kein eigenes Paket.
@@ -320,44 +279,27 @@ Wunsch des Nutzers (26.12.2026): weniger Hinweise auf Selbstverständliches.
 
 ## Aufbau „Kompakt“
 
-Wahl auf der Seite „Aufbau“ neben dem Standard „Schwebend“. Der Platz gehört
-den Fenstern, nichts schwebt außer Karten und freien Fenstern.
+Wahl unter „Schreibtisch“ neben dem Standard „Schwebend“.
 
-- Leiste unten, 44 px, von Rand zu Rand, ohne Rundung und Schatten, oben eine
-  feine Kante. Maße: `niwoe-tokens::Taskbar`. Jeder Knopf füllt die ganze
-  Höhe, damit auch die Ecken des Bildschirms treffen.
-- Dünneres Glas als die Karten (`Taskbar::glass_alpha`: dunkel etwa 44 %,
-  hell etwa 33 %, mehr nur wenn das Bild es verlangt), damit man die
-  Unschärfe sieht. Farbe haben nur Programmsymbole und der Strich des aktiven
-  Programms; Auswahl und offene Knöpfe sind neutral getönt, auch der
-  Arbeitsbereich (Nutzer, 23.12.2026: Blau wirkt dort deplatziert).
+- Leiste unten, eine Insel von Seite zu Seite, 6 px vom Rand, Radius 12 wie die Karten. Glas, Schatten, Höhe und Knöpfe
+  sind die der Leiste oben; eigene Maße nur für die Programme (`niwoe-tokens::Taskbar`). Die Klickflächen reichen bis an
+  den Bildschirmrand, damit auch die Ecken treffen.
 - Zwei Arbeitsbereiche sind von Anfang an zu sehen: niri hält immer einen
   leeren bereit, sonst käme der zweite erst mit dem ersten Fenster.
-- Links Hub und Programme, rechts Arbeitsbereiche, Status und die Uhr:
-  Datum, dann die Uhrzeit größer, in einer Zeile. Programme nur als Symbol: erst die angehefteten, dann die
-  übrigen offenen, ein Knopf je Programm.
+- Links Hub und Programme, rechts Arbeitsbereiche, Status und die Uhr. Programme nur als Symbol: erst die angehefteten,
+  dann die übrigen offenen, ein Knopf je Programm.
 - Strich unter dem Symbol: keiner = zu, Punkt = minimiert oder auf einer anderen
-  Arbeitsfläche, kurz = offen, zwei = mehrere Fenster, volle Breite im
+  Arbeitsfläche, kurz = offen, zwei = mehrere Fenster, lang im
   Akzent = aktiv. Fehlt Platz, gehen zuerst geschlossene Programme in „+N“.
 - Linksklick startet oder holt nach vorn und geht durch die Fenster,
   Mittelklick öffnet ein neues, Rechtsklick zeigt Fenster, Anheften und
   Schließen.
-- Fenster 4 px auseinander (`Taskbar::window_gap`), ohne Rundung und
-  Schatten; ihre Kante liegt innen, 1 px,
-  im Akzent beim aktiven. Freie Fenster behalten den Schatten.
 - Beim Zeigen steht der Programmname über dem Symbol, bei offenen Programmen
   stattdessen je Fenster Titel und kleines Live-Bild (nur im eigenen
   Kompositor). Klick holt das Fenster, das Kreuz oder die mittlere Taste
   schließt es. Angeheftete sortiert man durch Ziehen.
 - Menüs und Meldungen sitzen 8 px über der Leiste an ihrem Knopf.
   Wo etwas hängt, entscheidet nur `bar_place.rs`.
-- Alles eckig, in jedem Programm (siehe „Der Aufbau bestimmt die Form“).
-- Startmenü statt Hub: 720 × 684 px, ohne Abstand in der Ecke auf der
-  Leiste. Links alle Programme nach Buchstaben, rechts die angehefteten,
-  zuletzt verwendete Dateien und der Store, unten Name, Einstellungen und
-  Sitzung. Abmelden, Bereitschaft, Neustart und Ausschalten fragen mit einem
-  zweiten Klick nach. Suchen zeigt die Trefferliste des Hubs. Maße:
-  `niwoe-tokens::StartMenu`.
 - Minimieren: Klick auf das einzige, aktive Fenster eines Programms, der
   Eintrag im Rechtsklickmenü oder Super + M. Ein Klick auf das Symbol (Punkt
   darunter) holt es zurück, frei liegende an dieselbe Stelle.
@@ -548,8 +490,7 @@ Entwurf angenommen am 24.12.2026
 WLAN-Karte und Verlauf der Glocke. Maße: `niwoe-tokens::SidePanel`.
 
 - 380 px breit am rechten Rand, über die ganze Höhe neben der Leiste.
-  „Kompakt“ ohne Abstand und Rundung, nur links eine Linie; „Schwebend“ mit
-  10 px Abstand und Radius 20. Glas und Unschärfe wie alle Karten.
+  Abstand zum Rand, Glas und Unschärfe wie alle Karten, in beiden Aufbauten.
 - Ein Knopf in der Leiste (Netz, Ton, Glocke), Super + S oder Super + N.
 - Oben Datum und Zahnrad, dann Kacheln, zwei pro Reihe: Netzwerk, Bluetooth,
   Dunkles Design, Nicht stören, Bildschirmfoto, Leistung. Was der Rechner nicht
@@ -561,17 +502,12 @@ WLAN-Karte und Verlauf der Glocke. Maße: `niwoe-tokens::SidePanel`.
 - Darunter die Benachrichtigungen; das Mausrad blättert, unten steht, wie viele
   noch folgen.
 
-## Suche in der Mitte
-
-Nicht mehr in der Leiste (Nutzer, 24.12.2026). Alt + Leertaste öffnet sie in
-der Mitte des Bildschirms.
-
 ## Sitzungsmenü
 
 Nur im Aufbau „Schwebend“: eigene Karte am Ein/Aus-Knopf (Nutzer, 23.12.2026:
 vorher öffneten beide Knöpfe dieselbe). „Kompakt“ hat keinen Ein/Aus-Knopf in
-der Leiste, weil das Startmenü die Sitzung hat; wartet ein Neustart, sitzt der
-Punkt am Startknopf, und im Startmenü steht der Grund neben dem gefärbten
+der Leiste, weil der Hub die Sitzung hat; wartet ein Neustart, sitzt der
+Punkt am Hub-Knopf, und im Hub steht der Grund neben dem gefärbten
 Symbol. Sie teilt sich die Fläche mit der Seitenleiste; ein Klick auf
 den anderen Knopf wechselt.
 
@@ -603,32 +539,15 @@ den anderen Knopf wechselt.
 
 ## Hub
 
-Abgenommen am 19.12.2026 (Vergleichsseite, Runde 4).
+Seit 31.12.2026 gibt es nur noch einen, in beiden Aufbauten (Nutzer): Er ist aus dem Startmenü von „Kompakt“ entstanden.
 
-- Glaskarte unter der Leiste, mittig, 880 breit. Öffnet mit dem Hub-Knopf
-  oder Super + Leertaste. Das Suchfeld hat immer den Fokus; Tippen sucht.
-- In Ruhe: Programme (eine Reihe aus vier angehefteten Kacheln, darunter
-  die Karte „Store“; „Alle Programme“ öffnet die volle Liste), offene
-  Fenster mit Arbeitsbereich (drei, „Alle anzeigen“ öffnet die
-  Fensterliste), Einstellungen (sechs Einstiege und „Alle Einstellungen ›“,
-  Runde 6) und „Dieses Gerät“ mit festen Angaben.
-- **Karte „Store“** (21.12.2026, Rückmeldung des Nutzers: ein Textverweis
-  ist „zu wenig“; am selben Tag aus der Fensterspalte nach links
-  verschoben, weil sie dort ein Fenster verdrängte und links unter den
-  Kacheln eine leere Fläche blieb): unter den Kacheln, so breit wie die
-  Kachelreihe, `Hub.store_card_height`, unten bündig mit der dritten
-  Fensterzeile. Fläche Akzent mit `Hub.accent_alpha`, die Tasche
-  (`Symbol::Store`) im Akzentkissen, „Store“ über einer gedämpften Zeile
-  („3 Aktualisierungen bereit“, sonst „Neue Programme entdecken“), rechts
-  ein Pfeil. Unter dem Zeiger und mit der Tastatur zusätzlich die
-  Auswahltönung. Tab-Reihenfolge nach Lesereihenfolge, Verweise nach dem
-  Inhalt ihres Abschnitts: Kacheln, Store-Karte, „Alle Programme ›“,
-  Fenster, „Alle anzeigen ›“, Einstellungen. Pfeil nach unten von einer
-  Kachel führt auf die Karte. Mehr als vier angeheftete Programme stehen
-  unter „Alle Programme“. Der Hub ist dadurch 24 px niedriger (568 statt
-  592). Verworfene Varianten (Kachel im Programmraster, Band unter dem
-  Suchfeld, Karte am Fuß der Fensterspalte) als Bilder in der Store-Doku
-  von `STAND.md`.
+- Glaskarte 720 × 684, waagrecht in der Mitte. Sie klappt von der Leiste her auf, also von oben oder von unten, und liegt
+  über allem, auch über einem Vollbild. Öffnet mit dem Hub-Knopf, Super + Leertaste oder Alt + Leertaste. Maße:
+  `niwoe-tokens::StartMenu`, die Teile darin `Hub`.
+- Das Suchfeld hat immer den Fokus; Tippen sucht.
+- In Ruhe links alle Programme nach Buchstaben, rechts die angehefteten, zuletzt verwendete Dateien und der Store, unten
+  Name, Einstellungen und Sitzung. Abmelden, Bereitschaft, Neustart und Ausschalten fragen mit einem zweiten Klick nach.
+- Prozessor, Grafik, Speicher und Festplatte stehen unter Einstellungen › Über dieses Gerät.
 - Beim Tippen ersetzt die Trefferliste alles unter dem Suchfeld, gruppiert
   nach Programmen, Fenstern und Einstellungen. Der erste Treffer ist
   gewählt, der passende Teil steht im Akzent.
@@ -659,11 +578,8 @@ Abgenommen am 19.12.2026 (Vergleichsseite, Runde 4).
   jedem Neuladen durch niri. Titel aus `hotkey-overlay-title`, Tasten als
   kleine Kappen in deutscher Beschriftung, in Gruppen. niris eigene
   Übersicht bleibt aus. Die Hub-Suche findet Kürzel nach Titel in einer
-  eigenen Gruppe; auf der Startseite steht „Tastenkürzel ›“ neben „Alle
-  Einstellungen ›“.
-- Nicht im Hub: Räume, Bilder mit Überschrift, Aufgaben, Schnellschalter
-  (Status-Knopf, „Nicht stören“ an der Glocke) und Sperren/Ausschalten
-  (Sitzungs-Knopf).
+  eigenen Gruppe.
+- Nicht im Hub: Räume, Bilder mit Überschrift, Aufgaben, Schnellschalter.
 
 ## Fensterknöpfe
 
@@ -671,6 +587,8 @@ Alle eigenen Programme (Dateimanager, Musik, Vorschau, Bildbetrachter, Medienspi
 rechts Minimieren, Vergrößern und Schließen, an derselben Stelle und mit denselben Zeichen. Auswahl, Platz und Zeichen
 stehen in `niwoe_ui::window`, die Maße in `WindowBar`; der eigene Kompositor nutzt dieselbe Quelle für fremde Fenster.
 
+- Rund wie in GNOME (Nutzer, 31.12.2026): eine Scheibe von 26 px, schon in Ruhe zu sehen; getroffen wird die ganze Fläche
+  von 34 px. GNOME-Programme zeigen dieselben drei Knöpfe (`button-layout`).
 - Ein Knopf erscheint nur, wenn der Kompositor ihn anbietet (`wm_capabilities`). niri kann nicht minimieren, dort fehlt er.
 - Doppelklick auf den freien Kopf vergrößert und verkleinert. Im Medienspieler gilt er dem ganzen Bildschirm.
 - Sie sind immer zu sehen, auch wenn der Zeiger nicht im Fenster ist.

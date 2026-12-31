@@ -44,6 +44,7 @@ ACTIVE	AKTIV
 After the first time, until you quit	Nach dem ersten Mal, bis du beendest
 APPS	PROGRAMME
 Asked by {program}	Gefragt von {program}
+At the top in three parts.	Oben, in drei Teilen.
 ATTACHMENTS	ANHÄNGE
 AUDIO	TON
 About this device	Über dieses Gerät
@@ -120,7 +121,6 @@ Asking the repositories …	Paketquellen werden abgefragt …
 Asking the repositories.	Die Paketquellen werden abgefragt.
 At most 100 people and 20 files go with one mail.	Eine Mail geht an höchstens 100 Adressen und hat höchstens 20 Anhänge.
 At the bottom with your apps as symbols.	Unten, mit deinen Programmen als Symbole.
-At the top in three parts, room between the windows.	Oben in drei Teilen, Abstand zwischen den Fenstern.
 Athens	Athen
 Atlantic	Atlantik
 Attach a file	Datei anhängen
@@ -132,6 +132,8 @@ August	August
 Australia	Australien
 Available	Verfügbar
 B##letter on the button for bold	F
+Bar at the bottom with your apps	Leiste unten mit deinen Programmen
+Bar at the top in three parts	Leiste oben in drei Teilen
 BOOKMARKS	LESEZEICHEN
 Back	Zurück
 Back mouse button	Maustaste zurück
@@ -146,7 +148,6 @@ Backspace	Rücktaste
 Backup	Datensicherung
 Backups in this place	Sicherungen an diesem Ort
 Backups: {count}, the oldest: {time}	Stände: {count}, der älteste: {time}
-Bar at the top, room around the windows	Leiste oben, Luft um die Fenster
 Base of the apps from Flathub	Grundlage der Programme aus Flathub
 Before an update	Vor einem Update
 Before installing an app	Vor der Installation eines Programms
@@ -1237,7 +1238,6 @@ Taken before every change to the apps, the last five are kept	Vor jeder Änderun
 Takes up	Belegt
 Taking a snapshot …	Snapshot wird angelegt …
 Tap to click	Tippen zum Klicken
-Taskbar at the bottom, windows close together	Taskleiste unten, Fenster dicht an dicht
 Templates	Vorlagen
 Terminal	Terminal
 Test microphone	Mikrofon testen

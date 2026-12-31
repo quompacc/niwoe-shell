@@ -50,7 +50,7 @@ pub struct Taskbar {
 impl Taskbar {
     pub const DEFAULT: Taskbar = Taskbar {
         edge_gap: 6,
-        radius: 16,
+        radius: crate::Radius::DEFAULT.lg,
         shadow_room: 16,
         task_inset: 3,
         task_radius: 10,

@@ -33,7 +33,16 @@ pub(super) fn write(config_home: &Path, theme: &ThemeConfig, cursor: Cursor) {
     let path = keyfile_path(config_home);
     let existing = fs::read_to_string(&path).unwrap_or_default();
     let text = merge(&existing, GROUP, &entries(theme, cursor));
+    let text = merge(&text, WINDOWS, &window_entries());
     super::write_file(&path, &text);
+}
+
+/// Of the programs that draw their own window bar.
+const WINDOWS: &str = "org/gnome/desktop/wm/preferences";
+
+/// The buttons every window of ours has; GNOME alone shows only the last.
+pub(super) fn window_entries() -> Vec<(&'static str, String)> {
+    vec![("button-layout", quote("appmenu:minimize,maximize,close"))]
 }
 
 /// NIWOE's keys in [`GROUP`], values already in GVariant text form.

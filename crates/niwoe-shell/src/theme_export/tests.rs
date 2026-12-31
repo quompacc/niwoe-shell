@@ -113,6 +113,8 @@ fn gsettings_entries_follow_the_mode() {
     assert!(dark.contains(&("color-scheme", "'prefer-dark'".to_string())));
     assert!(dark.contains(&("accent-color", "'blue'".to_string())));
     assert!(dark.contains(&("cursor-size", "24".to_string())));
+    let buttons = "'appmenu:minimize,maximize,close'".to_string();
+    assert_eq!(gsettings::window_entries(), [("button-layout", buttons)]);
     let light = gsettings::entries(&light_theme(), cursor());
     assert!(light.contains(&("gtk-theme", "'NIWOE-Light'".to_string())));
     assert!(light.contains(&("color-scheme", "'prefer-light'".to_string())));

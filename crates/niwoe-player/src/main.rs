@@ -122,6 +122,9 @@ fn arguments(style: &Style, font: &str, controls: &str, window: Buttons) -> Vec<
         ("hover", FileDialog::fill(p)),
         ("pressed", FileDialog::selected(p)),
         // As in every window of ours.
+        ("disc", WindowBar::disc_fill(p, false, false)),
+        ("disc_hover", WindowBar::disc_fill(p, true, false)),
+        ("disc_pressed", WindowBar::disc_fill(p, true, true)),
         ("ground", WindowBar::ground(p)),
     ];
     let rgba = |c: Color| format!("{:02x}{:02x}{:02x}{:02x}", c.r, c.g, c.b, c.a);
@@ -148,6 +151,8 @@ fn arguments(style: &Style, font: &str, controls: &str, window: Buttons) -> Vec<
         // The window's buttons, where every window has them.
         ("window_height", WindowBar::DEFAULT.height),
         ("window_end", WindowBar::DEFAULT.end),
+        ("window_button", WindowBar::DEFAULT.button),
+        ("window_disc", WindowBar::DEFAULT.disc),
         ("window_icon", WindowBar::DEFAULT.icon as i32),
     ];
     let yes = |on: bool| if on { "yes" } else { "no" }.to_string();

@@ -33,9 +33,9 @@ größeren Schritt aktualisieren.
    gemeinsame Crate um. `one_source` und `copies_guard` prüfen das. Ein Audit sucht
    Doppelbauten maschinell über alle Programme, nicht nur feste Werte, und
    `MOST` in `copies_guard` wird nur gesenkt.
-2. Eine Designsprache in zwei Modi, dunkel und hell, in kaltem Blau mit Glas
-   (`docs/DESIGN.md`). Keine weiteren Themes. Die alte grüne und die alte
-   helle Palette werden in Phase 4 durch die neuen Modi ersetzt.
+2. Eine Designsprache in zwei Modi, dunkel und hell (`docs/DESIGN.md`). Nur die fünf Farbwelten in
+   `niwoe-tokens/src/world.rs`, keine weiteren Themes. Fenster sind deckend; Glas haben Leiste, Hub und Menüs.
+   Beide Aufbauten der Leiste sehen gleich aus.
 3. Keine Rust-Datei über 600 Zeilen (`source_size_guard`).
 4. Die Shell läuft ohne Sonderrechte. Privilegiertes nur über polkit oder
    kleine, eng begrenzte Helfer.

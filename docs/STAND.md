@@ -1,6 +1,6 @@
 # Aktueller Stand
 
-Stand: 30.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
+Stand: 31.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
 **Dieser Zweig ist Arch.** Die Fassung für Void ist eingefroren; was unten von Void, xbps und runit handelt, ist Verlauf.
@@ -21,7 +21,11 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 - **Store:** sagt vor der Passwortfrage, welches Programm ein anderes noch braucht.
 - **Farbwelten:** NIWOE, Mokka, Tokyo Night, Wald, Abendrot, je dunkel und hell (`crates/niwoe-tokens/src/world.rs`), mit
   passendem Hintergrund. Eigene Themes gibt es nicht.
-- **Startmenü:** ohne Technik-Einträge (`NON_LAUNCHER_DESKTOP_IDS`).
+- **Ein Aussehen (Nutzer, 31.12.2026):** Fenster sind deckend, ohne Unschärfe. Die eckige Fassung ist weg, `corners` und die
+  `square`-Zweige sind gelöscht. Es gibt einen Hub statt dreier (Hub, Startmenü, Suche in der Mitte). Die Leiste unten ist
+  eine schwebende Insel aus den Teilen der oberen. Fensterknöpfe rund wie in GNOME, dort jetzt auch Minimieren und
+  Vergrößern. Im Probemodus des Kompositors gesehen, noch nicht auf dem Rechner des Nutzers. Messung: `messwerte.md`.
+- **Hub:** ohne Technik-Einträge (`NON_LAUNCHER_DESKTOP_IDS`).
 
 ## Pflege und Überwachung (30.12.2026)
 
@@ -248,7 +252,7 @@ Vom Nutzer bestellt, gebaut für 0.27.0:
   jetzt aus der Kennung. Am iPhone des Nutzers geprüft (iOS 27.3): Erkennung und
   Öffnen beider Orte durch den Code des Dateimanagers, noch nicht im Fenster.
 - **Startbild:** Das Passwortfeld ist in „Kompakt“ eckig, ab dem nächsten Bau des
-  Startabbilds (`packaging/test-square-field.sh`).
+  Startabbilds. (Mit 0.33.0 wieder rund.)
 
 In der VM gesehen: Sicherung an einen neuen Ort und zurück zur alten, leere
 `resolv.conf` nach dem Verbinden wieder gefüllt, „Kein Papier“ mit einem

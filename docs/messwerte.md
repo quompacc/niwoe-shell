@@ -642,3 +642,16 @@ Nur das Zeichnen des Körpers, ohne Fenster: `NIWOE_PREVIEW_SPEED=1 cargo test -
 | 4.840.000 | 770 ms | 30 ms | 74 ms | 54 ms |
 
 Dauert ein bewegtes Bild länger als 22 ms, wird es mit weniger Punkten gezeichnet.
+
+## Fenster ohne Unschärfe (31.12.2026, Rechner des Nutzers, Probemodus des Kompositors)
+
+Je drei Läufe vor und nach dem Entfernen, mit einem Terminal.
+
+| | vorher | nachher |
+|---|---|---|
+| CPU, Terminal schreibt durchgehend | 10,3 % | 8,5 % |
+| CPU, Fenster ziehen | 4,9 % | 4,4 % |
+| CPU, Ruhe | 0,2 bis 0,5 % | 0,2 bis 0,5 % |
+| Speicher | 443 MB | 440 MB |
+
+Die Last der Grafikkarte schwankte stärker als der Unterschied; dazu lässt sich nichts sagen.

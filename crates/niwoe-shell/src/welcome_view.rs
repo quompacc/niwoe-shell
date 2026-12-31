@@ -166,13 +166,13 @@ fn draw_tile(
         (
             t!("Compact"),
             t!("Familiar from Windows"),
-            t!("Taskbar at the bottom, windows close together"),
+            t!("Bar at the bottom with your apps"),
         )
     } else {
         (
             t!("Floating"),
             t!("Familiar from the Mac"),
-            t!("Bar at the top, room around the windows"),
+            t!("Bar at the top in three parts"),
         )
     };
     strong_at(pm, label, name, NAME, ink.text);
@@ -205,45 +205,39 @@ fn draw_desktop(pm: &mut PixmapMut<'_>, area: Rect, layout: DesktopLayout, ink: 
             fill(pm, spot, color, dot / 2);
         }
     };
-    let (windows, gap, corner) = if compact {
-        let strip = Rect {
-            y: area.y + area.height - bar,
-            height: bar,
-            ..area
-        };
-        fill(pm, strip, ink.selected, 0);
-        dots(pm, strip.x + inset, strip.y, 5);
-        let rest = Rect {
-            height: area.height - bar,
-            ..area
-        };
-        (rest, Controls::BORDER, 0)
+    // The same bar, in one part below or in three above.
+    let island = area.width / 5;
+    let bars = if compact {
+        vec![(area.x + inset, area.width - 2 * inset)]
     } else {
-        let island = area.width / 5;
-        let y = area.y + inset;
-        for x in [
-            area.x + inset,
-            area.x + (area.width - island) / 2,
-            area.x + area.width - inset - island,
-        ] {
-            let rect = Rect {
-                x,
-                y,
-                width: island,
-                height: bar,
-            };
-            fill(pm, rect, ink.selected, bar / 2);
-        }
-        dots(pm, area.x + 2 * inset, y, 3);
-        let top = 2 * inset + bar;
-        let rest = Rect {
-            x: area.x + inset,
-            y: area.y + top,
-            width: area.width - 2 * inset,
-            height: area.height - top - inset,
-        };
-        (rest, inset, round)
+        vec![
+            (area.x + inset, island),
+            (area.x + (area.width - island) / 2, island),
+            (area.x + area.width - inset - island, island),
+        ]
     };
+    let y = if compact {
+        area.y + area.height - inset - bar
+    } else {
+        area.y + inset
+    };
+    for (x, width) in bars {
+        let rect = Rect {
+            x,
+            y,
+            width,
+            height: bar,
+        };
+        fill(pm, rect, ink.selected, bar / 2);
+    }
+    dots(pm, area.x + 2 * inset, y, if compact { 5 } else { 3 });
+    let windows = Rect {
+        x: area.x + inset,
+        y: area.y + inset + if compact { 0 } else { inset + bar },
+        width: area.width - 2 * inset,
+        height: area.height - 3 * inset - bar,
+    };
+    let (gap, corner) = (inset, round);
     let width = (windows.width - gap) / 2;
     for index in 0..2 {
         let window = Rect {

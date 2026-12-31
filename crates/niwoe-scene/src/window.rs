@@ -6,7 +6,7 @@ use tiny_skia::PixmapMut;
 pub use niwoe_ui::window::{Button, Buttons};
 
 use crate::draw::symbol;
-use crate::kit::{round_fill, state_fill, Rect};
+use crate::kit::{capsule_fill, Rect};
 
 const BAR: WindowBar = WindowBar::DEFAULT;
 
@@ -40,9 +40,21 @@ pub fn paint(
     filled: bool,
     (hover, pressed): (bool, bool),
 ) {
-    if let Some(color) = state_fill(p, false, hover, pressed) {
-        round_fill(out, r, BAR.radius as f32, color);
-    }
+    disc(out, p, button.symbol(filled), r, (hover, pressed));
+}
+
+/// A round button with its symbol, in the middle of its place `r`.
+pub fn disc(
+    out: &mut PixmapMut,
+    p: Palette,
+    sign: niwoe_ui::effect::Symbol,
+    r: Rect,
+    (hover, pressed): (bool, bool),
+) {
+    let side = BAR.disc as f32;
+    let (x, y) = (r.x + (r.w - side) / 2.0, r.middle() - side / 2.0);
+    let fill = WindowBar::disc_fill(p, hover, pressed);
+    capsule_fill(out, Rect::new(x, y, side, side), fill);
     let x = r.x + (r.w - BAR.icon as f32) / 2.0;
-    symbol(out, button.symbol(filled), p.text, BAR.icon, x, r.middle());
+    symbol(out, sign, p.text, BAR.icon, x, r.middle());
 }

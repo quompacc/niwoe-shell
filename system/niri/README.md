@@ -40,11 +40,6 @@ Inhalt in Kürze:
   Nur außerhalb des Fensters (`draw-behind-window false`). Schwebende
   Fenster bekommen dazu eine feine Kante (`border` 1 px, Farben je Modus
   ebenfalls in `generated/appearance.kdl`).
-- Terminal als Glas: Eine Regel für `app-id="^kitty$"` schaltet die
-  Unschärfe dahinter ein und `draw-border-with-background` aus; schwebend
-  ohne xray, damit das Glas die Fenster darunter zeigt. Wie dünn
-  inaktive kitty-Fenster werden (`opacity`, je Modus), schreibt die Shell
-  nach `generated/appearance.kdl`.
 - Fenster: Lücken 16, Ecken 12 (`Radius::lg`), Fokusrahmen 2 px im Akzent
   des aktiven Modus, kein Rand, kein Schatten, `prefer-no-csd`. Die Farbe
   schreibt die Shell beim Start und bei jedem Wechsel des Designs nach

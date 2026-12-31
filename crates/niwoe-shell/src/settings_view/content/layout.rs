@@ -1,5 +1,4 @@
-/// The floating bar with room between the windows, or the taskbar with the
-/// windows edge to edge.
+/// The bar at the top or at the bottom.
 fn build_layout_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     let now = crate::bar_place::layout();
     let compact = now.is_compact();
@@ -8,7 +7,7 @@ fn build_layout_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
         if compact {
             t!("At the bottom with your apps as symbols.")
         } else {
-            t!("At the top in three parts, room between the windows.")
+            t!("At the top in three parts.")
         },
         [
             ("layout-floating", t!("Floating"), !compact),

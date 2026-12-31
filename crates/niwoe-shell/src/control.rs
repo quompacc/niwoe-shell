@@ -174,8 +174,9 @@ impl NiwoeShell {
                     return Err(t!("niwoe-lock could not be started").into());
                 }
             }
-            // Without a taskbar nothing would show where it went.
-            Command::WindowMinimize if !crate::bar_place::compact() => {}
+            // Without a taskbar niri would not show where it went.
+            Command::WindowMinimize
+                if !crate::bar_place::compact() && !crate::session_env::on_niwoe() => {}
             Command::WindowMinimize => self.minimize_focused(),
             Command::Launch(target) => self.launch_default_app(
                 qh,

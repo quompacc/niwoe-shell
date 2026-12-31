@@ -38,6 +38,11 @@ local o = {
     window_height = 0,
     window_end = 0,
     window_icon = 0,
+    window_button = 0,
+    window_disc = 0,
+    disc = "00000000",
+    disc_hover = "00000000",
+    disc_pressed = "00000000",
     minimize = false,
     fill = false,
 }
@@ -425,7 +430,8 @@ local function draw_title(c)
             function() mp.set_property_bool("window-minimized", true) end })
     end
     local top = (o.window_height - o.bar_height) / 2
-    local wide = #own * o.button + 2 * o.bar_pad
+    local side = o.window_button
+    local wide = #own * side + 2 * o.bar_pad
     local corner = state.w - o.window_end + o.bar_pad - wide
     local room = corner - 2 * o.margin
     -- Without a picture the name stands in the middle.
@@ -439,8 +445,13 @@ local function draw_title(c)
     zone("window", corner, top, wide, o.bar_height)
     card(c, corner, top, wide, o.bar_height)
     for i, b in ipairs(own) do
-        button(c, b[1], b[2], corner + o.bar_pad + (i - 1) * o.button, top + o.bar_pad, b[3],
-            o.window_icon)
+        local x, middle = corner + o.bar_pad + (i - 1) * side, top + o.bar_height / 2
+        zone(b[1], x, middle - side / 2, side, side, b[3])
+        local fill = state.held == b[1] and o.disc_pressed
+            or not state.drag and state.hover == b[1] and o.disc_hover or o.disc
+        local disc = o.window_disc
+        c:rect(x + (side - disc) / 2, middle - disc / 2, disc, disc, disc / 2, fill)
+        c:shape(signs[b[2]], x + side / 2, middle, o.window_icon, o.text)
     end
 end
 

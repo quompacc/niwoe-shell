@@ -50,6 +50,7 @@ fn head_buttons(area: Area, window: Buttons, width: i32) -> Vec<Box<dyn Widget>>
             id: id(button),
             symbol: button.symbol(window.filled),
             x,
+            disc: true,
         }) as Box<dyn Widget>
     };
     window.places(width).map(head).collect()
@@ -93,6 +94,7 @@ impl PageHead {
                 id: if on { id } else { "" },
                 symbol,
                 x: end - BAR.button * (2 - i as i32),
+                disc: false,
             }));
         }
         let mut x = BAR.start;
@@ -253,6 +255,8 @@ struct HeadButton {
     id: &'static str,
     symbol: Symbol,
     x: i32,
+    /// One of the window's, round and seen at rest.
+    disc: bool,
 }
 
 impl Widget for HeadButton {
@@ -270,7 +274,18 @@ impl Widget for HeadButton {
             "" => p.text_disabled(),
             _ => p.text,
         };
-        if let Some(color) = crate::glass_kit::state_fill(theme.palette, false, state) {
+        if self.disc {
+            let pressed = state == WidgetState::Pressed;
+            let fill = WindowBar::disc_fill(p, state != WidgetState::Idle, pressed);
+            let inset = (BAR.button - BAR.disc) / 2;
+            let disc = Rect {
+                x: area.x + inset,
+                y: area.y + inset,
+                width: BAR.disc,
+                height: BAR.disc,
+            };
+            niwoe_ui::paint_capsule(canvas, disc, fill);
+        } else if let Some(color) = crate::glass_kit::state_fill(p, false, state) {
             crate::glass_kit::fill(canvas, area, color, BAR.radius);
         }
         let size = BAR.icon as i32;
