@@ -202,12 +202,18 @@ impl NiwoeShell {
             return;
         }
         let _scale = screen.panel.enter();
-        let signature = self.panel_render_signature(screen, clock, self.tasks_on(screen));
+        let tasks = self.tasks_on(screen);
+        if tasks.len() != screen.tasks.len() {
+            // Clicks and hover look up what is drawn now.
+            self.screens[index].tasks.clone_from(&tasks);
+            self.hover_again(index);
+        }
+        let screen = &self.screens[index];
+        let signature = self.panel_render_signature(screen, clock, tasks);
         self.stats.repaint.record_panel(reason);
         if self.panel_unchanged(index, reason, &signature) {
             return;
         }
-        // Clicks and hover look up what is drawn now.
         self.screens[index].tasks.clone_from(&signature.tasks);
         let Some(islands) = self.paint_panel(index, reason, clock) else {
             return;

@@ -73,6 +73,27 @@ impl NiwoeShell {
         let Some(index) = self.screens.iter().position(|s| s.has_bar(&event.surface)) else {
             return;
         };
+        let position = niwoe_ui::PointerPosition {
+            x: event.position.0 as i32,
+            y: event.position.1 as i32,
+        };
+        let left = matches!(input, niwoe_ui::Event::PointerLeave);
+        self.screens[index].pointer = (!left).then_some(position);
+        let path = self.control_at(index, position);
+        let screen = &self.screens[index];
+        let hover = super::pointer_state::apply_pointer_event(screen.hover.clone(), &input, path);
+        if hover != screen.hover {
+            self.screens[index].hover = hover;
+            self.draw_panel(qh, RepaintReason::Pointer);
+        }
+    }
+
+    /// The bar's control at `position`.
+    fn control_at(
+        &self,
+        index: usize,
+        position: niwoe_ui::PointerPosition,
+    ) -> Option<niwoe_ui::WidgetPath> {
         let screen = &self.screens[index];
         let window_entries = self.panel_window_entries(self.compositor.view(&screen.name));
         // The screenshot icon does not change the layout.
@@ -84,18 +105,19 @@ impl NiwoeShell {
             width: screen.panel.width,
             height: crate::bar_place::surface_height(),
         };
-        let Ok(layout) = niwoe_ui::compute_layout(&*tree, size) else {
+        let layout = niwoe_ui::compute_layout(&*tree, size).ok()?;
+        niwoe_ui::hit_test(&layout, position)
+    }
+
+    /// The programs in the middle of the bar move aside when one comes or
+    /// goes: another control may lie under a pointer at rest.
+    pub(crate) fn hover_again(&mut self, index: usize) {
+        let screen = &self.screens[index];
+        let Some(position) = screen.pointer.filter(|_| screen.hover.is_some()) else {
             return;
         };
-        let position = niwoe_ui::PointerPosition {
-            x: event.position.0 as i32,
-            y: event.position.1 as i32,
-        };
-        let path = niwoe_ui::hit_test(&layout, position);
-        let hover = super::pointer_state::apply_pointer_event(screen.hover.clone(), &input, path);
-        if hover != screen.hover {
-            self.screens[index].hover = hover;
-            self.draw_panel(qh, RepaintReason::Pointer);
-        }
+        let state = niwoe_ui::WidgetState::Hovered;
+        let hover = self.control_at(index, position).map(|path| (path, state));
+        self.screens[index].hover = hover;
     }
 }

@@ -247,7 +247,8 @@ impl PanelClockChip {
         self.value.split_once("  ").unwrap_or((&self.value, ""))
     }
 
-    /// Width of the island: both texts, the gap and the island's padding.
+    /// Width of the island: the date, the larger time, the gap and the
+    /// island's padding.
     fn width(&self) -> i32 {
         let (time, date) = self.parts();
         let (time_w, _) = measure_text(time, CLOCK_TIME_SIZE);
@@ -274,21 +275,23 @@ impl Widget for PanelClockChip {
     }
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
-        paint_button_state(area, canvas, theme, state, self.open);
+        // Lit it is as tall as the buttons beside it, as far from each edge.
+        let inset = (area.height - CHIP_H) / 2;
+        let lit = Rect {
+            x: area.x + inset,
+            y: area.y + inset,
+            width: area.width - 2 * inset,
+            height: CHIP_H,
+        };
+        paint_button_state(lit, canvas, theme, state, self.open);
         let (time, date) = self.parts();
         let (time_w, time_h) = measure_text(time, CLOCK_TIME_SIZE);
-        let (_, date_h) = measure_text(date, TITLE_SIZE);
-        let x = area.x + PanelTokens::DEFAULT.clock_padding;
-        let baseline = area.y + (area.height + time_h.max(date_h)) / 2;
-        paint_text(canvas, time, x, baseline, CLOCK_TIME_SIZE, theme.palette.text);
-        paint_text(
-            canvas,
-            date,
-            x + time_w + CLOCK_GAP,
-            baseline,
-            TITLE_SIZE,
-            theme.palette.text_dim,
-        );
+        let (date_w, _) = measure_text(date, TITLE_SIZE);
+        let x = area.x + area.width - PanelTokens::DEFAULT.clock_padding - time_w;
+        let baseline = area.y + (area.height + time_h) / 2;
+        let (text, dim) = (theme.palette.text, theme.palette.text_dim);
+        paint_text(canvas, time, x, baseline, CLOCK_TIME_SIZE, text);
+        paint_text(canvas, date, x - CLOCK_GAP - date_w, baseline, TITLE_SIZE, dim);
     }
 }
 

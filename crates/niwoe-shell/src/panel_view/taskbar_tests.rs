@@ -57,6 +57,18 @@ fn draw_with(
     })
 }
 
+thread_local! {
+    /// The pointer lies on everything.
+    static ALL_LIT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+fn lit(_path: &[usize]) -> WidgetState {
+    match ALL_LIT.get() {
+        true => WidgetState::Hovered,
+        false => WidgetState::Idle,
+    }
+}
+
 /// The bar of the layout chosen.
 fn draw_here(
     width: u32,
@@ -103,7 +115,7 @@ fn draw_here(
             tasks,
         },
         theme,
-        &|_| WidgetState::Idle,
+        &|path| lit(path),
         &mut clicks,
     );
     (canvas, clicks, ground)
@@ -225,6 +237,25 @@ fn the_mark_tells_the_state_of_a_program() {
     assert!((1..T.mark_width).contains(&marked(4)));
 }
 
+/// The clock's pill once reached from edge to edge, taller than the others.
+#[test]
+fn the_clock_is_lit_as_tall_as_the_buttons_beside_it() {
+    let theme = niwoe_config::ThemeConfig::default();
+    let (rest, clicks, _) = draw(1280, &programs(), &theme);
+    ALL_LIT.set(true);
+    let (lit, ..) = draw(1280, &programs(), &theme);
+    ALL_LIT.set(false);
+    let rows = |id: &str| {
+        let zone = clicks.iter().find(|z| z.id.as_deref() == Some(id)).unwrap();
+        let x = zone.rect.x + zone.rect.w / 2;
+        let at = |canvas: &[u8], y: i32| canvas[((y * 1280 + x) * 4) as usize..][..4].to_vec();
+        let changed = |y: &i32| at(&rest, *y) != at(&lit, *y);
+        let rows: Vec<i32> = (0..T.surface_height()).filter(changed).collect();
+        (rows[0], *rows.last().unwrap())
+    };
+    assert_eq!(rows("panel-clock"), rows("panel-status"));
+}
+
 /// `NIWOE_TASKBAR_PREVIEW=<dir>` writes the bar in each mode.
 #[test]
 fn taskbar_previews() {
@@ -235,7 +266,9 @@ fn taskbar_previews() {
     for mode in ["dark", "light"] {
         manager.set_theme(mode).unwrap();
         let _scale = niwoe_ui::scale::enter(niwoe_ui::scale::Scale::whole(2));
+        ALL_LIT.set(mode == "light");
         let (mut canvas, ..) = draw(1000, &programs(), &manager.current().config);
+        ALL_LIT.set(false);
         for pixel in canvas.as_chunks_mut::<4>().0 {
             pixel.swap(0, 2);
         }

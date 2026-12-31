@@ -15,6 +15,7 @@ pub use image_contain::paint_image_contain;
 mod radius;
 mod shadow;
 mod symbol;
+mod symbol_svg;
 mod text;
 mod text_roles;
 
@@ -26,6 +27,7 @@ pub use radius::{
 };
 pub use shadow::{cast_shadow, cast_shadow_px, composite_card_onto_surface};
 pub use symbol::{symbol_icon, Symbol};
+pub use symbol_svg::symbol_svg;
 pub use text::{
     blend_text_sample, centered_baseline, clear_ui_font, font_supports_text, measure_strong,
     measure_text, paint_strong, paint_text, paint_with_face, set_strong_font, set_ui_font,

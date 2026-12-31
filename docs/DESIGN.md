@@ -289,7 +289,7 @@ Wahl unter „Schreibtisch“ neben dem Standard „Schwebend“.
 - Zwei Arbeitsbereiche sind von Anfang an zu sehen: niri hält immer einen
   leeren bereit, sonst käme der zweite erst mit dem ersten Fenster.
 - In der Mitte Hub und Programme (Nutzer, 31.12.2026), direkt unter der Karte des Hubs; rechts Arbeitsbereiche, Status
-  und die Uhr. Wird es rechts eng, rückt die Mitte nach links. Programme nur als Symbol: erst die angehefteten,
+  und die Uhr: Datum klein davor, Uhrzeit 17 px (Nutzer, 31.12.2026), oben genauso. Wird es rechts eng, rückt die Mitte nach links. Programme nur als Symbol: erst die angehefteten,
   dann die übrigen offenen, ein Knopf je Programm.
 - Strich unter dem Symbol: keiner = zu, Punkt = minimiert oder auf einer anderen
   Arbeitsfläche, kurz = offen, zwei = mehrere Fenster, lang im
@@ -687,8 +687,11 @@ dem Theme erzeugt (`niwoe-shell/src/theme_export`), Mischfaktoren stehen in
 `niwoe_tokens::Toolkit`.
 
 - GTK3 und reine GTK4-Programme: GTKs eingebautes Theme (Adwaita, Default),
-  mit der Palette neu eingefärbt. Je Modus ein Theme, `NIWOE-Dark` und
-  `NIWOE-Light`; der Namenswechsel lässt laufende Programme sofort umschalten.
+  mit der Palette neu eingefärbt. Je Modus ein Theme, `Yaru-NIWOE-Dark` und
+  `Yaru-NIWOE-Light`, dazu je ein zweiter Name für neue Farben im selben Modus: GTK lädt nur bei einem neuen Namen neu.
+  Am Anfang des Namens erkennt Firefox, dass hinter die Fensterknöpfe ein Kreis gehört.
+- Fensterknöpfe fremder Programme zeigen unsere Zeichen (`theme_export/signs.rs`), aus derselben Zeichnung wie die eigenen.
+- Offene Programme mit libadwaita (Dateien) nehmen eine neue Farbwelt erst nach dem nächsten Start an; hell und dunkel sofort.
 - libadwaita: Farbvariablen für beide Modi in `~/.config/gtk-4.0/gtk.css`,
   Auswahl über `prefers-color-scheme`. Die Datei teilen sich alle Desktops,
   deshalb schreibt NIWOE sie nur, solange sie fehlt oder von NIWOE stammt.

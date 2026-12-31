@@ -1,4 +1,4 @@
-//! The GTK themes `NIWOE-Dark` and `NIWOE-Light` (GTK3 and plain GTK4) and
+//! The GTK themes `Yaru-NIWOE-Dark` and `Yaru-NIWOE-Light` (GTK3 and plain GTK4) and
 //! the libadwaita colours.
 //!
 //! Both modes are written every time. GTK reloads a theme only when its
@@ -20,12 +20,14 @@ pub(super) const GTK3_TEMPLATE: &str = include_str!("../../assets/gtk/gtk3.css.i
 pub(super) const GTK4_TEMPLATE: &str = include_str!("../../assets/gtk/gtk4.css.in");
 pub(super) const LIBADWAITA_TEMPLATE: &str = include_str!("../../assets/gtk/libadwaita.css.in");
 
-/// The two names of the generated GTK theme for a mode.
+/// The two names of the generated GTK theme for a mode. Firefox draws its
+/// window buttons itself and puts a circle behind them only where the name
+/// begins as that of Ubuntu's theme or is Adwaita's.
 fn theme_names(theme: &ThemeConfig) -> [&'static str; 2] {
     if theme.appearance_is_light() {
-        ["NIWOE-Light", "NIWOE-Light-2"]
+        ["Yaru-NIWOE-Light", "Yaru-NIWOE-Light-2"]
     } else {
-        ["NIWOE-Dark", "NIWOE-Dark-2"]
+        ["Yaru-NIWOE-Dark", "Yaru-NIWOE-Dark-2"]
     }
 }
 
@@ -73,7 +75,9 @@ pub(super) fn write(config_home: &Path, data_home: &Path, modes: &Modes, in_use:
         dark: write(&modes.dark),
         light: write(&modes.light),
     };
-    remove_single_theme(&themes.join("NIWOE"));
+    for old in ["NIWOE", "NIWOE-Dark", "NIWOE-Light"] {
+        remove_old_theme(&themes.join(old));
+    }
     super::write_if_ours(
         &config_home.join("gtk-4.0").join("gtk.css"),
         &libadwaita_css(modes),
@@ -81,8 +85,8 @@ pub(super) fn write(config_home: &Path, data_home: &Path, modes: &Modes, in_use:
     names
 }
 
-/// Earlier versions wrote one theme `NIWOE` for the active mode.
-fn remove_single_theme(dir: &Path) {
+/// Earlier versions had other names.
+fn remove_old_theme(dir: &Path) {
     let ours = fs::read_to_string(dir.join("index.theme"))
         .is_ok_and(|text| super::is_niwoe_generated(&text));
     if ours {
@@ -104,30 +108,10 @@ pub(super) fn libadwaita_css(modes: &Modes) -> String {
          * these colour variables from the user's gtk.css.\n \
          */\n\n\
          :root {{\n{light}}}\n\n\
-         @media (prefers-color-scheme: dark) {{\n  :root {{\n{dark}  }}\n}}\n\n{signs}",
-        signs = window_signs(),
+         @media (prefers-color-scheme: dark) {{\n  :root {{\n{dark}  }}\n}}\n",
         light = variables(&modes.light).replace("    --", "  --"),
         dark = variables(&modes.dark),
     )
-}
-
-/// Breeze has arrows on the window buttons; NIWOE's own windows have a line
-/// and a square, as Adwaita, which every GTK program brings along.
-/// The buttons name their icon themselves, `-gtk-icon-source` does not count:
-/// so theirs is shrunk to nothing and ours lies behind it. Not the short
-/// `background`, that would take the button's circle away.
-fn window_signs() -> String {
-    let sign = |on: &str, name: &str| {
-        format!(
-            "{on} > image {{\n  -gtk-icon-transform: scale(0);\n  background-image: -gtk-recolor(url(\"file:///usr/share/icons/Adwaita/symbolic/ui/window-{name}-symbolic.svg\"));\n  background-position: center;\n  background-repeat: no-repeat;\n  background-size: 16px;\n}}\n"
-        )
-    };
-    sign("windowcontrols > button.minimize", "minimize")
-        + &sign("windowcontrols > button.maximize", "maximize")
-        + &sign(
-            "window.maximized windowcontrols > button.maximize",
-            "restore",
-        )
 }
 
 /// One mode's variables. In high contrast also the opacities libadwaita

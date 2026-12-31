@@ -100,23 +100,23 @@ fn libadwaita_gets_both_palettes() {
 
 #[test]
 fn index_theme_names_niwoe() {
-    let s = gtk::index_theme(&ThemeConfig::default(), "NIWOE-Dark");
-    assert!(s.contains("Name=NIWOE-Dark"));
-    assert!(s.contains("GtkTheme=NIWOE-Dark"));
-    assert!(gtk::index_theme(&light_theme(), "NIWOE-Light").contains("Name=NIWOE-Light"));
+    let s = gtk::index_theme(&ThemeConfig::default(), "Yaru-NIWOE-Dark");
+    assert!(s.contains("Name=Yaru-NIWOE-Dark"));
+    assert!(s.contains("GtkTheme=Yaru-NIWOE-Dark"));
+    assert!(gtk::index_theme(&light_theme(), "Yaru-NIWOE-Light").contains("Name=Yaru-NIWOE-Light"));
 }
 
 #[test]
 fn gsettings_entries_follow_the_mode() {
-    let dark = gsettings::entries(&ThemeConfig::default(), "NIWOE-Dark", cursor());
-    assert!(dark.contains(&("gtk-theme", "'NIWOE-Dark'".to_string())));
+    let dark = gsettings::entries(&ThemeConfig::default(), "Yaru-NIWOE-Dark", cursor());
+    assert!(dark.contains(&("gtk-theme", "'Yaru-NIWOE-Dark'".to_string())));
     assert!(dark.contains(&("color-scheme", "'prefer-dark'".to_string())));
     assert!(dark.contains(&("accent-color", "'blue'".to_string())));
     assert!(dark.contains(&("cursor-size", "24".to_string())));
     let buttons = "'appmenu:minimize,maximize,close'".to_string();
     assert_eq!(gsettings::window_entries(), [("button-layout", buttons)]);
-    let light = gsettings::entries(&light_theme(), "NIWOE-Light", cursor());
-    assert!(light.contains(&("gtk-theme", "'NIWOE-Light'".to_string())));
+    let light = gsettings::entries(&light_theme(), "Yaru-NIWOE-Light", cursor());
+    assert!(light.contains(&("gtk-theme", "'Yaru-NIWOE-Light'".to_string())));
     assert!(light.contains(&("color-scheme", "'prefer-light'".to_string())));
 }
 
@@ -237,8 +237,12 @@ fn the_users_gtk4_css_stays_untouched() {
         fs::read_to_string(&user_css).unwrap(),
         "window { color: red; }\n"
     );
-    assert!(data.join("themes/NIWOE-Dark/gtk-3.0/gtk.css").is_file());
-    assert!(data.join("themes/NIWOE-Light/gtk-4.0/gtk.css").is_file());
+    assert!(data
+        .join("themes/Yaru-NIWOE-Dark/gtk-3.0/gtk.css")
+        .is_file());
+    assert!(data
+        .join("themes/Yaru-NIWOE-Light/gtk-4.0/gtk.css")
+        .is_file());
     assert!(!old.exists());
 
     // Without the user's file NIWOE writes its own.
@@ -265,13 +269,32 @@ fn new_colours_in_the_same_mode_get_another_name() {
         assert_eq!(fs::read_to_string(css).unwrap(), wanted);
         gsettings::gtk_theme(&config)
     };
-    assert_eq!(switch(&modes), "NIWOE-Dark");
-    assert_eq!(switch(&modes), "NIWOE-Dark", "nothing new, nothing reloads");
+    assert_eq!(switch(&modes), "Yaru-NIWOE-Dark");
+    assert_eq!(
+        switch(&modes),
+        "Yaru-NIWOE-Dark",
+        "nothing new, nothing reloads"
+    );
     modes.dark.colors.background = Color::rgb(0x20, 0x10, 0x10);
-    assert_eq!(switch(&modes), "NIWOE-Dark-2");
-    assert_eq!(switch(&modes), "NIWOE-Dark-2");
+    assert_eq!(switch(&modes), "Yaru-NIWOE-Dark-2");
+    assert_eq!(switch(&modes), "Yaru-NIWOE-Dark-2");
     modes.dark.colors.background = Color::rgb(0x10, 0x20, 0x10);
-    assert_eq!(switch(&modes), "NIWOE-Dark");
+    assert_eq!(switch(&modes), "Yaru-NIWOE-Dark");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+/// Programs find our signs before those of the icon theme, in both modes.
+#[test]
+fn window_buttons_show_our_signs_everywhere() {
+    let dir = temp_dir("signs");
+    signs::write(&dir, &modes());
+    for theme in ["breeze", "breeze-dark"] {
+        for name in ["minimize", "maximize", "restore", "close"] {
+            let file = format!("icons/{theme}/actions/16/window-{name}-symbolic.svg");
+            let svg = fs::read_to_string(dir.join(file)).unwrap();
+            assert!(svg.contains("<path") && is_niwoe_generated(&svg));
+        }
+    }
     fs::remove_dir_all(dir).unwrap();
 }
 
@@ -339,7 +362,7 @@ fn backup_is_one_time_and_skips_generated_files() {
 fn programs_get_larger_text_and_high_contrast() {
     let mut theme = ThemeConfig::default();
     let has = |theme: &ThemeConfig, key: &str, value: &str| {
-        gsettings::entries(theme, "NIWOE-Dark", cursor())
+        gsettings::entries(theme, "Yaru-NIWOE-Dark", cursor())
             .iter()
             .any(|e| e.0 == key && e.1 == value)
     };

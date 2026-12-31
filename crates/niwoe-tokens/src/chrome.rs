@@ -58,6 +58,9 @@ pub struct Panel {
     pub island_padding: i32,
     pub island_padding_start: i32,
     pub clock_padding: i32,
+    /// The time; the date stands before it, `clock_gap` away.
+    pub clock_size: i32,
+    pub clock_gap: i32,
     /// Round hub button at the start of the left island.
     pub hub_button_size: i32,
     /// The brand's mark "OE" on the hub button: the side of its view box
@@ -98,7 +101,9 @@ impl Panel {
         divider_alpha: 46,
         island_padding: 14,
         island_padding_start: 4,
-        clock_padding: 20,
+        clock_padding: 16,
+        clock_size: 17,
+        clock_gap: 10,
         hub_button_size: 36,
         hub_symbol_size: 24,
         tab_padding: 9,

@@ -39,6 +39,8 @@ pub(crate) struct Screen {
     /// The programs the bar last showed.
     pub(crate) tasks: Vec<crate::tasks::Task>,
     pub(crate) hover: Option<(niwoe_ui::WidgetPath, niwoe_ui::WidgetState)>,
+    /// Where the pointer rests on the bar.
+    pub(crate) pointer: Option<niwoe_ui::PointerPosition>,
     /// What the bar last showed as open, to redraw it when that changes.
     pub(crate) drawn_open: crate::panel_view::OpenButtons,
     pub(crate) last_signature: Option<PanelRenderSignature>,
@@ -126,6 +128,7 @@ impl NiwoeShell {
             clicks: Vec::new(),
             tasks: Vec::new(),
             hover: None,
+            pointer: None,
             drawn_open: Default::default(),
             last_signature: None,
             attempts,

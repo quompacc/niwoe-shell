@@ -37,8 +37,8 @@ const ISLAND_ITEM_GAP: i32 = niwoe_tokens::Spacing::DEFAULT.xs;
 /// A title narrower than this is left out.
 const MIN_TITLE_W: i32 = PanelTokens::DEFAULT.control_width as i32;
 const TITLE_SIZE: f32 = Typography::DEFAULT.caption_size as f32;
-const CLOCK_TIME_SIZE: f32 = Typography::DEFAULT.body_size as f32;
-const CLOCK_GAP: i32 = niwoe_tokens::Spacing::DEFAULT.sm;
+const CLOCK_TIME_SIZE: f32 = PanelTokens::DEFAULT.clock_size as f32;
+const CLOCK_GAP: i32 = PanelTokens::DEFAULT.clock_gap;
 /// The unread count on the bell: smaller than a caption, it sits in a
 /// badge of `Notifications::badge_size`.
 const BADGE_TEXT: f32 = niwoe_tokens::Notifications::DEFAULT.badge_size as f32 * 5.0 / 8.0;
