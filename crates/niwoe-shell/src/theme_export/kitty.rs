@@ -94,9 +94,14 @@ pub(super) fn ansi(theme: &ThemeConfig, backdrop: Backdrop) -> [Color; 16] {
     let red = text(c.error);
     let green = text(c.success);
     let yellow = text(c.warning);
-    let blue = text(c.accent);
-    let magenta = text(turn_hue(c.accent, t.term_magenta_hue));
-    let cyan = text(turn_hue(c.accent, t.term_cyan_hue));
+    // Programs mean blue by blue, whatever the colour world's accent is.
+    let own = match theme.appearance_is_light() {
+        true => Palette::LIGHT.accent,
+        false => Palette::DARK.accent,
+    };
+    let blue = text(own);
+    let magenta = text(turn_hue(own, t.term_magenta_hue));
+    let cyan = text(turn_hue(own, t.term_cyan_hue));
     let dim = grey(c.text_dim.lerp(c.background, t.term_dim));
     // "Black" and "white": on a dark terminal black is a surface and
     // white the text; on a light one the other way round. The surface
@@ -292,6 +297,7 @@ fn takes(status: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use niwoe_tokens::Look;
 
     #[test]
     fn a_kitty_that_is_only_starting_is_left_alone() {
@@ -340,7 +346,8 @@ mod tests {
                 backdrops.push(Backdrop::Blurred { darkest, brightest });
             }
         }
-        for name in ["dark", "light"] {
+        for name in Look::all().map(Look::name) {
+            let name = name.as_str();
             for &backdrop in &backdrops {
                 let theme = mode_over(name, backdrop);
                 let glass = Glass::of(&theme, backdrop);
@@ -378,7 +385,12 @@ mod tests {
 
     #[test]
     fn normal_text_reads_in_an_inactive_window_over_the_mode_s_picture() {
-        for (name, picture) in [("dark", DARK_PICTURE), ("light", LIGHT_PICTURE)] {
+        for look in Look::all() {
+            let name = &look.name();
+            let picture = match look.light {
+                true => LIGHT_PICTURE,
+                false => DARK_PICTURE,
+            };
             let theme = mode_over(name, picture);
             let (_, inactive) = Glass::of(&theme, picture).contrast(theme.colors.text);
             assert!(inactive >= 4.5, "{name}: {inactive}");
@@ -387,7 +399,8 @@ mod tests {
 
     #[test]
     fn the_six_hues_stay_apart() {
-        for name in ["dark", "light"] {
+        for name in Look::all().map(Look::name) {
+            let name = name.as_str();
             let colors = ansi(&mode(name), LIGHT_PICTURE);
             for i in 1..=6 {
                 for j in i + 1..=6 {

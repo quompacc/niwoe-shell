@@ -39,7 +39,8 @@ impl NiwoeShell {
             | WidgetAction::ToggleNetworkPopup
             | WidgetAction::ToggleWorkspacePopup => self.dispatch_popup_action(qh, action),
             WidgetAction::ToggleSettings
-            | WidgetAction::ApplyThemeByIndex(_)
+            | WidgetAction::SetLookLight(_)
+            | WidgetAction::SetWorld(_)
             | WidgetAction::ApplyWallpaperByIndex(_)
             | WidgetAction::SetWallpaperMode(_)
             | WidgetAction::SetWallpaperOnLogin(_)
@@ -156,7 +157,8 @@ impl NiwoeShell {
                     self.open_settings_category(qh, self.settings.category);
                 }
             }
-            WidgetAction::ApplyThemeByIndex(_)
+            WidgetAction::SetLookLight(_)
+            | WidgetAction::SetWorld(_)
             | WidgetAction::ApplyWallpaperByIndex(_)
             | WidgetAction::SetWallpaperMode(_)
             | WidgetAction::SetWallpaperOnLogin(_)

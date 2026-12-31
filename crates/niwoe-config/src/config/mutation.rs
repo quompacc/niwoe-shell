@@ -426,8 +426,9 @@ impl NiwoeConfig {
             .into_iter()
             .filter_map(|name| {
                 let dir = themes.theme_dirs().iter().map(|d| d.join(&name)).find(|d| d.join("theme.toml").is_file())?;
-                let path = dir.join("assets").join("wallpaper.png");
-                path.is_file().then(|| {
+                let assets = dir.join("assets");
+                let path = ["wallpaper.png", "wallpaper.jpg"].map(|file| assets.join(file)).into_iter().find(|p| p.is_file())?;
+                Some({
                     let path = path.to_string_lossy().into_owned();
                     WallpaperEntry {
                         display_name: theme_wallpaper_name(&name),
@@ -468,11 +469,11 @@ pub(super) fn pinned_section(apps: &[PinnedAppConfig]) -> String {
 }
 
 fn theme_wallpaper_name(theme: &str) -> String {
-    match theme {
-        "dark" => "NIWOE dunkel".to_string(),
-        "light" => "NIWOE hell".to_string(),
-        other => format!("NIWOE {other}"),
-    }
+    let Some(look) = niwoe_tokens::Look::named(theme) else {
+        return format!("NIWOE {theme}");
+    };
+    let side = if look.light { "hell" } else { "dunkel" };
+    format!("{} {side}", crate::world_name(look.world))
 }
 
 #[cfg(test)]

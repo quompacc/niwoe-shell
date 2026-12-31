@@ -68,18 +68,16 @@ impl From<&ThemeColors> for niwoe_tokens::Palette {
 
 impl super::ThemeConfig {
     /// The theme `name` from the text of its file. Its colours are those
-    /// of the mode of that name in `niwoe_tokens`, the one place they are
+    /// of the look of that name in `niwoe_tokens`, the one place they are
     /// written down; the file only says where it differs.
     pub fn parse(name: &str, text: &str) -> Result<Self, toml::de::Error> {
         let mut theme: Self = toml::from_str(text)?;
-        if name == "light" {
+        if let Some(look) = niwoe_tokens::Look::named(name) {
             let own: toml::Table = toml::from_str(text)?;
             let own = own.get("colors").and_then(toml::Value::as_table);
-            theme.colors = theme
-                .colors
-                .over(niwoe_tokens::Palette::LIGHT.into(), |field| {
-                    own.is_some_and(|own| own.contains_key(field))
-                });
+            theme.colors = theme.colors.over(look.palette().into(), |field| {
+                own.is_some_and(|own| own.contains_key(field))
+            });
         }
         Ok(theme)
     }

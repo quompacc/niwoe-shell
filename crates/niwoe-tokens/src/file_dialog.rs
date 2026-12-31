@@ -351,7 +351,7 @@ mod tests {
 
     #[test]
     fn the_glass_covers_more_without_knowing_what_lies_beneath() {
-        for palette in [Palette::DARK, Palette::LIGHT] {
+        for palette in crate::Look::all().map(crate::Look::palette) {
             let floor = if palette.is_light() {
                 crate::glass::LIGHT_MIN_ALPHA
             } else {

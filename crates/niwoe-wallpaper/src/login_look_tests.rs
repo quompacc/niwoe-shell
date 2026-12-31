@@ -46,10 +46,10 @@ fn what_the_shell_writes_the_login_reads() {
     let store = Store::new("roundtrip");
     let writer = Writer::new(&store.0).unwrap();
     assert_eq!(read_mode(&store.0, uid()), None);
-    writer.mode(Mode::Light).unwrap();
-    assert_eq!(read_mode(&store.0, uid()), Some(Mode::Light));
-    writer.mode(Mode::Dark).unwrap();
-    assert_eq!(read_mode(&store.0, uid()), Some(Mode::Dark));
+    writer.mode(Look::LIGHT).unwrap();
+    assert_eq!(read_mode(&store.0, uid()), Some(Look::LIGHT));
+    writer.mode(Look::DARK).unwrap();
+    assert_eq!(read_mode(&store.0, uid()), Some(Look::DARK));
 
     assert_eq!(read_square(&store.0, uid()), None);
     for square in [true, false] {
@@ -113,7 +113,7 @@ fn links_fifos_large_files_and_nonsense_are_ignored() {
         assert_eq!(read_square(&store.0, uid()), None, "{text:?}");
     }
     fs::write(dir.join(MODE_FILE), "dark").unwrap();
-    assert_eq!(read_mode(&store.0, uid()), Some(Mode::Dark));
+    assert_eq!(read_mode(&store.0, uid()), Some(Look::DARK));
 
     fs::write(dir.join(PICTURE_FILE), b"\x89PNG\r\n\x1a\nnot really").unwrap();
     assert_eq!(read_picture(&store.0, uid()), None);

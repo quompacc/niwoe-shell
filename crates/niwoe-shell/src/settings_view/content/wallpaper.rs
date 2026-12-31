@@ -52,7 +52,7 @@ fn wallpaper_pictures(ctx: &SettingsContentContext<'_>) -> FormCard {
                 .filter(|p| p.path == entry.thumbnail_path);
             let selected = ctx.current_wallpaper == Some(entry.apply_path.as_str());
             Box::new(WallpaperRow {
-                index,
+                id: WALLPAPER_WIDGET_IDS.get(index).copied(),
                 display_name: entry.display_name.as_str().into(),
                 thumbnail: preview.and_then(|p| p.image.clone()),
                 is_selected: selected,

@@ -184,7 +184,7 @@ mod tests {
             darkest: 12,
             brightest: 242,
         };
-        for palette in [Palette::DARK, Palette::LIGHT] {
+        for palette in crate::Look::all().map(crate::Look::palette) {
             assert!(glass_alpha(palette.on_glass(), bright) < glass_alpha(palette, bright));
             assert_ne!(palette.on_glass().text_dim, palette.text);
         }

@@ -1,5 +1,5 @@
 //! Measurements use sRGB relative luminance after alpha compositing.
-use niwoe_tokens::{Color, Interaction, Palette};
+use niwoe_tokens::{Color, Interaction, Look, Palette};
 
 fn luminance(c: Color) -> f64 {
     let linear = |v: u8| {
@@ -28,7 +28,7 @@ fn composite_alpha(fg: Color, bg: Color, alpha: u8) -> Color {
 #[test]
 fn panel_glass_text_and_active_border_survive_extreme_backdrops() {
     let panel = niwoe_tokens::Panel::DEFAULT;
-    for p in [Palette::DARK, Palette::LIGHT] {
+    for p in Look::all().map(Look::palette) {
         for wallpaper in [Color::rgb(0, 0, 0), Color::rgb(255, 255, 255)] {
             // Popup shader tint followed by the pane's alpha blend.
             let base = composite(composite(p.surface_alt, wallpaper), wallpaper);
@@ -64,7 +64,7 @@ fn panel_glass_text_and_active_border_survive_extreme_backdrops() {
 #[test]
 fn composed_text_status_controls_and_focus_meet_contrast_targets() {
     let mut failures = Vec::new();
-    for (name, p) in [("dark", Palette::DARK), ("light", Palette::LIGHT)] {
+    for (name, p) in Look::all().map(|look| (look.name(), look.palette())) {
         for (role, fg, target) in [
             ("primary", p.text, 4.5),
             ("secondary", p.text_dim, 4.5),
@@ -109,7 +109,7 @@ fn composed_text_status_controls_and_focus_meet_contrast_targets() {
 fn muted_text_stays_readable_on_glass_over_any_blurred_wallpaper() {
     // Every pair of darkest/brightest grey levels, in steps of 15.
     let levels: Vec<u8> = (0..=255).step_by(15).collect();
-    for p in [Palette::DARK, Palette::LIGHT] {
+    for p in Look::all().map(Look::palette) {
         for &darkest in &levels {
             for &brightest in levels.iter().filter(|&&b| b >= darkest) {
                 let alpha = niwoe_tokens::glass_alpha(
@@ -134,7 +134,7 @@ fn key_caps_stay_readable_on_glass_rows_and_settings_cards() {
     let hub = niwoe_tokens::Hub::DEFAULT;
     let levels: Vec<u8> = (0..=255).step_by(15).collect();
     let tint = |p: Palette, alpha: u8, under: Color| composite_alpha(p.text, under, alpha);
-    for p in [Palette::DARK, Palette::LIGHT] {
+    for p in Look::all().map(Look::palette) {
         let mut surfaces = vec![p.surface_alt];
         for &darkest in &levels {
             for &brightest in levels.iter().filter(|&&b| b >= darkest) {

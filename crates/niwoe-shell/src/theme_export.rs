@@ -36,6 +36,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use niwoe_config::{Access, ThemeConfig, ThemeManager};
+use niwoe_tokens::Look;
 
 /// The cursor the user chose; it lives outside the theme.
 #[derive(Clone, Copy)]
@@ -51,45 +52,37 @@ pub(super) struct Modes {
 }
 
 impl Modes {
-    /// The installed dark and light themes, with `active` for its own mode.
-    /// A mode that cannot be loaded falls back to `active`.
-    fn around(active: &ThemeConfig) -> Self {
-        let load = |name: &str| {
-            // The other mode gets the same contrast and text size.
-            let high_contrast = niwoe_tokens::Palette::from(&active.colors).is_high_contrast();
-            let mut themes = ThemeManager::new().for_access(Access {
-                high_contrast,
-                text_percent: active.fonts.text_percent,
-            });
-            match themes.set_theme(name) {
-                Ok(()) => Some(themes.current().config.clone()),
-                Err(e) => {
-                    tracing::warn!("theme_export: theme {name} not loaded: {e}");
-                    None
-                }
+    /// `active`, which is `look`, and its counterpart; that falls back to
+    /// `active` when it cannot be loaded.
+    fn around(active: &ThemeConfig, look: Look) -> Self {
+        // The other side gets the same contrast and text size.
+        let mut themes = ThemeManager::new().for_access(Access {
+            high_contrast: niwoe_tokens::Palette::from(&active.colors).is_high_contrast(),
+            text_percent: active.fonts.text_percent,
+        });
+        let name = look.other_side().name();
+        let other = match themes.set_theme(&name) {
+            Ok(()) => themes.current().config.clone(),
+            Err(e) => {
+                tracing::warn!("theme_export: theme {name} not loaded: {e}");
+                active.clone()
             }
         };
-        if active.appearance_is_light() {
-            Self {
-                dark: load("dark").unwrap_or_else(|| active.clone()),
-                light: active.clone(),
-            }
-        } else {
-            Self {
-                dark: active.clone(),
-                light: load("light").unwrap_or_else(|| active.clone()),
-            }
-        }
+        let (dark, light) = match look.light {
+            true => (other, active.clone()),
+            false => (active.clone(), other),
+        };
+        Self { dark, light }
     }
 }
 
 /// Write every toolkit file for `theme`. Problems are logged.
-pub(crate) fn export_theme(theme: &ThemeConfig, cursor: Cursor) {
+pub(crate) fn export_theme(theme: &ThemeConfig, look: Look, cursor: Cursor) {
     let (Some(config), Some(data)) = (config_home(), data_home()) else {
         tracing::warn!("theme_export: no home folder; GTK and Qt keep their defaults");
         return;
     };
-    gtk::write(&config, &data, &Modes::around(theme));
+    gtk::write(&config, &data, &Modes::around(theme, look));
     gsettings::write(&config, theme, cursor);
     qt::write(&config, theme);
     kde::write(&toolkit_dir(&config), theme);

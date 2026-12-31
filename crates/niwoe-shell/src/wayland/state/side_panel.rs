@@ -195,8 +195,7 @@ impl NiwoeShell {
             PanelHit::Device(index) => self.change_device(index),
             PanelHit::Wifi(index) => self.connect_wifi_from_popup(qh, index),
             PanelHit::DarkMode => {
-                let mode = if self.dark_mode() { "light" } else { "dark" };
-                self.apply_theme(qh, mode.to_string());
+                self.apply_theme(qh, self.look().other_side().name());
             }
             PanelHit::DoNotDisturb => {
                 let on = !self.notifications.center.dnd();
@@ -239,8 +238,13 @@ impl NiwoeShell {
         self.redraw_side_panel(qh, RepaintReason::Pointer);
     }
 
+    /// The look in use; an old or unknown name counts as NIWOE's dark one.
+    pub(crate) fn look(&self) -> niwoe_tokens::Look {
+        niwoe_tokens::Look::named(&self.appearance.theme_name).unwrap_or(niwoe_tokens::Look::DARK)
+    }
+
     pub(crate) fn dark_mode(&self) -> bool {
-        self.appearance.theme_name != "light"
+        !self.look().light
     }
 
     /// Connect, disconnect or pair the device in this place of the list. The

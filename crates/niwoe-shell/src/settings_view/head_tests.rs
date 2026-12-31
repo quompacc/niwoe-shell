@@ -67,6 +67,6 @@ fn the_overview_leads_to_every_page_and_a_groups_to_its_own() {
 #[test]
 fn a_search_from_the_overview_finds_pages() {
     let from = SettingsCategory::Overview(None);
-    let found = effective_settings_category(from, "wlan", &[], &[]);
+    let found = effective_settings_category(from, "wlan", &[]);
     assert_eq!(found, SettingsCategory::Network);
 }

@@ -1,5 +1,6 @@
+/// A picture to choose: a wallpaper or a colour world.
 struct WallpaperRow {
-    index: usize,
+    id: Option<&'static str>,
     display_name: Box<str>,
     thumbnail: Option<std::sync::Arc<Pixmap>>,
     status: &'static str,
@@ -9,7 +10,7 @@ struct WallpaperRow {
 
 impl Widget for WallpaperRow {
     fn id(&self) -> Option<&'static str> {
-        WALLPAPER_WIDGET_IDS.get(self.index).copied()
+        self.id
     }
     fn style(&self) -> WidgetStyle {
         WidgetStyle {

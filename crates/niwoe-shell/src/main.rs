@@ -303,7 +303,7 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
     shell.power.idle.install(event_loop.handle());
     shell.capture.install(event_loop.handle(), qh.clone());
     shell.power.follow_idle();
-    theme_export::export_theme(&shell.theme, shell.cursor());
+    theme_export::export_theme(&shell.theme, shell.look(), shell.cursor());
     shell.export_terminal();
     if niwoe_guard::restarted() {
         tracing::warn!("shell restarted after a crash; autostart is not run again");

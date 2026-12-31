@@ -1,4 +1,4 @@
-//! What the login shows of a user: the mode (dark or light), the corners
+//! What the login shows of a user: the look (dark or light, in which colours), the corners
 //! (round or square, as the user's layout has them) and a small,
 //! already blurred copy of the user's own wallpaper. The shell writes them
 //! for its user, the login (as `greeter`, without access to any home)
@@ -6,8 +6,8 @@
 //!
 //! `/var/lib/niwoe/appearance` is world-writable with the sticky bit
 //! (1777 root:root, set up by the package). Each user has a directory
-//! named after the uid, made by the user (0755), with `mode` (`dark` or
-//! `light`), `corners` (`round` or `square`) and `wallpaper.png` (the blurred quarter-size picture, 0644).
+//! named after the uid, made by the user (0755), with `mode` (the look's
+//! name, `dark` or `mocha-light`), `corners` (`round` or `square`) and `wallpaper.png` (the blurred quarter-size picture, 0644).
 //! Everyone may write there, so the login trusts a file only when it and
 //! its directory belong to the uid it is read for, are no links, are a
 //! regular file and directory, and stay within a few bytes or megabytes.
@@ -17,6 +17,8 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
+
+use niwoe_tokens::Look;
 
 use crate::blur::Small;
 
@@ -32,35 +34,10 @@ pub const MAX_PICTURE_BYTES: u64 = 4 << 20;
 /// Largest side of the picture (a quarter of an 8K screen).
 pub const MAX_PICTURE_SIDE: u32 = 2048;
 
-/// The two modes of the one design language.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Mode {
-    Dark,
-    Light,
-}
-
-impl Mode {
-    /// The theme of this name, if it is one of the two modes.
-    pub fn from_theme(name: &str) -> Option<Mode> {
-        match name {
-            "dark" => Some(Mode::Dark),
-            "light" => Some(Mode::Light),
-            _ => None,
-        }
-    }
-
-    pub fn theme(self) -> &'static str {
-        match self {
-            Mode::Dark => "dark",
-            Mode::Light => "light",
-        }
-    }
-
-    /// Exactly `dark` or `light`, with at most one line end.
-    fn parse(bytes: &[u8]) -> Option<Mode> {
-        let text = std::str::from_utf8(bytes).ok()?;
-        Mode::from_theme(text.strip_suffix('\n').unwrap_or(text))
-    }
+/// Exactly the name of a look, with at most one line end.
+fn parse_look(bytes: &[u8]) -> Option<Look> {
+    let text = std::str::from_utf8(bytes).ok()?;
+    Look::named(text.strip_suffix('\n').unwrap_or(text))
 }
 
 /// A user's directory in `store`.
@@ -69,9 +46,9 @@ pub fn user_dir(store: &Path, uid: u32) -> PathBuf {
 }
 
 /// The mode the user `uid` left for the login.
-pub fn read_mode(store: &Path, uid: u32) -> Option<Mode> {
+pub fn read_mode(store: &Path, uid: u32) -> Option<Look> {
     let bytes = read_owned(&user_dir(store, uid), MODE_FILE, uid, MAX_MODE_BYTES)?;
-    let mode = Mode::parse(&bytes);
+    let mode = parse_look(&bytes);
     if mode.is_none() {
         tracing::warn!(uid, "login look: mode file ignored");
     }
@@ -203,14 +180,14 @@ impl Writer {
     }
 
     /// Write the mode unless it is already there.
-    pub fn mode(&self, mode: Mode) -> io::Result<()> {
+    pub fn mode(&self, mode: Look) -> io::Result<()> {
         let path = self.dir.join(MODE_FILE);
         if read_owned(&self.dir, MODE_FILE, self.uid, MAX_MODE_BYTES)
-            .is_some_and(|bytes| Mode::parse(&bytes) == Some(mode))
+            .is_some_and(|bytes| parse_look(&bytes) == Some(mode))
         {
             return Ok(());
         }
-        write_shared(&path, format!("{}\n", mode.theme()).as_bytes())
+        write_shared(&path, format!("{}\n", mode.name()).as_bytes())
     }
 
     /// Write the form of the corners unless it is already there.

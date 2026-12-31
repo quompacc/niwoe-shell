@@ -326,8 +326,7 @@ fn test_tree_with_config(
             panel: &Default::default(),
             glass_border: niwoe_ui::style::Color::rgba(0, 0, 0, 0), // guard:allow: test state
             way: [false; 2],
-            available_themes: &[],
-            current_theme: "",
+            current_theme: &super::theme_tests::theme_name_of(config),
             available_wallpapers: wallpapers,
             wallpaper_thumbnails: &[],
             current_wallpaper: None,

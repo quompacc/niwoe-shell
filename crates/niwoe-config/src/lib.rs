@@ -26,6 +26,6 @@ pub use output::{OutputEntry, OutputModeConfig, OutputPositionConfig};
 pub const MAX_WORKSPACES: usize = 64;
 
 pub use theme::{
-    Color, Cursor, Decorations, Fonts, Icons, SurfaceTreatment, Theme, ThemeColors, ThemeConfig,
-    ThemeError, ThemeManager, ThemeSurface, Wallpaper, WallpaperMode,
+    world_name, Color, Cursor, Decorations, Fonts, Icons, SurfaceTreatment, Theme, ThemeColors,
+    ThemeConfig, ThemeError, ThemeManager, ThemeSurface, Wallpaper, WallpaperMode,
 };

@@ -14,8 +14,7 @@
 use std::io;
 use std::path::Path;
 
-use niwoe_tokens::{Boot, Color, Palette};
-use niwoe_wallpaper::login_look::Mode;
+use niwoe_tokens::{Boot, Color};
 
 use crate::config::Look;
 use crate::users::Memory;
@@ -25,14 +24,11 @@ pub const FILE: &str = "look.kdl";
 
 /// niri's base before the login's first picture: the boot's after a boot,
 /// else the background of `mode`.
-pub fn background(after_boot: bool, mode: Mode) -> Color {
+pub fn background(after_boot: bool, mode: niwoe_tokens::Look) -> Color {
     if after_boot {
         return Boot::DEFAULT.background();
     }
-    match mode {
-        Mode::Dark => Palette::DARK.background,
-        Mode::Light => Palette::LIGHT.background,
-    }
+    mode.palette().background
 }
 
 /// The niri configuration that sets `color` as the base of the screen and
@@ -61,7 +57,7 @@ pub fn write(system: &Look, memory: &Memory, store: &Path) -> io::Result<()> {
         .or(accounts.first())
         .map(|user| user.uid);
     let theme = crate::look::theme_for(system, uid, store);
-    let mode = Mode::from_theme(&theme).unwrap_or(Mode::Dark);
+    let mode = niwoe_tokens::Look::named(&theme).unwrap_or(niwoe_tokens::Look::DARK);
     let color = background(!memory.boot_known(), mode);
     niwoe_sys::atomic_file::write_atomic_in_place(
         &path,
@@ -73,14 +69,21 @@ pub fn write(system: &Look, memory: &Memory, store: &Path) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use niwoe_tokens::Palette;
 
     #[test]
     fn after_a_boot_the_base_is_the_boots_else_the_users_mode() {
         let boot = Boot::DEFAULT.background();
-        assert_eq!(background(true, Mode::Light), boot);
-        assert_eq!(background(true, Mode::Dark), boot);
-        assert_eq!(background(false, Mode::Light), Palette::LIGHT.background);
-        assert_eq!(background(false, Mode::Dark), Palette::DARK.background);
+        assert_eq!(background(true, niwoe_tokens::Look::LIGHT), boot);
+        assert_eq!(background(true, niwoe_tokens::Look::DARK), boot);
+        assert_eq!(
+            background(false, niwoe_tokens::Look::LIGHT),
+            Palette::LIGHT.background
+        );
+        assert_eq!(
+            background(false, niwoe_tokens::Look::DARK),
+            Palette::DARK.background
+        );
         // The dark mode continues the boot: a dark login looks the same
         // after a boot and after a logout.
         assert_eq!(Palette::DARK.background, boot);

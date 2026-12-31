@@ -40,7 +40,6 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) glass_border: Color,
     /// Whether there is a page to go back to, and one to go forward to.
     pub(crate) way: [bool; 2],
-    pub(crate) available_themes: &'a [String],
     pub(crate) current_theme: &'a str,
     pub(crate) access: niwoe_config::Access,
     /// The size the shell shows itself at; less than the text size on a
@@ -137,7 +136,6 @@ pub(crate) fn build_settings_widget_tree(
     let effective_selected = effective_settings_category(
         state.selected,
         state.search,
-        state.available_themes,
         state.available_wallpapers,
     );
     let page = crate::control_center::Page::for_settings(effective_selected);

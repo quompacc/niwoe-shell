@@ -19,6 +19,8 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 - **Drucker:** werden dauerhaft eingerichtet (CUPS „everywhere“ über cups-pk-helper). Vorher waren gefundene nur geliehen,
   und „Standard“ kam aus einer übernommenen Datei.
 - **Store:** sagt vor der Passwortfrage, welches Programm ein anderes noch braucht.
+- **Farbwelten:** NIWOE, Mokka, Tokyo Night, Wald, Abendrot, je dunkel und hell (`crates/niwoe-tokens/src/world.rs`), mit
+  passendem Hintergrund. Eigene Themes gibt es nicht.
 - **Startmenü:** ohne Technik-Einträge (`NON_LAUNCHER_DESKTOP_IDS`).
 
 ## Pflege und Überwachung (30.12.2026)

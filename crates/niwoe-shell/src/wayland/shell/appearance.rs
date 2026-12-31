@@ -2,7 +2,6 @@
 //! the current choice.
 
 pub(crate) struct Appearance {
-    pub(crate) themes: Vec<String>,
     pub(crate) theme_name: String,
     /// High contrast and the size of text, for programs too.
     pub(crate) access: niwoe_config::Access,

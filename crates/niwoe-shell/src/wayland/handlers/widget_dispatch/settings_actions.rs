@@ -2,10 +2,19 @@ impl NiwoeShell {
     /// Settings -> Darstellung: theme, wallpaper and cursor.
     fn dispatch_appearance_action(&mut self, qh: &QueueHandle<NiwoeShell>, action: WidgetAction) {
         match action {
-            WidgetAction::ApplyThemeByIndex(idx) => {
-                if let Some((name, _)) = crate::settings_view::THEME_MODES.get(idx) {
-                    self.apply_theme(qh, (*name).to_string());
-                }
+            WidgetAction::SetLookLight(light) => {
+                let look = niwoe_tokens::Look {
+                    light,
+                    ..self.look()
+                };
+                self.apply_theme(qh, look.name());
+            }
+            WidgetAction::SetWorld(world) if world < niwoe_tokens::World::ALL.len() => {
+                let look = niwoe_tokens::Look {
+                    world,
+                    ..self.look()
+                };
+                self.apply_theme(qh, look.name());
             }
             WidgetAction::ApplyWallpaperByIndex(idx) => {
                 if let Some(entry) = self.appearance.wallpapers.get(idx) {

@@ -1,4 +1,4 @@
-const SETTINGS_THEME_PREFIX: &str = "settings-theme-";
+const LOOK_WORLD_PREFIX: &str = "look-world-";
 const SETTINGS_WALLPAPER_PREFIX: &str = "settings-wallpaper-";
 const CURSOR_SIZE_PREFIX: &str = "cursor-size-";
 const CURSOR_THEME_PREFIX: &str = "cursor-theme-";
@@ -48,7 +48,9 @@ pub(crate) enum WidgetAction {
     StepSettings {
         forward: bool,
     },
-    ApplyThemeByIndex(usize),
+    /// The dark or the light side of the colour world.
+    SetLookLight(bool),
+    SetWorld(usize),
     ApplyWallpaperByIndex(usize),
     SetWallpaperMode(niwoe_config::WallpaperMode),
     /// Show the own wallpaper (blurred) on the login screen too.
@@ -163,9 +165,7 @@ pub(crate) fn action_for_id(id: &str) -> Option<WidgetAction> {
                 .or_else(|| crate::control_center::page_of_link(id))
                 .map(WidgetAction::OpenControlCenter)
         })
-        .or_else(|| {
-            parse_indexed_action(id, SETTINGS_THEME_PREFIX, WidgetAction::ApplyThemeByIndex)
-        })
+        .or_else(|| parse_indexed_action(id, LOOK_WORLD_PREFIX, WidgetAction::SetWorld))
         .or_else(|| {
             parse_indexed_action(
                 id,
@@ -354,6 +354,8 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
         "mic-test" => Some(WidgetAction::TestMicrophone),
         "bt-power-toggle" => Some(WidgetAction::ToggleBluetoothPower),
         "bt-scan-toggle" => Some(WidgetAction::ToggleBluetoothScan),
+        "look-dark" => Some(WidgetAction::SetLookLight(false)),
+        "look-light" => Some(WidgetAction::SetLookLight(true)),
         "printer-test" => Some(WidgetAction::PrintTestPage),
         "printer-search" => Some(WidgetAction::SearchPrinters),
         "printer-driver" => Some(WidgetAction::PrinterWithDriver),
@@ -418,8 +420,8 @@ mod tests {
     #[test]
     fn action_for_id_indexed_ids() {
         assert_eq!(
-            action_for_id("settings-theme-12"),
-            Some(WidgetAction::ApplyThemeByIndex(12))
+            action_for_id("look-world-3"),
+            Some(WidgetAction::SetWorld(3))
         );
         assert_eq!(
             action_for_id("pinned-remove-8"),
@@ -559,8 +561,8 @@ mod tests {
 
     #[test]
     fn action_for_id_indexed_ids_reject_malformed_suffixes() {
-        assert_eq!(action_for_id("settings-theme-"), None);
-        assert_eq!(action_for_id("settings-theme-abc"), None);
+        assert_eq!(action_for_id("look-world-"), None);
+        assert_eq!(action_for_id("look-world-abc"), None);
     }
 
     #[test]

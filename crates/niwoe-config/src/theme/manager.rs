@@ -55,6 +55,13 @@ impl Theme {
         p.exists().then_some(p)
     }
 
+    /// The wallpaper that comes with the theme.
+    pub fn picture(&self) -> Option<PathBuf> {
+        ["wallpaper.png", "wallpaper.jpg"]
+            .iter()
+            .find_map(|name| self.asset_path(name))
+    }
+
     pub fn wallpaper_path(&self) -> Option<PathBuf> {
         let wp = self.config.wallpaper.as_ref()?;
         if wp.path.trim().is_empty() {

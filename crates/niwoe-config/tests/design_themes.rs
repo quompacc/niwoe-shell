@@ -17,6 +17,19 @@ fn the_colours_of_both_modes_are_written_down_in_the_tokens_alone() {
     for (config, palette) in [(&dark, Palette::DARK), (&light, Palette::LIGHT)] {
         assert_eq!(Palette::from(&config.colors), palette);
     }
+    // Every look has its folder with a wallpaper and its own colours.
+    for look in niwoe_tokens::Look::all() {
+        let name = look.name();
+        let folder = format!("{}/../../themes/{name}", env!("CARGO_MANIFEST_DIR"));
+        let text = std::fs::read_to_string(format!("{folder}/theme.toml")).unwrap();
+        let config = ThemeConfig::parse(&name, &text).unwrap();
+        assert_eq!(Palette::from(&config.colors), look.palette(), "{name}");
+        let picture = ["png", "jpg"].map(|end| format!("{folder}/assets/wallpaper.{end}"));
+        assert!(
+            picture.iter().any(|p| std::path::Path::new(p).is_file()),
+            "{name}"
+        );
+    }
     // One that differs in a single colour.
     let own = ThemeConfig::parse("light", "[colors]\naccent = \"#112233\"\n").unwrap();
     let accent = "#112233".parse().unwrap();

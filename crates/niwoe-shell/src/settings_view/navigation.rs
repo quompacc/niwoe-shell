@@ -2,7 +2,6 @@
 pub(crate) fn effective_settings_category(
     selected: SettingsCategory,
     search: &str,
-    themes: &[String],
     wallpapers: &[WallpaperEntry],
 ) -> SettingsCategory {
     // Historical pinning data stays intact, but the current panel has no app
@@ -13,7 +12,7 @@ pub(crate) fn effective_settings_category(
         selected
     };
     let query = search.trim().to_lowercase();
-    if query.is_empty() || settings_category_matches(selected, &query, themes, wallpapers) {
+    if query.is_empty() || settings_category_matches(selected, &query, wallpapers) {
         selected
     } else {
         SettingsCategory::ALL
@@ -21,7 +20,7 @@ pub(crate) fn effective_settings_category(
             .flat_map(|categories| categories.iter())
             .copied()
             .filter(|cat| category_available(*cat))
-            .find(|cat| settings_category_matches(*cat, &query, themes, wallpapers))
+            .find(|cat| settings_category_matches(*cat, &query, wallpapers))
             .unwrap_or(selected)
     }
 }
@@ -67,21 +66,21 @@ mod navigation_tests {
     #[test]
     fn historical_pinning_requests_use_the_active_apps_page() {
         assert_eq!(
-            super::effective_settings_category(super::SettingsCategory::PinnedApps, "", &[], &[]),
+            super::effective_settings_category(super::SettingsCategory::PinnedApps, "", &[]),
             super::SettingsCategory::DefaultApps
         );
     }
     use super::*;
     #[test]
     fn search_updates_category_and_frame_identity_together() {
-        let category = effective_settings_category(SettingsCategory::DefaultApps, "wlan", &[], &[]);
+        let category = effective_settings_category(SettingsCategory::DefaultApps, "wlan", &[]);
         assert_eq!(category, SettingsCategory::Network);
         assert_eq!(
             crate::control_center::Page::for_settings(category),
             crate::control_center::Page::Settings(SettingsCategory::Network)
         );
         assert_eq!(
-            effective_settings_category(category, "no-matching-provider", &[], &[]),
+            effective_settings_category(category, "no-matching-provider", &[]),
             category
         );
     }

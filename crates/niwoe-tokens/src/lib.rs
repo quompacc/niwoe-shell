@@ -53,6 +53,7 @@ pub mod viewer;
 pub mod welcome;
 pub mod window_bar;
 pub mod window_picker;
+pub mod world;
 
 pub use artwork::Artwork;
 pub use auth_dialog::AuthDialog;
@@ -97,3 +98,4 @@ pub use typography::Typography;
 pub use viewer::Viewer;
 pub use welcome::Welcome;
 pub use window_bar::WindowBar;
+pub use world::{Look, World};

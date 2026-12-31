@@ -17,7 +17,9 @@ use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
 use niwoe_wallpaper::blur;
-use niwoe_wallpaper::login_look::{Mode, Writer, STORE};
+use niwoe_wallpaper::login_look::{Writer, STORE};
+
+use niwoe_tokens::Look;
 
 use crate::wallpaper_render::{Frame, Request};
 
@@ -26,7 +28,7 @@ pub(crate) fn publish(request: &Request, frame: &Frame) {
     let Some(writer) = Writer::new(Path::new(STORE)) else {
         return;
     };
-    if let Some(mode) = Mode::from_theme(&request.theme_name) {
+    if let Some(mode) = Look::named(&request.theme_name) {
         if let Err(error) = writer.mode(mode) {
             tracing::warn!(%error, "login look: mode not written");
         }
@@ -95,16 +97,16 @@ fn own_picture(request: &Request) -> Option<PathBuf> {
     (!theme_pictures().contains(&path)).then_some(path)
 }
 
-/// The pictures that come with the two modes.
+/// The pictures that come with NIWOE.
 fn theme_pictures() -> Vec<PathBuf> {
     let mut themes = niwoe_config::ThemeManager::new();
     let mut pictures = Vec::new();
-    for mode in [Mode::Dark, Mode::Light] {
-        if themes.set_theme(mode.theme()).is_err() {
+    for look in Look::all() {
+        if themes.set_theme(&look.name()).is_err() {
             continue;
         }
         let theme = themes.current();
-        for picture in [theme.wallpaper_path(), theme.asset_path("wallpaper.png")]
+        for picture in [theme.wallpaper_path(), theme.picture()]
             .into_iter()
             .flatten()
         {

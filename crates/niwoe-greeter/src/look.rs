@@ -27,7 +27,7 @@ use crate::picture::Marks;
 /// The mode for `uid`: the user's, else the system's.
 pub fn theme_for(system: &Look, uid: Option<u32>, store: &Path) -> String {
     uid.and_then(|uid| login_look::read_mode(store, uid))
-        .map(|mode| mode.theme().to_string())
+        .map(|look| look.name())
         .unwrap_or_else(|| system.theme.clone())
 }
 
@@ -222,7 +222,7 @@ fn make(generation: u64, system: &Look, uid: Option<u32>, sizes: &[Size]) -> Rea
 mod tests {
     use super::*;
     use niwoe_config::WallpaperMode;
-    use niwoe_wallpaper::login_look::{Mode, Writer};
+    use niwoe_wallpaper::login_look::Writer;
 
     #[test]
     fn the_mode_follows_the_user_on_the_card() {
@@ -238,7 +238,10 @@ mod tests {
         // SAFETY: getuid cannot fail.
         let me = unsafe { libc::getuid() };
         assert_eq!(theme_for(&system, Some(me), &store), "dark");
-        Writer::new(&store).unwrap().mode(Mode::Light).unwrap();
+        Writer::new(&store)
+            .unwrap()
+            .mode(niwoe_tokens::Look::LIGHT)
+            .unwrap();
         assert_eq!(theme_for(&system, Some(me), &store), "light");
         // Another user on the card: that user's file, or the system's mode.
         assert_eq!(theme_for(&system, Some(me.wrapping_add(1)), &store), "dark");

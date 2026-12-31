@@ -57,7 +57,7 @@ package_niwoe-shell() {
 	_put 644 usr/share/niwoe system/flatpak/flathub.flatpakrepo
 	# Themes with their wallpapers (also read by the login).
 	install -d "$pkgdir/usr/share/niwoe/themes"
-	cp -r --no-preserve=ownership themes/dark themes/light "$pkgdir/usr/share/niwoe/themes"
+	cp -r --no-preserve=ownership themes/. "$pkgdir/usr/share/niwoe/themes"
 }
 
 package_niwoe-greeter() {

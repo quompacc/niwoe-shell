@@ -5,7 +5,6 @@ fn settings_theme_from_config(config: &ThemeConfig) -> Theme {
 fn settings_category_matches(
     cat: SettingsCategory,
     query: &str,
-    available_themes: &[String],
     available_wallpapers: &[WallpaperEntry],
 ) -> bool {
     // A search leads to a page, never to the list of them.
@@ -20,9 +19,8 @@ fn settings_category_matches(
     }
     match cat {
         SettingsCategory::Theme => {
-            available_themes
-                .iter()
-                .any(|theme| theme.to_lowercase().contains(query))
+            (0..niwoe_tokens::World::ALL.len())
+                .any(|world| niwoe_config::world_name(world).to_lowercase().contains(query))
                 || available_wallpapers
                     .iter()
                     .any(|wallpaper| wallpaper.display_name.to_lowercase().contains(query))

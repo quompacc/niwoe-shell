@@ -46,14 +46,12 @@ pub(crate) fn initialize(
     crate::bar_place::set(niwoe_config.general.layout);
     crate::bar_place::set_side_by_side(niwoe_config.general.side_by_side);
     let mut theme_manager = ThemeManager::new().for_access(niwoe_config.general.access);
-    // The saved mode; an old or unknown name falls back to dark.
-    let mode = crate::settings_view::THEME_MODES
-        [crate::settings_view::theme_mode_index(&niwoe_config.general.theme)]
-    .0;
-    if let Err(err) = theme_manager.set_theme(mode) {
-        warn!("theme {mode:?} could not be loaded: {err}");
+    // The saved look; an old or unknown name falls back to dark.
+    let look = niwoe_tokens::Look::named(&niwoe_config.general.theme);
+    let look = look.unwrap_or(niwoe_tokens::Look::DARK).name();
+    if let Err(err) = theme_manager.set_theme(&look) {
+        warn!("theme {look:?} could not be loaded: {err}");
     }
-    let available_themes = theme_manager.available_themes();
     let theme = theme_manager.current().config.clone();
     info!("Theme loaded");
 

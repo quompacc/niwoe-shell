@@ -1,0 +1,6 @@
+# The colours are those of "mocha-dark" in crates/niwoe-tokens/src/world.rs,
+# the one place they are written down. A [colors] table here would only say
+# where this theme differs.
+
+[icons]
+theme = "breeze"

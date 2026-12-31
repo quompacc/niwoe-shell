@@ -5,7 +5,6 @@ impl NiwoeShell {
         crate::settings_view::effective_settings_category(
             self.settings.category,
             &self.settings.search,
-            &self.appearance.themes,
             &self.appearance.wallpapers,
         )
     }
@@ -135,7 +134,6 @@ impl NiwoeShell {
                 .or_else(|| self.deck_mutation.asked_volume()),
             glass_border: crate::ui::tokens::glass_border_from_config(&self.theme),
             way: [false, true].map(|forward| self.can_step_settings(forward)),
-            available_themes: &self.appearance.themes,
             current_theme: &self.appearance.theme_name,
             access: self.appearance.access,
             shell_percent: crate::ui_zoom::current().percent(),

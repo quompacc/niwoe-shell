@@ -151,7 +151,6 @@ NiwoeShell {
             pointer_surface: SurfaceKind::None,
         },
         appearance: super::shell::Appearance {
-            themes: available_themes,
             theme_name: theme_manager.current().name.clone(),
             wallpapers: available_wallpapers,
             wallpaper_thumbnails: Vec::new(),

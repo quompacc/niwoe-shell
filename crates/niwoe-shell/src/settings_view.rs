@@ -369,42 +369,15 @@ pub(crate) const BT_DEVICE_IDS: &[&str] = &[
     "bt-device-7",
 ];
 
-/// The two modes of the one design language (`docs/DESIGN.md`): theme
-/// directory name and label. The option at index i has id
-/// `THEME_WIDGET_IDS[i]`.
-pub(crate) const THEME_MODES: &[(&str, &str)] =
-    &[("dark", mark!("Dark")), ("light", mark!("Light"))];
-
-/// The mode a theme name belongs to; unknown or old names count as dark,
-/// like the theme manager's fallback.
-pub(crate) fn theme_mode_index(name: &str) -> usize {
-    THEME_MODES
-        .iter()
-        .position(|(mode, _)| *mode == name)
-        .unwrap_or(0)
-}
-
-pub(crate) const THEME_WIDGET_IDS: &[&str] = &[
-    "settings-theme-0",
-    "settings-theme-1",
-    "settings-theme-2",
-    "settings-theme-3",
-    "settings-theme-4",
-    "settings-theme-5",
-    "settings-theme-6",
-    "settings-theme-7",
-    "settings-theme-8",
-    "settings-theme-9",
-    "settings-theme-10",
-    "settings-theme-11",
-    "settings-theme-12",
-    "settings-theme-13",
-    "settings-theme-14",
-    "settings-theme-15",
-    "settings-theme-16",
-    "settings-theme-17",
-    "settings-theme-18",
-    "settings-theme-19",
+/// The dark and the light side of a colour world (`niwoe_tokens::Look`).
+pub(crate) const LOOK_SIDE_IDS: [&str; 2] = ["look-dark", "look-light"];
+/// The colour worlds, in the order of `niwoe_tokens::World::ALL`.
+pub(crate) const LOOK_WORLD_IDS: [&str; niwoe_tokens::World::ALL.len()] = [
+    "look-world-0",
+    "look-world-1",
+    "look-world-2",
+    "look-world-3",
+    "look-world-4",
 ];
 
 pub(crate) const WALLPAPER_WIDGET_IDS: &[&str] = &[
@@ -509,6 +482,8 @@ mod restore_tests;
 #[cfg(test)]
 #[path = "settings_view/shortcut_tests.rs"]
 pub(crate) mod shortcut_tests;
+#[cfg(test)]
+mod theme_tests;
 #[cfg(test)]
 #[path = "settings_view/users_tests.rs"]
 mod users_tests;

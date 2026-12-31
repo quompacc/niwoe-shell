@@ -45,7 +45,7 @@ pub fn source(path: Option<&str>, theme_name: &str) -> Option<PathBuf> {
     theme
         .wallpaper_path()
         .filter(|p| p.is_file())
-        .or_else(|| theme.asset_path("wallpaper.png"))
+        .or_else(|| theme.picture())
 }
 /// Grey levels (by luminance) of the darkest and brightest region of the
 /// frame's `rows`, each region averaged as a blur would.

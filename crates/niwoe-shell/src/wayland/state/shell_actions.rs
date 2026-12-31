@@ -166,7 +166,7 @@ impl NiwoeShell {
             "cursor",
             crate::niri_settings::cursor_kdl(&self.appearance.cursor_theme, self.appearance.cursor_size),
         );
-        crate::theme_export::export_theme(&self.theme, self.cursor());
+        crate::theme_export::export_theme(&self.theme, self.look(), self.cursor());
     }
 
     /// Speak `language` (`None`: the system's) from now on. Texts made
@@ -218,7 +218,7 @@ impl NiwoeShell {
         let old_picture = theme_manager
             .set_theme(&self.appearance.theme_name)
             .ok()
-            .and_then(|()| theme_manager.current().asset_path("wallpaper.png"));
+            .and_then(|()| theme_manager.current().picture());
         if let Err(e) = theme_manager.set_theme(&name) {
             tracing::warn!("apply_theme: failed to load {:?}: {}", name, e);
             return;
@@ -226,7 +226,7 @@ impl NiwoeShell {
         self.theme = theme_manager.current().config.clone();
         self.appearance.theme_name = name.clone();
         self.set_glass_covers();
-        let new_picture = theme_manager.current().asset_path("wallpaper.png");
+        let new_picture = theme_manager.current().picture();
         let showing_old_picture = old_picture.as_deref().is_some_and(|old| {
             self.appearance.wallpaper_path
                 .as_deref()
@@ -238,7 +238,6 @@ impl NiwoeShell {
             }
             _ => self.request_wallpaper(),
         }
-        self.appearance.themes = theme_manager.available_themes();
         self.icon_cache = super::init::assets::build_icon_cache(&self.theme, &self.bar.pinned_apps);
         crate::panel_view::warm_status_notifier_icons(
             &mut self.icon_cache,
@@ -247,7 +246,7 @@ impl NiwoeShell {
         self.warm_task_icons();
         self.reload_launcher_icons();
         niwoe_config::NiwoeConfig::save_theme(&name);
-        crate::theme_export::export_theme(&self.theme, self.cursor());
+        crate::theme_export::export_theme(&self.theme, self.look(), self.cursor());
         self.export_terminal();
         crate::niri_settings::sync_appearance(&self.theme);
         tracing::info!("Theme applied: {}", name);
