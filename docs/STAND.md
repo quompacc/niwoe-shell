@@ -8,7 +8,7 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
-## Für die nächste Version (noch nicht veröffentlicht)
+## 0.37.1
 
 - **Fotos der Kontakte** (Wunsch des Nutzers; in der VM gesehen, auch der Umstieg von 0.37.0), dazu Chat- und Netzwerknamen, Jahrestage, Angehörige und Spitzname, die die
   Karte bisher wegließ. Gegen einen eigenen Server geprüft, der Bilder wie iCloud nur mit Passwort herausgibt; mit iCloud
