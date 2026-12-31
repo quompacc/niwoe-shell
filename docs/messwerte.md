@@ -655,3 +655,11 @@ Je drei Läufe vor und nach dem Entfernen, mit einem Terminal.
 | Speicher | 443 MB | 440 MB |
 
 Die Last der Grafikkarte schwankte stärker als der Unterschied; dazu lässt sich nichts sagen.
+
+## 0.35.1 auf Arch (31.12.2026, Test-VM, 3840×2160 bei 250 %, 8 Kerne, 6 GB)
+
+- Speicher des ganzen Systems nach der Anmeldung, ohne offene Programme (`free -m`, „used“): 732 MB.
+- Leerlauf, 60 s, sieben Fenster offen: Shell 1 Tick (10 ms), Kompositor 1 Tick. RSS 118 und 229 MB.
+- `kill -9` auf Shell und Wächter: 7 von 7 Fenstern bleiben.
+- Start laut `systemd-analyze`: 4,8 s (Kernel 0,5, initrd 1,2, Dienste 3,1), ohne Firmware und Startmenü, Platte
+  unverschlüsselt. Nicht mit den 8,7 s vom 25.12.2026 vergleichbar, die verschlüsselt und nach Bildern gemessen sind.
