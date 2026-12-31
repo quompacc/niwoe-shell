@@ -2,7 +2,7 @@
 //!
 //! xdg-desktop-portal hands "Öffnen mit" (AppChooser) to this process when
 //! `niri-portals.conf` names `niwoe`; it offers the store's programs when
-//! none fits. File dialogs are those of GNOME's file manager.
+//! none fits. File dialogs it passes on to GNOME's file manager.
 //! D-Bus starts it on the session bus as the user, without any privilege;
 //! it ends a minute after the last dialog closed. A crash ends only the
 //! dialog: the frontend reports an error to the app, the app keeps running.
@@ -13,6 +13,7 @@
 mod activity;
 mod choices;
 mod dbus;
+mod files;
 mod icons;
 mod install;
 mod portal;

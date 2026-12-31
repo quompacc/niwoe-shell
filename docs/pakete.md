@@ -23,7 +23,7 @@ getrennt nur, wo es einen Grund gibt:
 | `niwoe-music` | Musiksammlung `/usr/bin/niwoe-music`, `/usr/share/applications/org.niwoe.Music.desktop` ([musik.md](musik.md)) | `desktop-file-utils mpv mpv-mpris yt-dlp quickjs-ng curl` |
 | `niwoe-passwords` | Passwortmanager `/usr/bin/niwoe-passwords`, `/usr/share/applications/org.niwoe.Passwords.desktop`, Dateityp `/usr/share/mime/packages/niwoe-passwords.xml` ([passwoerter.md](passwoerter.md)) | `desktop-file-utils shared-mime-info xdg-desktop-portal xdg-utils util-linux libfido2` |
 | `niwoe-mail` | Mailprogramm `/usr/bin/niwoe-mail`, `/usr/bin/niwoe-mail-page` (zeichnet gestaltete Mails in der Sandbox), `/usr/share/applications/org.niwoe.Mail.desktop` ([mail.md](mail.md)) | `bubblewrap ca-certificates curl desktop-file-utils inter-font gnome-keyring libsecret shared-mime-info sqlcipher webkit2gtk-4.1 xdg-utils`, auf Wunsch `mesa` |
-| `niwoe-portal` | Portal-Backend `/usr/libexec/xdg-desktop-portal-niwoe` (nicht im `PATH`, läuft als Benutzer) mit Benutzer-Unit, D-Bus-Datei `/usr/share/xdg-desktop-portal/portals/niwoe{,-nautilus}.portal` und einem pacman-Hook, der das Portal neu startet | `dbus systemd xdg-desktop-portal xdg-desktop-portal-gtk nautilus breeze-icons shared-mime-info` |
+| `niwoe-portal` | Portal-Backend `/usr/libexec/xdg-desktop-portal-niwoe` (nicht im `PATH`, läuft als Benutzer) mit Benutzer-Unit, D-Bus-Datei `/usr/share/xdg-desktop-portal/portals/niwoe.portal` | `dbus systemd xdg-desktop-portal xdg-desktop-portal-gtk nautilus breeze-icons shared-mime-info` |
 | `niwoe-compositor` | Der eigene Kompositor neben niri: `/usr/bin/niwoe-compositor`, `/usr/libexec/niwoe-compositor-start`, `/etc/xdg-desktop-portal/niwoe-portals.conf`, `/etc/xdg/xdg-desktop-portal-wlr/NIWOE`. Quelle in einem eigenen Repo | `niwoe-shell` (gleiche Version), `libinput mesa seatd systemd xwayland-satellite xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr` |
 | `niwoe-catalog` | Daten des Stores `/usr/share/niwoe/catalog/`: `details.tsv`, `icons/<paket>.svg\|png`, `QUELLEN.md` (erzeugt, siehe „Katalog“), `any` | keine |
 | `niwoe-cursors` | Mauszeiger KDE Breeze, dunkel und hell: `/usr/share/icons/NIWOE_Breeze{,_Light}`, unverändert aus KDEs Freigabe (`packaging/cursors/fetch.sh`, SHA-256 festgelegt), GPL-2.0-or-later, `any` | keine |
@@ -47,9 +47,9 @@ Warum so:
 - **Paketdienst getrennt:** der einzige Dienst, der als root hinter polkit
   läuft ([update-dienst.md](update-dienst.md)). Eigenes Paket heißt eigenes
   Prüfen. Der Bus startet ihn, er ist nicht eingeschaltet.
-- **Portal getrennt:** „Öffnen mit“ für xdg-desktop-portal und der Verweis
-  auf die Dateidialoge von `nautilus` (`system/portal/README.md`). Die
-  Sitzung nennt beide in `niri-portals.conf` und `niwoe-portals.conf` vor gtk; fehlt das
+- **Portal getrennt:** „Öffnen mit“ für xdg-desktop-portal; die Dateidialoge
+  reicht es an `nautilus` weiter (`system/portal/README.md`). Die Sitzung
+  nennt es in `niri-portals.conf` und `niwoe-portals.conf` vor gtk; fehlt das
   Paket, nimmt das Frontend gtk.
 - **Katalog getrennt:** keine Programme, nur erzeugte Daten aus fremden
   Paketen mit deren Lizenzen; wird neu gebaut, wenn sich Beschreibungen

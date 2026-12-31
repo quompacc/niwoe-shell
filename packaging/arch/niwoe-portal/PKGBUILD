@@ -21,6 +21,5 @@ package() {
 	local bus=org.freedesktop.impl.portal.desktop.niwoe.service
 	_put 644 usr/share/dbus-1/services system/portal/$bus
 	echo SystemdService=xdg-desktop-portal-niwoe.service >>"$pkgdir/usr/share/dbus-1/services/$bus"
-	_put 644 usr/share/xdg-desktop-portal/portals system/portal/niwoe.portal system/portal/niwoe-nautilus.portal
-	_put 644 usr/share/libalpm/hooks system/portal/niwoe-portal.hook
+	_put 644 usr/share/xdg-desktop-portal/portals system/portal/niwoe.portal
 }

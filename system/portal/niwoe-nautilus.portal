@@ -1,5 +1,0 @@
-# File dialogs of GNOME's file manager without the rest of GNOME's portal
-# backend (it needs its desktop). Nautilus answers the interface itself.
-[portal]
-DBusName=org.gnome.Nautilus
-Interfaces=org.freedesktop.impl.portal.FileChooser;

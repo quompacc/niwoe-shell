@@ -2,15 +2,15 @@
 
 „Öffnen mit“ (`org.freedesktop.impl.portal.AppChooser`) der NIWOE-Sitzung,
 Crate `crates/niwoe-portal`, Paket `niwoe-portal`. Die Dateidialoge
-(`FileChooser`) zeigt GNOMEs Dateimanager: `nautilus` beantwortet die
-Schnittstelle selbst, `niwoe-nautilus.portal` sagt es dem Frontend. GNOMEs
-eigenes Portal ist dafür nicht nötig.
+(`FileChooser`) zeigt GNOMEs Dateimanager; das Backend reicht die Aufrufe an
+`nautilus` weiter (`src/files.rs`). GNOMEs eigenes Portal ist dafür nicht
+nötig. Nautilus darf nicht selbst als Portal eingetragen sein: Beide warteten
+dann beim Start 25 Sekunden aufeinander (in der VM gesehen, 31.12.2026).
 
 | Datei | Ziel |
 |---|---|
-| `niwoe.portal`, `niwoe-nautilus.portal` | `/usr/share/xdg-desktop-portal/portals/` |
+| `niwoe.portal` | `/usr/share/xdg-desktop-portal/portals/` |
 | `org.freedesktop.impl.portal.desktop.niwoe.service` | `/usr/share/dbus-1/services/` |
-| `niwoe-portal.hook` | `/usr/share/libalpm/hooks/`: startet das Portal nach einem Update neu |
 | Programm | `/usr/libexec/xdg-desktop-portal-niwoe` |
 
 Welche Schnittstelle zu welchem Backend geht, steht in

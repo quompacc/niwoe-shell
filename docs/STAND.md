@@ -10,8 +10,8 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 
 ## Für 0.34.0 (31.12.2026, noch nicht veröffentlicht)
 
-- **Dateidialoge:** GNOMEs eigene aus `nautilus` (Entscheidung des Nutzers), über `system/portal/niwoe-nautilus.portal` ohne
-  GNOMEs Portal. Von `niwoe-portal` bleibt „Öffnen mit“ mit den Programmen aus dem Store. `niwoe-folder` ist aufgelöst.
+- **Dateidialoge:** GNOMEs eigene aus `nautilus` (Entscheidung des Nutzers), weitergereicht von
+  `niwoe-portal`, ohne GNOMEs Portal. Dort bleibt sonst nur „Öffnen mit“ mit den Programmen aus dem Store. `niwoe-folder` ist aufgelöst.
 - **GNOME-Programme:** Strich und Quadrat auf den Fensterknöpfen wie in unseren Fenstern, statt der Pfeile von Breeze.
 
 ## 0.33.0 (veröffentlicht am 31.12.2026)

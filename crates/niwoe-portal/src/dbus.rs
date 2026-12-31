@@ -164,6 +164,7 @@ async fn serve(ui: Sender<ToUi>, activity: Arc<Activity>) -> zbus::Result<()> {
     let conn = zbus::connection::Builder::session()?
         .name(BUS_NAME)?
         .serve_at(PATH, AppChooser(portal))?
+        .serve_at(PATH, crate::files::FileChooser(activity.clone()))?
         .build()
         .await?;
     tracing::info!("serving {BUS_NAME}");
