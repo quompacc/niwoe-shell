@@ -13,6 +13,8 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 - **Dateidialoge:** GNOMEs eigene aus `nautilus` (Entscheidung des Nutzers), weitergereicht von
   `niwoe-portal`, ohne GNOMEs Portal. Dort bleibt sonst nur „Öffnen mit“ mit den Programmen aus dem Store. `niwoe-folder` ist aufgelöst.
 - **GNOME-Programme:** Strich und Quadrat auf den Fensterknöpfen wie in unseren Fenstern, statt der Pfeile von Breeze.
+- In der Test-VM gesehen (0.34.0-4): Update aus der laufenden Sitzung, Öffnen, Speichern, Zurückziehen, „Öffnen mit“,
+  Sperre und Passwortfrage per Maus. Nicht auf dem Rechner des Nutzers.
 
 ## 0.33.0 (veröffentlicht am 31.12.2026)
 
