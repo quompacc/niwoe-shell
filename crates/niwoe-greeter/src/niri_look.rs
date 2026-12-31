@@ -110,7 +110,6 @@ mod tests {
             theme: "light".into(),
             wallpaper: None,
             mode: Default::default(),
-            square: false,
         };
         let store = dir.join("store");
         let read = || std::fs::read_to_string(dir.join(FILE)).unwrap();

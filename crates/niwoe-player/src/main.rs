@@ -140,11 +140,8 @@ fn arguments(style: &Style, font: &str, controls: &str, window: Buttons) -> Vec<
         ("bar_pad", v.bar_pad),
         ("button", v.button),
         ("icon", v.icon as i32),
-        ("radius", niwoe_tokens::corners::radius(v.radius)),
-        (
-            "button_radius",
-            niwoe_tokens::corners::radius(v.button_radius),
-        ),
+        ("radius", v.radius),
+        ("button_radius", v.button_radius),
         ("label_size", v.label_size as i32),
         ("note_size", v.note_size as i32),
         ("hide_after", v.hide_after as i32),
@@ -215,9 +212,7 @@ mod tests {
             .skip(1)
             .filter_map(|l| l.trim().split_once(" = ").map(|(name, _)| name))
             .collect();
-        let all = niwoe_tokens::corners::with_square(true, || {
-            arguments(&Style::load("dark"), "Inter", "x.lua", Buttons::default())
-        });
+        let all = arguments(&Style::load("dark"), "Inter", "x.lua", Buttons::default());
         let mut given: Vec<&str> = all
             .iter()
             .filter_map(|a| a.strip_prefix("--script-opts-append=niwoe-"))

@@ -1,5 +1,4 @@
-//! What the login shows of a user: the look (dark or light, in which colours), the corners
-//! (round or square, as the user's layout has them) and a small,
+//! What the login shows of a user: the look (dark or light, in which colours) and a small,
 //! already blurred copy of the user's own wallpaper. The shell writes them
 //! for its user, the login (as `greeter`, without access to any home)
 //! reads them for the user chosen on its card.
@@ -7,7 +6,7 @@
 //! `/var/lib/niwoe/appearance` is world-writable with the sticky bit
 //! (1777 root:root, set up by the package). Each user has a directory
 //! named after the uid, made by the user (0755), with `mode` (the look's
-//! name, `dark` or `mocha-light`), `corners` (`round` or `square`) and `wallpaper.png` (the blurred quarter-size picture, 0644).
+//! name, `dark` or `mocha-light`) and `wallpaper.png` (the blurred quarter-size picture, 0644).
 //! Everyone may write there, so the login trusts a file only when it and
 //! its directory belong to the uid it is read for, are no links, are a
 //! regular file and directory, and stay within a few bytes or megabytes.
@@ -25,9 +24,8 @@ use crate::blur::Small;
 /// The shared directory.
 pub const STORE: &str = "/var/lib/niwoe/appearance";
 const MODE_FILE: &str = "mode";
-const CORNERS_FILE: &str = "corners";
 const PICTURE_FILE: &str = "wallpaper.png";
-/// Largest mode or corners file read.
+/// Largest mode file read.
 const MAX_MODE_BYTES: u64 = 16;
 /// Largest picture file read.
 pub const MAX_PICTURE_BYTES: u64 = 4 << 20;
@@ -53,25 +51,6 @@ pub fn read_mode(store: &Path, uid: u32) -> Option<Look> {
         tracing::warn!(uid, "login look: mode file ignored");
     }
     mode
-}
-
-/// Whether the user `uid` has square corners, if a file says so.
-pub fn read_square(store: &Path, uid: u32) -> Option<bool> {
-    let bytes = read_owned(&user_dir(store, uid), CORNERS_FILE, uid, MAX_MODE_BYTES)?;
-    let square = parse_square(&bytes);
-    if square.is_none() {
-        tracing::warn!(uid, "login look: corners file ignored");
-    }
-    square
-}
-
-/// Exactly `round` or `square`, with at most one line end.
-fn parse_square(bytes: &[u8]) -> Option<bool> {
-    match bytes.strip_suffix(b"\n").unwrap_or(bytes) {
-        b"square" => Some(true),
-        b"round" => Some(false),
-        _ => None,
-    }
 }
 
 /// The blurred picture the user `uid` left for the login.
@@ -188,17 +167,6 @@ impl Writer {
             return Ok(());
         }
         write_shared(&path, format!("{}\n", mode.name()).as_bytes())
-    }
-
-    /// Write the form of the corners unless it is already there.
-    pub fn square(&self, square: bool) -> io::Result<()> {
-        if read_owned(&self.dir, CORNERS_FILE, self.uid, MAX_MODE_BYTES)
-            .is_some_and(|bytes| parse_square(&bytes) == Some(square))
-        {
-            return Ok(());
-        }
-        let word: &[u8] = if square { b"square\n" } else { b"round\n" };
-        write_shared(&self.dir.join(CORNERS_FILE), word)
     }
 
     /// Store `small` as the login's picture.

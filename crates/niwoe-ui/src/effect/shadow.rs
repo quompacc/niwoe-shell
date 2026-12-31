@@ -136,7 +136,6 @@ fn draw_soft_shadow_px(
     offset_y: i32,
     clip_inside: bool,
 ) {
-    let radius = niwoe_tokens::corners::radius_f(radius);
     let crate::Rect {
         x,
         y,

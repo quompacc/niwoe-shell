@@ -60,7 +60,6 @@ pub(crate) fn set_side_by_side(on: bool) -> bool {
 pub(crate) fn set(layout: DesktopLayout) -> bool {
     let index = DesktopLayout::ALL.iter().position(|one| *one == layout);
     let index = index.unwrap_or(0) as u8;
-    niwoe_tokens::corners::set_square(layout.is_compact());
     LAYOUT.swap(index, Ordering::Relaxed) != index
 }
 
@@ -68,7 +67,7 @@ pub(crate) fn set(layout: DesktopLayout) -> bool {
 #[cfg(test)]
 pub(crate) fn with_layout<T>(layout: DesktopLayout, body: impl FnOnce() -> T) -> T {
     let before = OVERRIDE.replace(Some(layout));
-    let result = niwoe_tokens::corners::with_square(layout.is_compact(), body);
+    let result = body();
     OVERRIDE.set(before);
     result
 }
@@ -187,7 +186,7 @@ pub(crate) fn side_panel(layer: &ZoomedLayer) {
 }
 
 pub(crate) fn side_panel_radius() -> i32 {
-    niwoe_tokens::corners::radius(niwoe_tokens::Notifications::DEFAULT.card_radius)
+    niwoe_tokens::Notifications::DEFAULT.card_radius
 }
 
 /// The Hub's card on a monitor: x, y, w, h.

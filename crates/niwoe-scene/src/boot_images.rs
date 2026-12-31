@@ -60,17 +60,6 @@ pub fn shapes(scale: u32) -> Vec<(&'static str, Pixmap)> {
     .collect()
 }
 
-/// The folder of the pictures for a layout with square corners, in the theme.
-/// The start image takes them in place of the round ones
-/// (`system/dracut/90niwoe-boot/module-setup.sh`).
-pub const SQUARE: &str = "square";
-
-/// Those that differ there; bar and dots are round in every layout.
-pub fn square_shapes(scale: u32) -> Vec<(&'static str, Pixmap)> {
-    let picture = niwoe_tokens::corners::with_square(true, || password(scale as f32));
-    picture.map(|p| ("password", p)).into_iter().collect()
-}
-
 /// The pictures with text: the lines in the active UI face (Inter, see
 /// `niwoe_ui::set_ui_font`).
 pub fn texts(scale: u32) -> Vec<(&'static str, Pixmap)> {

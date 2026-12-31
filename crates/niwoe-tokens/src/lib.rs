@@ -16,7 +16,6 @@ pub mod chrome;
 pub mod color;
 pub mod control;
 pub mod control_center;
-pub mod corners;
 pub mod elevation;
 pub mod file_dialog;
 pub mod font;

@@ -73,12 +73,12 @@ fn pictures() {
             let mut all = tiny_skia::Pixmap::new(w as u32 * 2, V.min_height as u32 * 2).unwrap();
             let blue = niwoe_tokens::Viewer::SEE_THROUGH;
             all.fill(tiny_skia::Color::from_rgba8(blue.r, blue.g, blue.b, 255));
-            niwoe_tokens::corners::with_square(mode == "light", || {
+            {
                 let bytes = all.data_mut();
                 let mut out =
                     niwoe_ui::scale::canvas(bytes, w as u32, V.min_height as u32).unwrap();
                 bar(&mut out, &layout, &said, &style, &mut faces);
-            });
+            }
             all.save_png(format!("{dir}/bild-{mode}-{w}.png")).unwrap();
         }
     }

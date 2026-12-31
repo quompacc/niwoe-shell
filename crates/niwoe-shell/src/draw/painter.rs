@@ -133,7 +133,7 @@ impl<'a> Painter<'a> {
     }
 
     pub fn roundish_rect_with_radius(&mut self, rect: Rect, color: Color, radius: i32) {
-        self.fill_rounded_rect(rect, color, niwoe_tokens::corners::radius(radius));
+        self.fill_rounded_rect(rect, color, radius);
     }
 
     /// Round ends in every layout: dots and slider bars.

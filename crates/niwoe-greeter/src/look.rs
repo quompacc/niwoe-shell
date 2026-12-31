@@ -16,7 +16,6 @@ use std::path::Path;
 use std::sync::mpsc::{self, Receiver, Sender};
 
 use niwoe_scene::{backdrop, Layout, Style};
-use niwoe_tokens::corners;
 use niwoe_ui::{scale, Scale};
 use niwoe_wallpaper::login_look;
 use tiny_skia::Pixmap;
@@ -29,12 +28,6 @@ pub fn theme_for(system: &Look, uid: Option<u32>, store: &Path) -> String {
     uid.and_then(|uid| login_look::read_mode(store, uid))
         .map(|look| look.name())
         .unwrap_or_else(|| system.theme.clone())
-}
-
-/// Whether `uid` has square corners: the user's layout, else the system's.
-pub fn square_for(system: &Look, uid: Option<u32>, store: &Path) -> bool {
-    uid.and_then(|uid| login_look::read_square(store, uid))
-        .unwrap_or(system.square)
 }
 
 /// One screen to make a background for.
@@ -62,8 +55,6 @@ pub struct Background {
 pub struct Ready {
     pub generation: u64,
     pub theme: String,
-    /// The corners of the look: square or round.
-    pub square: bool,
     pub style: Style,
     pub backgrounds: Vec<Background>,
 }
@@ -128,8 +119,7 @@ impl Worker {
         let spawned = std::thread::Builder::new()
             .name("niwoe-greeter-look".into())
             .spawn(move || {
-                let square = square_for(&system, uid, Path::new(login_look::STORE));
-                let ready = corners::with_square(square, || make(generation, &system, uid, &sizes));
+                let ready = make(generation, &system, uid, &sizes);
                 if tx.send(ready).is_ok() {
                     // SAFETY: an open fd (held by the Arc) and a one-byte
                     // buffer; a full pipe already wakes the loop.
@@ -212,7 +202,6 @@ fn make(generation: u64, system: &Look, uid: Option<u32>, sizes: &[Size]) -> Rea
     Ready {
         generation,
         theme,
-        square: corners::square(),
         style,
         backgrounds,
     }
@@ -233,7 +222,6 @@ mod tests {
             theme: "dark".into(),
             wallpaper: None,
             mode: WallpaperMode::Fill,
-            square: false,
         };
         // SAFETY: getuid cannot fail.
         let me = unsafe { libc::getuid() };
@@ -246,11 +234,6 @@ mod tests {
         // Another user on the card: that user's file, or the system's mode.
         assert_eq!(theme_for(&system, Some(me.wrapping_add(1)), &store), "dark");
         assert_eq!(theme_for(&system, None, &store), "dark");
-        // The corners go the same way.
-        assert!(!square_for(&system, Some(me), &store));
-        Writer::new(&store).unwrap().square(true).unwrap();
-        assert!(square_for(&system, Some(me), &store));
-        assert!(!square_for(&system, Some(me.wrapping_add(1)), &store));
         let _ = std::fs::remove_dir_all(&store);
     }
 
@@ -260,7 +243,6 @@ mod tests {
             theme: "dark".into(),
             wallpaper: Some("/nonexistent/picture.png".into()),
             mode: WallpaperMode::Fill,
-            square: false,
         };
         let mut worker = Worker::new().unwrap();
         let sizes = vec![Size {

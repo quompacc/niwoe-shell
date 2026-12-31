@@ -106,8 +106,6 @@ pub struct Look {
     pub theme: String,
     pub wallpaper: Option<String>,
     pub mode: WallpaperMode,
-    /// Square corners: the system's layout is a compact one.
-    pub square: bool,
 }
 
 impl Look {
@@ -123,7 +121,6 @@ impl Look {
             theme: if theme.is_empty() { "dark" } else { theme }.to_string(),
             wallpaper: Some(wallpaper.path).filter(|p| !p.trim().is_empty()),
             mode: wallpaper.mode,
-            square: config.general.layout.is_compact(),
         }
     }
 }
@@ -182,7 +179,6 @@ mod tests {
         let look = Look::load(Path::new("/nonexistent/niwoe/config.toml"));
         assert_eq!(look.theme, "dark");
         assert_eq!(look.wallpaper, None);
-        assert!(!look.square);
     }
 
     #[test]
@@ -191,13 +187,12 @@ mod tests {
             std::env::temp_dir().join(format!("niwoe-greeter-look-{}.toml", std::process::id()));
         std::fs::write(
             &path,
-            "[general]\ntheme = \"light\"\nlayout = \"compact\"\n[wallpaper]\npath = \"/usr/share/wallpapers/niwoe/a.png\"\nmode = \"fill\"\n",
+            "[general]\ntheme = \"light\"\n[wallpaper]\npath = \"/usr/share/wallpapers/niwoe/a.png\"\nmode = \"fill\"\n",
         )
         .unwrap();
         let look = Look::load(&path);
         let _ = std::fs::remove_file(&path);
         assert_eq!(look.theme, "light");
-        assert!(look.square);
         assert_eq!(
             look.wallpaper.as_deref(),
             Some("/usr/share/wallpapers/niwoe/a.png")
