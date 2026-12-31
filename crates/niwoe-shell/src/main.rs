@@ -8,6 +8,7 @@ mod autostart;
 mod backup;
 mod bar_place;
 mod bluetooth;
+mod bluetooth_pairing;
 mod bluetooth_watch;
 mod buffer;
 mod capture;

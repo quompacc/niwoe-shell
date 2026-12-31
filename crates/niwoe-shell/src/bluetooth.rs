@@ -15,7 +15,7 @@ use niwoe_i18n::t;
 
 /// bluetoothctl reads answer at once unless bluetoothd is wedged.
 const READ_TIMEOUT: Duration = Duration::from_secs(3);
-/// Pairing waits for the remote device; give it the usual pairing window.
+/// Connecting waits for the remote device.
 const ACTION_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// A Bluetooth device as listed by `bluetoothctl`.
@@ -242,7 +242,7 @@ pub(crate) fn is_valid_address(addr: &str) -> bool {
             .all(|p| p.len() == 2 && p.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
-/// `bluetoothctl <verb> <addr>` argv for pair/connect/disconnect/remove/trust.
+/// `bluetoothctl <verb> <addr>` argv for connect/disconnect/trust.
 pub(crate) fn device_args(verb: &str, addr: &str) -> Vec<String> {
     vec![verb.to_string(), addr.to_string()]
 }
@@ -258,9 +258,9 @@ pub fn start_scan() {
     run_bluetoothctl_background(scan_args(SCAN_DURATION_SECS));
 }
 
-/// Pair (then trust + connect) a device by address. Pairing is a remote
-/// handshake that can block for seconds, so this runs off-thread and chains the
-/// steps; failures are logged no-ops.
+/// Pair, then trust and connect a device by address. Off-thread: it waits for
+/// the other device and for the user, who may have a code to compare or to
+/// type (`bluetooth_pairing`).
 ///
 /// The adapter has to be `pairable` meanwhile: else the kernel turns every
 /// pairing into one without bonding, also our own, and its key is lost with
@@ -272,20 +272,30 @@ pub fn pair_device(addr: &str) {
     }
     let addr = addr.to_string();
     std::thread::spawn(move || {
-        let closed = run_bluetoothctl(&["show"])
-            .is_some_and(|show| read_show_flag(&show, "Pairable:") == Some(false));
+        let show = run_bluetoothctl(&["show"]).unwrap_or_default();
+        let closed = read_show_flag(&show, "Pairable:") == Some(false);
         if closed {
             run_bluetoothctl_blocking(&pairable_args(true));
         }
-        run_bluetoothctl_blocking(&device_args("pair", &addr));
+        let paired = crate::bluetooth_pairing::pair(controller(&show), &addr);
         if closed {
             run_bluetoothctl_blocking(&pairable_args(false));
         }
-        for verb in ["trust", "connect"] {
-            run_bluetoothctl_blocking(&device_args(verb, &addr));
+        if paired {
+            for verb in ["trust", "connect"] {
+                run_bluetoothctl_blocking(&device_args(verb, &addr));
+            }
         }
         action_done();
     });
+}
+
+/// The address in the first line of `bluetoothctl show`.
+fn controller(show: &str) -> &str {
+    show.lines()
+        .find_map(|line| line.trim().strip_prefix("Controller "))
+        .and_then(|rest| rest.split_whitespace().next())
+        .unwrap_or_default()
 }
 
 /// Try once to reach the headphones or speakers paired before, unless some
@@ -466,6 +476,13 @@ mod tests {
     }
 
     #[test]
+    fn the_adapter_in_use_is_named_first() {
+        let show = "Controller 00:AA:01:00:00:00 (public)\n\tName: Controller x\n";
+        assert_eq!(controller(show), "00:AA:01:00:00:00");
+        assert_eq!(controller("No default controller available\n"), "");
+    }
+
+    #[test]
     fn address_validation() {
         assert!(is_valid_address("AA:BB:CC:DD:EE:FF"));
         assert!(is_valid_address("aa:bb:cc:dd:ee:0f"));
@@ -515,6 +532,6 @@ mod tests {
         assert_eq!(power_args(true), vec!["power", "on"]);
         assert_eq!(power_args(false), vec!["power", "off"]);
         assert_eq!(scan_args(10), vec!["--timeout", "10", "scan", "on"]);
-        assert_eq!(device_args("pair", "AA:BB"), vec!["pair", "AA:BB"]);
+        assert_eq!(device_args("trust", "AA:BB"), vec!["trust", "AA:BB"]);
     }
 }

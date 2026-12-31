@@ -23,6 +23,10 @@ impl NiwoeShell {
             return;
         }
         if let Some(ch) = keysym.key_char().filter(|c| !c.is_control()) {
+            let prompt = self.wifi_modal.prompt.as_ref();
+            if !prompt.is_some_and(|prompt| prompt.takes(&self.wifi_modal.input)) {
+                return;
+            }
             self.wifi_modal.input.push(ch);
             self.draw_wifi_modal(qh, RepaintReason::Keyboard);
         }

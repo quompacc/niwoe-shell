@@ -126,10 +126,33 @@ impl NiwoeShell {
     }
 
     pub(crate) fn open_wifi_password_modal(&mut self, network: crate::network::WifiNetwork) {
+        self.open_connection_prompt(crate::wayland::shell::Prompt::Wifi(network));
+    }
+
+    /// What pairing a Bluetooth device asks, or that it is over.
+    pub(crate) fn pairing_news(
+        &mut self,
+        qh: &QueueHandle<Self>,
+        news: crate::bluetooth_pairing::News,
+    ) {
+        use crate::{bluetooth_pairing::News, wayland::shell::Prompt};
+        match news {
+            News::Ask(ask) => {
+                self.open_connection_prompt(Prompt::Pairing(ask));
+                self.draw_wifi_modal(qh, crate::wayland::RepaintReason::Ipc);
+            }
+            News::Over if matches!(self.wifi_modal.prompt, Some(Prompt::Pairing(_))) => {
+                self.close_wifi_password_modal();
+            }
+            News::Over => {}
+        }
+    }
+
+    fn open_connection_prompt(&mut self, prompt: crate::wayland::shell::Prompt) {
         if self.shared_popup.is_network() {
             self.close_network_popup(crate::wayland::CommitReason::Input);
         }
-        self.wifi_modal.prompt = Some(network);
+        self.wifi_modal.prompt = Some(prompt);
         self.wifi_modal.input.clear();
         self.wifi_modal.open = true;
         self.wifi_modal.hover = None;
@@ -158,10 +181,14 @@ impl NiwoeShell {
     /// Connect to the modal's SSID with the typed password, then close. A blank
     /// password is treated as cancel (nmcli would just fail on a secured net).
     pub(crate) fn submit_wifi_password_modal(&mut self) {
-        if let Some(network) = self.wifi_modal.prompt.take() {
-            if !self.wifi_modal.input.is_empty() {
-                crate::network::connect_wifi(&network, Some(&self.wifi_modal.input));
+        use crate::wayland::shell::Prompt;
+        let typed = &self.wifi_modal.input;
+        match self.wifi_modal.prompt.take() {
+            Some(Prompt::Wifi(network)) if !typed.is_empty() => {
+                crate::network::connect_wifi(&network, Some(typed));
             }
+            Some(Prompt::Pairing(ask)) if ask.has_yes() => ask.accept(typed),
+            _ => {}
         }
         self.wifi_modal.input.clear();
         self.wifi_modal.open = false;

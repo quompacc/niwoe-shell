@@ -63,16 +63,19 @@ impl NiwoeShell {
         event: &PointerEvent,
     ) {
         let (px, py) = event.position;
+        let typed = &self.wifi_modal.input;
+        let prompt = self.wifi_modal.prompt.as_ref();
+        let both = prompt.is_some_and(|prompt| prompt.words(typed).yes.is_some());
         match event.kind {
             PointerEventKind::Motion { .. } => {
-                let hover = crate::wifi_password_modal::hit_button(px, py);
+                let hover = crate::wifi_password_modal::hit_button(px, py, both);
                 if hover != self.wifi_modal.hover {
                     self.wifi_modal.hover = hover;
                     self.draw_wifi_modal(qh, RepaintReason::Pointer);
                 }
             }
             PointerEventKind::Press { .. } => {
-                match crate::wifi_password_modal::hit_button(px, py) {
+                match crate::wifi_password_modal::hit_button(px, py, both) {
                     Some(crate::wifi_password_modal::ModalButton::Connect) => {
                         self.submit_wifi_password_modal();
                         self.draw_panel(qh, RepaintReason::Pointer);

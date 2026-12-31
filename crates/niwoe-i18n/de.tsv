@@ -245,6 +245,7 @@ Close	Schließen
 Close all windows	Alle Fenster schließen
 Close the overview	Übersicht schließen
 Close window	Fenster schließen
+Code	Code
 Colors	Farben
 Columns	Spalten
 Columns …	Spalten …
@@ -346,6 +347,7 @@ Displays	Anzeige
 Do not disturb	Nicht stören
 Documents	Dokumente
 Documents folder	Ordner Dokumente
+Does the device show the same code?	Zeigt das Gerät denselben Code?
 Don't save	Nicht speichern
 Done##set up	Fertig
 Done.	Fertig.
@@ -370,6 +372,7 @@ End session	Sitzung beenden
 End the recording	Aufnahme beenden
 English (US)	Englisch (US)
 Enter a name.	Gib einen Namen ein.
+Enter the code of the device	Code des Geräts eingeben
 Enter##key	Enter
 Error	Fehler
 Europe	Europa
@@ -950,6 +953,7 @@ Page {page} of {pages}	Seite {page} von {pages}
 Page ↑	Bild ↑
 Page ↓	Bild ↓
 Pair	Koppeln
+Pair {device}	{device} koppeln
 Paired	Gekoppelt
 Panel	Leiste
 Paper jam	Papierstau
@@ -1363,6 +1367,7 @@ The current password is wrong	Das bisherige Passwort ist falsch
 The database needs it once you press “Change”.	Die Datenbank braucht ihn, sobald du „Ändern“ drückst.
 The date of expiry is not right	Das Ablaufdatum stimmt nicht
 The default could not be saved	Standard konnte nicht gespeichert werden
+The device did not pair. Is it on and ready to pair?	Nicht gekoppelt. Ist das Gerät an und zum Koppeln bereit?
 The device has to be ready for pairing.	Das Gerät muss zum Koppeln bereit sein.
 The device list or pairing status could not be read.	Geräteliste oder Kopplungsstatus konnten nicht gelesen werden.
 The display information has not arrived yet.	Die Anzeigeinformationen wurden noch nicht empfangen.
@@ -1589,6 +1594,7 @@ Turned off	Ausgeschaltet
 Turned on · {count} apps in the categories and the search	Eingeschaltet · {count} Programme in den Kategorien und der Suche
 Two folders side by side	Zwei Ordner nebeneinander
 Type	Typ
+Type this code on the device, then Enter	Diesen Code am Gerät eintippen, dann Enter
 Typed before it locked, still only here: {place}	Vor dem Sperren getippt, liegt erst hier: {place}
 UP NEXT	ALS NÄCHSTES
 USB devices	USB-Geräte

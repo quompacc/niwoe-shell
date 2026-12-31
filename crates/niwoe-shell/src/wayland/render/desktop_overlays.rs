@@ -175,13 +175,10 @@ impl NiwoeShell {
         let _scale = self.surfaces.wifi_modal.enter();
         let width = crate::wifi_password_modal::MODAL_WIDTH as u32;
         let height = crate::wifi_password_modal::MODAL_HEIGHT as u32;
-        let ssid = self
-            .wifi_modal
-            .prompt
-            .as_ref()
-            .map(|network| network.ssid.clone())
-            .unwrap_or_default();
-        let pw_len = self.wifi_modal.input.chars().count();
+        let Some(prompt) = &self.wifi_modal.prompt else {
+            return;
+        };
+        let words = prompt.words(&self.wifi_modal.input);
         for attempt in 0..CANVAS_RETRY_ATTEMPTS {
             let buf = buffer::buffer_for(
                 &mut self.pool,
@@ -206,8 +203,7 @@ impl NiwoeShell {
                 canvas,
                 width,
                 height,
-                &ssid,
-                pw_len,
+                &words,
                 self.wifi_modal.hover,
                 &self.theme,
             );

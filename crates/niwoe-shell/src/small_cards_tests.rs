@@ -81,8 +81,15 @@ fn cards(theme: &ThemeConfig) -> Vec<(&'static str, (u32, u32), Vec<u8>)> {
     );
     let mut wifi = vec![0; (size.0 * size.1 * 4) as usize];
     let hover = Some(crate::wifi_password_modal::ModalButton::Cancel);
+    let words = crate::wifi_password_modal::Words {
+        title: "Mit WLAN verbinden".into(),
+        note: "Zuhause",
+        field: Some(crate::wifi_password_modal::Field::Hidden(9)),
+        yes: Some("Verbinden"),
+        no: "Abbrechen",
+    };
     crate::wifi_password_modal::draw_wifi_password_modal(
-        &mut wifi, size.0, size.1, "Zuhause", 9, hover, theme,
+        &mut wifi, size.0, size.1, &words, hover, theme,
     );
     out.push(("wlan", size, wifi));
     out

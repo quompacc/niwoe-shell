@@ -14,7 +14,7 @@ mod desktop_menu;
 pub(crate) use desktop_menu::DesktopMenu;
 
 mod wifi_modal;
-pub(crate) use wifi_modal::WifiModal;
+pub(crate) use wifi_modal::{Prompt, WifiModal};
 
 mod workspace_settings;
 pub(crate) use workspace_settings::WorkspaceSettings;

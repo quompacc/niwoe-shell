@@ -64,6 +64,9 @@ impl crate::wayland::NiwoeShell {
         if crate::network::take_action_done() {
             self.refresh_settings_page_if_open(crate::settings_view::SettingsCategory::Network);
         }
+        if let Some(news) = crate::bluetooth_pairing::take_news() {
+            self.pairing_news(qh, news);
+        }
         // News during a read waits for its end, which wakes again.
         let bluetooth = crate::settings_view::SettingsCategory::Bluetooth;
         if !self.settings.refresh_inflight.contains(&bluetooth)

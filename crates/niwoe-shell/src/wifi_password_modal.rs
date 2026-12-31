@@ -1,10 +1,8 @@
-//! Centered modal for entering a Wi-Fi password. Mirrors the screenshot
-//! consent modal (`screenshot_consent.rs`): a layer surface exactly the modal
-//! size, centered by its anchor, so everything is drawn at the origin. The
-//! shell opens it when the user picks a secured network (from the network tray
-//! popup or the Settings network page); the typed password lives in
-//! `wifi_password_input` and is shown masked. Enter / t!("Connect") connects,
-//! Esc / t!("Cancel") cancels.
+//! Centered modal for the password of a Wi-Fi or the code of a Bluetooth
+//! device. A layer surface exactly the modal size, centered by its anchor, so
+//! everything is drawn at the origin. What it says is in `Prompt::words`; the
+//! typed text lives in the shell's `wifi_modal`, a password is shown masked.
+//! Enter or the right button says yes, Esc or the left one no.
 
 use niwoe_config::{ThemeConfig, ThemeSurface};
 use niwoe_i18n::t;
@@ -20,6 +18,25 @@ pub(crate) const MODAL_HEIGHT: i32 = T.height;
 
 /// Cap on rendered mask dots so a very long password never overflows the field.
 const MAX_MASK_DOTS: usize = 28;
+
+/// What the modal says.
+pub(crate) struct Words<'a> {
+    pub(crate) title: String,
+    pub(crate) note: &'a str,
+    pub(crate) field: Option<Field<'a>>,
+    /// Without it there is only the other button, in the middle.
+    pub(crate) yes: Option<&'a str>,
+    pub(crate) no: &'a str,
+}
+
+pub(crate) enum Field<'a> {
+    /// A password of so many characters.
+    Hidden(usize),
+    /// A code to read, large.
+    Shown(&'a str),
+    /// A code that is being typed.
+    Typed(&'a str),
+}
 
 /// Which modal button the pointer is over / clicked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,6 +67,16 @@ fn button_rects() -> (Rect, Rect) {
     (cancel, connect)
 }
 
+/// The buttons there are: both, or "no" alone in the middle.
+fn buttons(both: bool) -> (Rect, Option<Rect>) {
+    let (cancel, connect) = button_rects();
+    if both {
+        return (cancel, Some(connect));
+    }
+    let x = (MODAL_WIDTH - cancel.width) / 2;
+    (Rect { x, ..cancel }, None)
+}
+
 /// The password field rectangle (modal-local coordinates).
 fn field_rect() -> Rect {
     Rect {
@@ -61,15 +88,15 @@ fn field_rect() -> Rect {
 }
 
 /// Hit-test a pointer position (modal-local coordinates) against the buttons.
-pub(crate) fn hit_button(px: f64, py: f64) -> Option<ModalButton> {
-    let (cancel, connect) = button_rects();
+pub(crate) fn hit_button(px: f64, py: f64, both: bool) -> Option<ModalButton> {
+    let (cancel, connect) = buttons(both);
     let inside = |r: &Rect| {
         px >= r.x as f64
             && px < (r.x + r.width) as f64
             && py >= r.y as f64
             && py < (r.y + r.height) as f64
     };
-    if inside(&connect) {
+    if connect.as_ref().is_some_and(inside) {
         Some(ModalButton::Connect)
     } else if inside(&cancel) {
         Some(ModalButton::Cancel)
@@ -79,13 +106,11 @@ pub(crate) fn hit_button(px: f64, py: f64) -> Option<ModalButton> {
 }
 
 /// Render the modal onto a BGRA `canvas` of MODAL_WIDTH x MODAL_HEIGHT.
-/// `ssid` is the network being joined; `password_len` drives the mask dots.
 pub(crate) fn draw_wifi_password_modal(
     canvas: &mut [u8],
     canvas_w: u32,
     canvas_h: u32,
-    ssid: &str,
-    password_len: usize,
+    words: &Words<'_>,
     hovered: Option<ModalButton>,
     theme_config: &ThemeConfig,
 ) {
@@ -114,42 +139,51 @@ pub(crate) fn draw_wifi_password_modal(
     );
     let room = T.width - 2 * T.pad;
     let line = area(T.pad, T.pad, room, T.title_height);
-    glass_kit::text_at(pm, t!("Connect to Wi-Fi"), T.pad, line, title, ink.text);
+    let head = niwoe_ui::effect::truncate_to_fit(&words.title, room, title);
+    glass_kit::text_at(pm, &head, T.pad, line, title, ink.text);
     let line = area(T.pad, T.pad + T.title_height, room, T.note_height);
-    let who = niwoe_ui::effect::truncate_to_fit(ssid.trim(), room, body);
-    glass_kit::text_at(pm, &who, T.pad, line, body, ink.dim);
+    let note = niwoe_ui::effect::truncate_to_fit(words.note, room, body);
+    glass_kit::text_at(pm, &note, T.pad, line, body, ink.dim);
 
-    // The field: masked dots, or what belongs in it.
-    let field = field_rect();
     let corner = Radius::DEFAULT.md;
-    paint_button_ground(pm, field, corner, ink.fill, ink.border);
-    let dots = "\u{25cf}".repeat(password_len.min(MAX_MASK_DOTS));
-    let (text, color) = match password_len {
-        0 => (t!("Password"), ink.dim),
-        _ => (dots.as_str(), ink.text),
-    };
-    glass_kit::text_at(pm, text, field.x + T.gap, field, body, color);
+    if let Some(field) = &words.field {
+        let at = field_rect();
+        paint_button_ground(pm, at, corner, ink.fill, ink.border);
+        let dots;
+        let (text, size, color) = match *field {
+            Field::Hidden(0) => (t!("Password"), body, ink.dim),
+            Field::Hidden(count) => {
+                dots = "\u{25cf}".repeat(count.min(MAX_MASK_DOTS));
+                (dots.as_str(), body, ink.text)
+            }
+            Field::Typed("") => (t!("Code"), body, ink.dim),
+            Field::Typed(code) => (code, body, ink.text),
+            Field::Shown(code) => (code, title, ink.text),
+        };
+        glass_kit::text_at(pm, text, at.x + T.gap, at, size, color);
+    }
 
-    let (cancel, connect) = button_rects();
-    let buttons = [
+    let (cancel, connect) = buttons(words.yes.is_some());
+    let no = (
+        cancel,
+        ModalButton::Cancel,
+        words.no,
+        ink.control,
+        ink.rim,
+        ink.text,
+    );
+    let yes = connect.zip(words.yes).map(|(rect, label)| {
+        let accent = ink.accent;
         (
-            cancel,
-            ModalButton::Cancel,
-            t!("Cancel"),
-            ink.control,
-            ink.rim,
-            ink.text,
-        ),
-        (
-            connect,
+            rect,
             ModalButton::Connect,
-            t!("Connect"),
-            ink.accent,
-            ink.accent,
+            label,
+            accent,
+            accent,
             ink.on_accent,
-        ),
-    ];
-    for (rect, which, label, ground, rim, color) in buttons {
+        )
+    });
+    for (rect, which, label, ground, rim, color) in std::iter::once(no).chain(yes) {
         paint_button_ground(pm, rect, corner, ground, rim);
         if hovered == Some(which) {
             glass_kit::fill(pm, rect, ink.fill, corner);
@@ -176,19 +210,25 @@ mod tests {
             (connect.x + connect.width / 2) as f64,
             (connect.y + connect.height / 2) as f64,
         );
-        assert_eq!(hit_button(cc.0, cc.1), Some(ModalButton::Cancel));
-        assert_eq!(hit_button(nc.0, nc.1), Some(ModalButton::Connect));
+        assert_eq!(hit_button(cc.0, cc.1, true), Some(ModalButton::Cancel));
+        assert_eq!(hit_button(nc.0, nc.1, true), Some(ModalButton::Connect));
     }
 
     #[test]
     fn hit_button_misses_outside_buttons() {
+        // One button alone: in the middle, where otherwise the gap is.
+        let (alone, none) = buttons(false);
+        let y = (alone.y + alone.height / 2) as f64;
+        let middle = (MODAL_WIDTH / 2) as f64;
+        assert_eq!(hit_button(middle, y, false), Some(ModalButton::Cancel));
+        assert!(none.is_none() && hit_button((T.pad + 10) as f64, y, false).is_none());
         // Title area is not a button.
-        assert_eq!(hit_button((MODAL_WIDTH / 2) as f64, 10.0), None);
+        assert_eq!(hit_button((MODAL_WIDTH / 2) as f64, 10.0, true), None);
         // Gap between the two buttons.
         let (cancel, _connect) = button_rects();
         let gap_x = (cancel.x + cancel.width + T.gap / 2) as f64;
         let gap_y = (cancel.y + cancel.height / 2) as f64;
-        assert_eq!(hit_button(gap_x, gap_y), None);
+        assert_eq!(hit_button(gap_x, gap_y, true), None);
     }
 
     #[test]
@@ -208,15 +248,24 @@ mod tests {
         let h = MODAL_HEIGHT as u32;
         let mut canvas = vec![0u8; (w * h * 4) as usize];
         let theme = ThemeConfig::default();
-        draw_wifi_password_modal(&mut canvas, w, h, "MyHomeNet", 0, None, &theme);
-        draw_wifi_password_modal(
-            &mut canvas,
-            w,
-            h,
-            "A very very long network name that should be truncated cleanly",
-            200,
-            Some(ModalButton::Connect),
-            &theme,
-        );
+        let long = "A very very long name that should be truncated cleanly ".repeat(3);
+        for field in [
+            None,
+            Some(Field::Hidden(0)),
+            Some(Field::Hidden(200)),
+            Some(Field::Shown("123 456")),
+            Some(Field::Typed("")),
+            Some(Field::Typed("0123456789abcdef")),
+        ] {
+            let words = Words {
+                title: long.clone(),
+                note: &long,
+                yes: field.as_ref().map(|_| "Yes"),
+                field,
+                no: "No",
+            };
+            let hover = Some(ModalButton::Connect);
+            draw_wifi_password_modal(&mut canvas, w, h, &words, hover, &theme);
+        }
     }
 }
