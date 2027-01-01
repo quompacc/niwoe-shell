@@ -8,7 +8,7 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
-## 0.38.2 (01.01.2027)
+## 0.38.2 (veröffentlicht am 01.01.2027)
 
 - **Videos halten den Bildschirm wach:** Firefox fragte beim Portal an, das die Bitte annahm und nichts tat
   (`Inhibit` über GTK braucht GNOMEs Sitzungsdienst). Jetzt `Inhibit=none` in beiden `*-portals.conf`, Firefox nimmt dann
