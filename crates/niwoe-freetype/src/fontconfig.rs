@@ -39,6 +39,12 @@ extern "C" {
         n: c_int,
         s: *mut *mut FcChar8,
     ) -> FcResult;
+    fn FcPatternGetInteger(
+        pattern: *const FcPattern,
+        object: *const c_char,
+        n: c_int,
+        i: *mut c_int,
+    ) -> FcResult;
     fn FcPatternDestroy(pattern: *mut FcPattern);
 }
 
@@ -50,7 +56,8 @@ pub const MAX_FONT_BYTES: u64 = 32 << 20;
 /// but only when fontconfig found that family itself, not a substitute
 /// for it. `None` when it is missing, not a regular file, larger than
 /// [`MAX_FONT_BYTES`] or unreadable; the caller then keeps its built-in
-/// face.
+/// face. Of a collection (`Inter.ttc`) only the face fontconfig chose is
+/// returned, see [`crate::collection`].
 pub fn load(pattern: &str) -> Option<Vec<u8>> {
     let family = family_of(pattern);
     if family.is_empty() {
@@ -64,7 +71,12 @@ pub fn load(pattern: &str) -> Option<Vec<u8>> {
     {
         return None;
     }
-    read_bounded(&found.path, MAX_FONT_BYTES)
+    found.read()
+}
+
+/// [`load`], but whatever fontconfig picks will do.
+pub fn load_any(pattern: &str) -> Option<Vec<u8>> {
+    resolve_match(pattern)?.read()
 }
 
 /// The family of a fontconfig pattern: what stands before `:` or `,`.
@@ -95,7 +107,15 @@ const O_CLOEXEC: i32 = 0o2000000;
 
 struct Match {
     path: PathBuf,
+    /// Which face of the file.
+    index: usize,
     families: Vec<String>,
+}
+
+impl Match {
+    fn read(&self) -> Option<Vec<u8>> {
+        crate::collection::single(read_bounded(&self.path, MAX_FONT_BYTES)?, self.index)
+    }
 }
 
 /// The file of the font fontconfig picks for `pattern`, such as `"Inter"`
@@ -130,6 +150,10 @@ fn resolve_match(pattern: &str) -> Option<Match> {
             return None;
         }
         let path = pattern_string(match_pattern, c"file", 0).map(PathBuf::from);
+        let mut index = 0;
+        if FcPatternGetInteger(match_pattern, c"index".as_ptr(), 0, &mut index) != FcResultMatch {
+            index = 0;
+        }
         // A face has a handful of family names (`Inter`, `Inter Light`).
         let families = (0..8)
             .map_while(|n| pattern_string(match_pattern, c"family", n))
@@ -137,6 +161,8 @@ fn resolve_match(pattern: &str) -> Option<Match> {
         FcPatternDestroy(match_pattern);
         Some(Match {
             path: path?,
+            // The upper half names an instance of a variable font.
+            index: (index & 0xffff) as usize,
             families,
         })
     }
@@ -174,6 +200,20 @@ mod tests {
     fn a_family_that_is_not_installed_is_not_substituted() {
         assert!(load("NoSuchFamilyNiwoe:weight=light").is_none());
         assert!(load("").is_none());
+    }
+
+    /// Arch ships Inter as one collection: every cut looked like the first.
+    #[test]
+    fn a_heavier_cut_is_another_face() {
+        let Some(regular) = load("Inter") else {
+            return; // Not installed here.
+        };
+        let width = |bytes: Vec<u8>| {
+            let mut font = crate::Font::from_bytes(bytes).expect("opens");
+            font.measure_text("Notizen", 64.0).expect("measures").0
+        };
+        let (regular, bold) = (width(regular), width(load("Inter:weight=bold").unwrap()));
+        assert!(bold > regular, "{bold} > {regular}");
     }
 
     #[test]

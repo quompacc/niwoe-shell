@@ -47,10 +47,8 @@ fn built_in() -> Option<Font> {
 
 fn fixed(strong: bool) -> Option<Font> {
     let weight = if strong { ":weight=bold" } else { "" };
-    let bytes = fontconfig::load(&format!("{FIXED}{weight}")).or_else(|| {
-        let path = fontconfig::resolve(&format!("monospace{weight}"))?;
-        fontconfig::read_bounded(&path, fontconfig::MAX_FONT_BYTES)
-    });
+    let bytes = fontconfig::load(&format!("{FIXED}{weight}"))
+        .or_else(|| fontconfig::load_any(&format!("monospace{weight}")));
     bytes.and_then(Font::from_bytes)
 }
 
@@ -103,8 +101,7 @@ impl Faces {
         if has.is_none() && self.fonts.len() < ALL.len() + MORE && self.lookups < LOOKUPS {
             self.lookups += 1;
             let pattern = format!("sans:charset={:x}", u32::from(c));
-            let font = fontconfig::resolve(&pattern)
-                .and_then(|path| fontconfig::read_bounded(&path, fontconfig::MAX_FONT_BYTES))
+            let font = fontconfig::load_any(&pattern)
                 .and_then(Font::from_bytes)
                 .filter(|f| f.has_glyphs(s));
             if let Some(mut font) = font {

@@ -8,6 +8,14 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
+## Als Nächstes (noch nicht veröffentlicht)
+
+- **Fett ist wieder fett:** Arch liefert Inter als Sammeldatei (`Inter.ttc`), gelesen wurde daraus immer der erste Schnitt.
+  Seit dem Umzug auf Arch waren darum Titel nicht halbfett, die Uhr der Sperre nicht dünn und in der Vorschau weder Fett
+  noch Kursiv zu sehen. Jetzt löst `niwoe-freetype/src/collection.rs` den gewählten Schnitt heraus; ein Test vergleicht
+  Inter normal und fett. In der VM vorher und nachher gesehen: Vorschau, Einstellungen, Seitenleiste, Sperre (dort nur
+  nachher). Anmeldung und Startbild nicht angesehen.
+
 ## 0.38.2 (veröffentlicht am 01.01.2027)
 
 - **Videos halten den Bildschirm wach:** Firefox fragte beim Portal an, das die Bitte annahm und nichts tat
