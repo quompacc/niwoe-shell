@@ -12,6 +12,8 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 
 - Zed: Der Schalter „Light/Dark/System“ auf der Willkommensseite ersetzte unser Farbschema durch Zeds eigenes.
 - Zed: Der leere Platzhalter von rustup galt als installierter `rust-analyzer`.
+- Zed: Ein laufendes Zed übernahm Textgröße und Schrift nur beim ersten Wechsel; es verliert eine Datei, die ersetzt
+  wird. Die Vorgaben werden deshalb überschrieben.
 
 ## 0.41.0 (veröffentlicht am 01.01.2027)
 

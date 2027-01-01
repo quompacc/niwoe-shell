@@ -91,12 +91,27 @@ pub(super) fn write(config_home: &Path, theme: &ThemeConfig, modes: &Modes) {
         &pretty(&colours(modes)),
     );
     let presets = format!("{MARK}{}", pretty(&presets(theme, installed)));
-    super::write_if_ours(&dir.join("global_settings.json"), &presets);
+    write_presets(&dir.join("global_settings.json"), &presets);
     let own = dir.join("settings.json");
     // A link counts as there, wherever it leads.
     if own.symlink_metadata().is_err() {
         // No comment above the brackets: Zed pushes it into them when it saves.
         super::write_file(&own, &pretty(&json!({ "theme": selection() })));
+    }
+}
+
+/// A running Zed watches the file itself and loses it when another takes its
+/// place, so ours is written over and not replaced. An empty one is what is
+/// left when that was cut short.
+fn write_presets(path: &Path, contents: &str) {
+    match std::fs::read_to_string(path) {
+        Ok(old) if old == contents => {}
+        Ok(old) if old.is_empty() || super::is_niwoe_generated(&old) => {
+            if let Err(e) = std::fs::write(path, contents) {
+                tracing::warn!("theme_export: write {path:?}: {e}");
+            }
+        }
+        _ => super::write_if_ours(path, contents),
     }
 }
 
@@ -544,11 +559,22 @@ mod tests {
         let first = read("global_settings.json");
         assert!(super::super::is_niwoe_generated(&first));
         assert!(first.contains(DARK) && read("themes/niwoe.json").contains(DARK));
+        use std::os::unix::fs::MetadataExt;
+        let inode = || {
+            std::fs::metadata(zed.join("global_settings.json"))
+                .unwrap()
+                .ino()
+        };
+        let before = inode();
         let mut large = blue.dark.clone();
         large.fonts.text_percent = 125;
         write(&dir, &large, &blue);
         assert!(read("global_settings.json").contains("\"ui_font_size\": 20.0"));
         assert_eq!(read("settings.json"), "{}");
+        assert_eq!(inode(), before, "a running Zed would lose the file");
+        std::fs::write(zed.join("global_settings.json"), "").unwrap();
+        write(&dir, &blue.dark, &blue);
+        assert_eq!(read("global_settings.json"), first);
 
         let own = "{ \"auto_update\": true }";
         std::fs::write(zed.join("global_settings.json"), own).unwrap();
