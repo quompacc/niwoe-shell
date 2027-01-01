@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Install to /usr/share/polkit-1/actions/. The settings change YubiKeys
+     through /usr/bin/niwoe-yubikey (root through pkexec,
+     crates/niwoe-yubikey, docs/yubikey.md). Its request "off" has no action
+     here and needs an administrator. -->
+<policyconfig>
+  <vendor>NIWOE</vendor>
+
+  <!-- No question here: a touch would answer it. The program itself takes the
+       password of the person who asks, and nothing else. -->
+  <action id="org.niwoe.yubikey.add">
+    <description>YubiKey hinzufügen</description>
+    <description xml:lang="en">Add a YubiKey</description>
+    <message>Zum Hinzufügen eines YubiKeys ist dein Passwort nötig.</message>
+    <message xml:lang="en">Your password is required to add a YubiKey.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/niwoe-yubikey</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">add</annotate>
+  </action>
+
+  <action id="org.niwoe.yubikey.remove">
+    <description>YubiKey entfernen</description>
+    <description xml:lang="en">Remove a YubiKey</description>
+    <message>Bestätige, dass dieser YubiKey entfernt werden soll.</message>
+    <message xml:lang="en">Confirm that this YubiKey is to be removed.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/niwoe-yubikey</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">remove</annotate>
+  </action>
+
+  <action id="org.niwoe.yubikey.switch">
+    <description>Festlegen, wofür ein YubiKey genügt</description>
+    <description xml:lang="en">Set what a YubiKey is enough for</description>
+    <message>Zum Ändern, wofür ein YubiKey genügt, sind Administratorrechte nötig.</message>
+    <message xml:lang="en">Administrator rights are required to change what a YubiKey is enough for.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/niwoe-yubikey</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">switch</annotate>
+  </action>
+</policyconfig>

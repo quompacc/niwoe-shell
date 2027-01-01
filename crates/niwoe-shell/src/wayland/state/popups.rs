@@ -163,7 +163,7 @@ impl NiwoeShell {
         self.settings.clock_edit = None;
         if category == crate::settings_view::SettingsCategory::Network {
             self.wifi_modal.prompt = None;
-            self.wifi_modal.input.clear();
+            niwoe_sys::password::clear(&mut self.wifi_modal.input);
         }
     }
 

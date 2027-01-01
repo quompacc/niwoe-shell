@@ -104,6 +104,11 @@ impl NiwoeShell {
             SettingsData::SystemInfo(value) => self.settings.system_info = value,
             SettingsData::Clock(value) => self.take_clock_state(qh, value),
             SettingsData::Users(value) => self.settings.user_accounts = value,
+            SettingsData::TouchStick => {
+                // Its worker goes on.
+                self.settings.refresh_inflight.insert(category);
+                self.show_stick_step(Some(crate::yubikeys::Step::Touch));
+            }
             SettingsData::Printers(value) => self.settings.printers = value,
             SettingsData::Audio(value) => self.apply_audio_snapshot(qh, value),
             SettingsData::Network(lists) => {
@@ -122,6 +127,9 @@ impl NiwoeShell {
             SettingsData::Failed => {
                 if category == crate::settings_view::SettingsCategory::DefaultApps {
                     self.default_apps.status.fail();
+                }
+                if category == crate::settings_view::SettingsCategory::Users {
+                    self.show_stick_step(None);
                 }
             }
             SettingsData::Cursor(value) => return self.apply_cursor_previews(category, value),

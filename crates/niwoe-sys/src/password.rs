@@ -10,7 +10,10 @@ use zeroize::{Zeroize, Zeroizing};
 /// Bytes of UTF-8 the password field takes.
 pub const CAPACITY: usize = 256;
 
-pub fn new() -> Zeroizing<String> {
+/// For programs that only hold one.
+pub type Password = Zeroizing<String>;
+
+pub fn new() -> Password {
     Zeroizing::new(String::with_capacity(CAPACITY))
 }
 

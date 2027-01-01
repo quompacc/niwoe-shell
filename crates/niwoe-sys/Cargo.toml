@@ -10,6 +10,8 @@ edition = "2021"
 # buffer helper and the output scale (hidpi) are behind the `wayland` feature, so crates without a Wayland
 # connection (niwoe-config, niwoe-niri) do not pull in wayland-client.
 [features]
+# Links libpam: only for what checks a password.
+pam = []
 wayland = ["dep:wayland-client", "dep:wayland-protocols"]
 
 [dependencies]

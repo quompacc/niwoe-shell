@@ -216,24 +216,6 @@ pub fn authenticate_via_helper(
     false
 }
 
-/// The keys enrolled by `niwoe-yubikey`.
-const KEYS: &str = "/etc/niwoe/yubikeys";
-
-/// Whether a touch may be enough for `username`: then PAM is asked at once,
-/// not only when there is a password.
-pub fn has_key(username: &str) -> bool {
-    let keys = std::fs::read_to_string(KEYS).unwrap_or_default();
-    lists(&keys, username)
-}
-
-fn lists(keys: &str, username: &str) -> bool {
-    let of = |line: &str| {
-        line.split_once(':')
-            .is_some_and(|(name, _)| name == username)
-    };
-    keys.lines().any(of)
-}
-
 fn finish(child: &mut Option<Child>, kill: bool) {
     if let Some(child) = child {
         if kill {
@@ -246,13 +228,6 @@ fn finish(child: &mut Option<Child>, kill: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_key_counts_for_its_own_user_only() {
-        let keys = "anna:KH,PK,es256,+presence\nroot:KH,PK,es256,+presence\n";
-        assert!(lists(keys, "anna") && lists(keys, "root"));
-        assert!(!lists(keys, "ann") && !lists(keys, "") && !lists("", "anna"));
-    }
 
     #[test]
     fn helper_candidates_start_with_void_path() {

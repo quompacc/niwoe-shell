@@ -7,6 +7,7 @@ pub mod account;
 pub mod activation;
 pub mod atomic_file;
 pub mod copy;
+pub mod fido;
 pub mod heap;
 #[cfg(feature = "wayland")]
 pub mod hidpi;
@@ -18,6 +19,8 @@ pub mod mounts;
 pub mod mouse;
 pub mod own;
 pub mod page;
+#[cfg(feature = "pam")]
+pub mod pam;
 pub mod panic_log;
 pub mod password;
 pub mod pipe;
@@ -30,3 +33,4 @@ pub mod screen_lock;
 pub mod shm;
 pub mod single_instance;
 pub mod stdio;
+pub mod yubikey;

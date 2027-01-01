@@ -43,6 +43,7 @@ pub(crate) struct UserAccounts {
     pub shell: String,
     /// The other people: shown name and login name.
     pub others: Vec<(String, String)>,
+    pub sticks: crate::yubikeys::Sticks,
     /// What came of the last change.
     pub notice: Notice,
 }
@@ -53,6 +54,8 @@ pub(crate) enum Notice {
     None,
     NameNotChanged,
     NotSaved,
+    /// Shown with the keys.
+    Stick(niwoe_sys::yubikey::Refusal),
 }
 
 impl UserAccounts {
@@ -69,6 +72,7 @@ impl UserAccounts {
             profile,
             admin: own.uid == 0 || is_member(&read("/etc/group"), ADMIN_GROUP, &own.name),
             others: others(&read("/etc/passwd"), own.uid),
+            sticks: crate::yubikeys::Sticks::gather(&own.name),
             login: own.name,
             home: own.home,
             shell: own.shell,
@@ -83,6 +87,7 @@ impl UserAccounts {
             Field::Name => &self.full_name,
             Field::Email => profile.map_or("", |profile| &profile.email),
             Field::Phone => profile.map_or("", |profile| &profile.phone),
+            Field::Stick => "",
         }
     }
 }
@@ -123,9 +128,12 @@ pub(crate) enum Field {
     Name,
     Email,
     Phone,
+    /// The name of a YubiKey about to be enrolled.
+    Stick,
 }
 
 impl Field {
+    /// The details of the person.
     pub(crate) const ALL: [Field; 3] = [Field::Name, Field::Email, Field::Phone];
 
     pub(crate) fn label(self) -> &'static str {
@@ -133,6 +141,7 @@ impl Field {
             Field::Name => t!("Full name"),
             Field::Email => t!("E-mail"),
             Field::Phone => t!("Phone"),
+            Field::Stick => t!("Name of the YubiKey, for example: Key ring"),
         }
     }
 
@@ -141,6 +150,7 @@ impl Field {
             Field::Name => "user-edit-name",
             Field::Email => "user-edit-email",
             Field::Phone => "user-edit-phone",
+            Field::Stick => crate::yubikeys::ADD_ID,
         }
     }
 
@@ -150,6 +160,7 @@ impl Field {
             Field::Name => storable_full_name(typed),
             Field::Email => profile::email(typed),
             Field::Phone => profile::phone(typed),
+            Field::Stick => niwoe_sys::yubikey::name(typed),
         }
     }
 }
@@ -160,6 +171,7 @@ pub(crate) enum Action {
     Edit(Field),
     Save,
     Cancel,
+    Stick(crate::yubikeys::Action),
 }
 
 impl Action {
@@ -169,8 +181,10 @@ impl Action {
             "user-cancel" => Some(Action::Cancel),
             _ => Field::ALL
                 .into_iter()
+                .chain([Field::Stick])
                 .find(|field| field.edit_id() == id)
-                .map(Action::Edit),
+                .map(Action::Edit)
+                .or_else(|| crate::yubikeys::Action::parse(id).map(Action::Stick)),
         }
     }
 }
@@ -279,6 +293,7 @@ pub(crate) mod tests {
                 ("Bo Winter".into(), "bo".into()),
                 ("gast".into(), "gast".into()),
             ],
+            sticks: Default::default(),
             notice: Notice::None,
         }
     }

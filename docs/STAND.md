@@ -8,6 +8,16 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
+## Als Nächstes (noch nicht veröffentlicht)
+
+- **YubiKeys in den Einstellungen** (Wunsch des Nutzers, [yubikey.md](yubikey.md)): Benutzer → YubiKey, Sticks mit Namen
+  hinzufügen und einzeln entfernen, je ein Schalter für sudo und den Rechte-Dialog. Ein neuer Stick verlangt immer das
+  Passwort. Das Skript `niwoe-yubikey` ist jetzt ein kleines Rust-Programm (`crates/niwoe-yubikey`) mit denselben
+  Befehlen; PAM und FIDO liegen nur noch einmal in `niwoe-sys`, für Sperre und Passwortmanager mit. In der VM mit einem
+  nachgebildeten FIDO2-Stick gesehen: hinzufügen, derselbe noch einmal, falsches Passwort, falscher Stick, ohne
+  Berührung, Schalter, Entfernen bis zum letzten (Dateien danach wie vorher), Aufruf von außerhalb der Sitzung
+  abgelehnt. Mit einem echten YubiKey noch nicht geprüft.
+
 ## 0.38.3 (veröffentlicht am 01.01.2027)
 
 - **Nach Ab- und Anmelden gilt unsere Portal-Zuordnung:** Ein auslaufendes Programm rief `xdg-desktop-portal` nach dem

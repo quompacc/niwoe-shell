@@ -152,12 +152,12 @@ impl NiwoeShell {
         }
     }
 
-    fn open_connection_prompt(&mut self, prompt: crate::wayland::shell::Prompt) {
+    pub(crate) fn open_connection_prompt(&mut self, prompt: crate::wayland::shell::Prompt) {
         if self.shared_popup.is_network() {
             self.close_network_popup(crate::wayland::CommitReason::Input);
         }
         self.wifi_modal.prompt = Some(prompt);
-        self.wifi_modal.input.clear();
+        niwoe_sys::password::clear(&mut self.wifi_modal.input);
         self.wifi_modal.open = true;
         self.wifi_modal.hover = None;
         // Re-assert geometry on every open: after a close+reopen cycle sctk's
@@ -176,7 +176,7 @@ impl NiwoeShell {
     /// Cancel the Wi-Fi password modal without connecting.
     pub(crate) fn close_wifi_password_modal(&mut self) {
         self.wifi_modal.prompt = None;
-        self.wifi_modal.input.clear();
+        niwoe_sys::password::clear(&mut self.wifi_modal.input);
         self.wifi_modal.open = false;
         self.wifi_modal.hover = None;
         self.unmap_wifi_modal(crate::wayland::CommitReason::Input);
@@ -192,9 +192,14 @@ impl NiwoeShell {
                 crate::network::connect_wifi(&network, Some(typed));
             }
             Some(Prompt::Pairing(ask)) if ask.has_yes() => ask.accept(typed),
+            Some(Prompt::Stick(name)) if !typed.is_empty() => {
+                let empty = niwoe_sys::password::new();
+                let password = std::mem::replace(&mut self.wifi_modal.input, empty);
+                self.enrol_stick(name, password);
+            }
             _ => {}
         }
-        self.wifi_modal.input.clear();
+        niwoe_sys::password::clear(&mut self.wifi_modal.input);
         self.wifi_modal.open = false;
         self.wifi_modal.hover = None;
         self.unmap_wifi_modal(crate::wayland::CommitReason::Input);

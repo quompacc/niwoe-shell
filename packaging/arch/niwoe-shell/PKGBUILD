@@ -10,7 +10,7 @@ source "$NIWOE_PACKAGING/common.sh"
 build() {
 	cd "$NIWOE_SRC"
 	_cargo niwoe-shell niwoe-ctl niwoe-lock niwoe-polkit niwoe-screenshot \
-		niwoe-greeter niwoe-account niwoe-clock
+		niwoe-greeter niwoe-account niwoe-clock niwoe-yubikey
 }
 
 package_niwoe-shell() {
@@ -26,18 +26,19 @@ package_niwoe-shell() {
 		etc/xdg-desktop-portal/niri-portals.conf
 		etc/xdg/niwoe-mimeapps.list
 		etc/pam.d/niwoe-lock
+		etc/pam.d/niwoe-yubikey
 		etc/pinentry/preexec)
 	cd "$NIWOE_SRC"
 	_put_licenses
-	_put 755 usr/bin "$_bin"/{niwoe-shell,niwoe-ctl,niwoe-lock,niwoe-polkit-agent,niwoe-screenshot} \
-		system/session/niwoe-session system/yubikey/niwoe-yubikey
+	_put 755 usr/bin "$_bin"/{niwoe-shell,niwoe-ctl,niwoe-lock,niwoe-polkit-agent,niwoe-screenshot,niwoe-yubikey} \
+		system/session/niwoe-session
 	# The same dialog when gpg needs a password.
 	ln -s niwoe-polkit-agent "$pkgdir/usr/bin/niwoe-pinentry"
 	_put 644 etc/pinentry system/pinentry/preexec
 	# Root through pkexec, so not in PATH; polkit asks for the password.
 	_put 755 usr/libexec "$_bin"/{niwoe-set-full-name,niwoe-set-clock}
 	_put 644 usr/share/polkit-1/actions system/account/org.niwoe.account.policy \
-		system/clock/org.niwoe.clock.policy
+		system/clock/org.niwoe.clock.policy system/yubikey/org.niwoe.yubikey.policy
 	_put 644 usr/share/applications system/shell/org.niwoe.{Settings,Store}.desktop
 	_put 644 usr/share/icons/hicolor/scalable/apps assets/icons/org.niwoe.{Settings,Store}.svg
 	# The desktop as a target of the user's services.
@@ -47,7 +48,7 @@ package_niwoe-shell() {
 	install -Dm644 system/niri/config.sums "$pkgdir/usr/share/niwoe/niri-config.sums"
 	_put 644 etc/xdg-desktop-portal system/xdg-desktop-portal/niri-portals.conf
 	_put 644 etc/xdg system/xdg/niwoe-mimeapps.list
-	_put 644 etc/pam.d assets/pam.d/niwoe-lock
+	_put 644 etc/pam.d assets/pam.d/niwoe-{lock,yubikey}
 	# Which output gets the sound when none was chosen.
 	_put 644 usr/share/wireplumber/wireplumber.conf.d system/wireplumber/50-niwoe-outputs.conf
 	# Flathub's address and key, for the store (docs/flatpak.md).

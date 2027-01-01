@@ -5,12 +5,15 @@ use smithay_client_toolkit::seat::keyboard::Keysym;
 
 use super::*;
 use crate::settings_view::SettingsCategory;
-use crate::users::{Action, Edit, UserState};
+use crate::users::{Action, Edit, Field, UserState};
+use crate::wayland::shell::Prompt;
+use crate::yubikeys::{self, Step};
 
 impl NiwoeShell {
     pub(crate) fn user_action(&mut self, qh: &QueueHandle<Self>, action: Action) {
         self.page.settings.nav.widget_focus = None;
         match (action, &self.settings.user_accounts) {
+            (Action::Stick(action), _) => self.stick_action(action),
             (Action::Edit(field), UserState::Ready(accounts)) => {
                 self.settings.user_edit = Some(Edit::new(field, accounts));
             }
@@ -56,6 +59,10 @@ impl NiwoeShell {
         };
         let same = accounts.value(change.field) == change.value;
         self.settings.user_edit = None;
+        if change.field == Field::Stick {
+            self.open_connection_prompt(Prompt::Stick(change.value));
+            return;
+        }
         // One at a time: a second password dialog would only confuse.
         if !same
             && self
@@ -65,6 +72,50 @@ impl NiwoeShell {
         {
             let tx = self.settings.refresh_tx.clone();
             crate::settings_refresh::spawn_user_change(change, tx);
+        }
+    }
+
+    fn stick_action(&mut self, action: yubikeys::Action) {
+        let UserState::Ready(accounts) = &self.settings.user_accounts else {
+            return;
+        };
+        match action {
+            yubikeys::Action::OpenPasswords => yubikeys::open_passwords(),
+            yubikeys::Action::Remove(at) => {
+                if let Some(stick) = accounts.sticks.own.get(at) {
+                    self.change_sticks(yubikeys::Change::Remove(stick.id().to_owned()));
+                }
+            }
+            yubikeys::Action::Switch(place, on) => {
+                self.change_sticks(yubikeys::Change::Switch(place, on));
+            }
+        }
+    }
+
+    /// The password was typed: root checks it and waits for the touch.
+    pub(crate) fn enrol_stick(&mut self, name: String, password: niwoe_sys::password::Password) {
+        if self.change_sticks(yubikeys::Change::Add { name, password }) {
+            self.show_stick_step(Some(Step::Checking));
+            let qh = self.qh.clone();
+            self.draw_settings(&qh, RepaintReason::Ipc);
+        }
+    }
+
+    /// One at a time; false when something else is still going on.
+    fn change_sticks(&mut self, change: yubikeys::Change) -> bool {
+        let category = SettingsCategory::Users;
+        let free = self.settings.refresh_inflight.insert(category);
+        if free {
+            let tx = self.settings.refresh_tx.clone();
+            crate::settings_refresh::spawn_stick_change(change, tx);
+        }
+        free
+    }
+
+    pub(crate) fn show_stick_step(&mut self, step: Option<Step>) {
+        if let UserState::Ready(accounts) = &mut self.settings.user_accounts {
+            accounts.sticks.step = step;
+            accounts.notice = Default::default();
         }
     }
 }

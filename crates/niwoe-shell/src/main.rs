@@ -99,6 +99,7 @@ mod wifi_password_modal;
 mod window_picker;
 mod workspace_settings;
 mod workspaces;
+mod yubikeys;
 
 use default_apps::DefaultAppCategory;
 use panel::PinnedApp;

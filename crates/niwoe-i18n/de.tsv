@@ -37,8 +37,11 @@ A restart finishes an update.	Ein Neustart schließt ein Update ab.
 A secret is stored in the slot. The database then opens	Auf den Platz kommt ein Geheimnis. Die Datenbank öffnet dann
 A##key	B
 ACTIVE	AKTIV
+Add YubiKey: {name}	YubiKey hinzufügen: {name}
+Add a YubiKey	YubiKey hinzufügen
 Address##contact	Adresse
 After the first time, until you quit	Nach dem ersten Mal, bis du beendest
+After three wrong ones it takes ten minutes until it is checked again.	Nach drei falschen wird es zehn Minuten lang nicht mehr geprüft.
 All contacts	Alle Kontakte
 Anniversary	Jahrestag
 APPS	PROGRAMME
@@ -174,6 +177,7 @@ Cancelled##event	Abgesagt
 Change the appointment	Termin ändern
 Changes go for the whole series. Its times can only be changed in another program so far.	Änderungen gelten für die ganze Serie. Ihre Zeiten lassen sich bisher nur in einem anderen Programm ändern.
 Chat	Chat
+Checking the password	Das Passwort wird geprüft
 Child	Kind
 Choose a driver	Treiber wählen
 Choose one below. It then stays and is offered in every program.	Wähle unten einen aus. Er bleibt dann und steht in jedem Programm zur Auswahl.
@@ -357,6 +361,8 @@ Fax	Fax
 Fetching the appointments …	Termine werden geholt …
 Fetching the contacts …	Die Kontakte werden geholt …
 Films and running updates keep it awake.	Filme und laufende Updates halten den Rechner wach.
+For commands with sudo	Für Befehle mit sudo
+For example to install or remove programs	Zum Beispiel beim Installieren oder Entfernen von Programmen
 Forest	Wald
 FREE	FREI
 Friend	Befreundet
@@ -472,6 +478,7 @@ In the folder “{name}”, beside your files	Im Ordner „{name}“, neben dein
 In the network	Im Netz
 In the panel, from left to right	In der Leiste, von links nach rechts
 In the store	Im Store
+In the terminal	Im Terminal
 In use	In Benutzung
 In use##slot	Belegt
 In use: answers questions already	Belegt: beantwortet schon Fragen
@@ -498,6 +505,7 @@ Invalid or unknown panel configuration	Ungültige oder unbekannte Leistenkonfigu
 Is a printer set up?	Ist ein Drucker eingerichtet?
 Is opened when you choose it	Wird beim Auswählen geöffnet
 Is there space left on this computer?	Ist auf diesem Rechner noch Platz?
+It blinks and waits for half a minute.	Er blinkt und wartet eine halbe Minute.
 It gets the same secret.	Er bekommt dasselbe Geheimnis.
 It is not clear whether this mail arrived: the connection broke at the last moment. Look into “Sent” before you send it again.	Es ist unklar, ob diese Mail ankam: Die Verbindung brach im letzten Moment ab. Sieh in „Gesendet“ nach, bevor du sie noch einmal sendest.
 It is not clear who sent this mail.	Es ist nicht eindeutig, wer diese Mail geschickt hat.
@@ -528,6 +536,7 @@ Keyboard	Tastatur
 Keyboard and windows of other X11 programs	Tastatur und Fenster anderer X11-Programme
 Keyboard layout	Tastaturbelegung
 Kyiv	Kiew
+Leave only the one that is to be added.	Lass nur den stecken, der dazukommen soll.
 Locks after 1 minute	Sperrt nach 1 Minute
 Locks after {minutes} minutes	Sperrt nach {minutes} Minuten
 Logging out and in finishes an update.	Ab- und wieder anmelden schließt ein Update ab.
@@ -620,6 +629,7 @@ Mon	Mo
 Monday	Montag
 More from {category}	Mehr aus {category}
 More than one is plugged in. Leave only one.	Es steckt mehr als einer. Lass nur einen stecken.
+More than one key is plugged in	Es steckt mehr als ein Schlüssel
 Moscow	Moskau
 Mother	Mutter
 Mouse	Maus
@@ -662,6 +672,7 @@ Mute	Stumm
 Mute microphone	Mikrofon stumm
 Muted	Stumm
 NIWOE shows the appointments of your mail accounts. It asks the calendar server of the same provider, with the password of the account. There it changes only what you change here.	NIWOE zeigt die Termine deiner Mailkonten. Gefragt wird der Kalenderserver desselben Anbieters, mit dem Passwort des Kontos. Geändert wird dort nur, was du hier änderst.
+Name of the YubiKey, for example: Key ring	Name des YubiKeys, zum Beispiel: Schlüsselbund
 Never##repeat	Nie
 New appointment	Neuer Termin
 Nickname	Spitzname
@@ -799,6 +810,7 @@ Nothing found. There are more apps on the page “Flathub”.	Nichts gefunden. M
 Nothing is backed up yet	Noch ist nichts gesichert
 Nothing more	Nichts weiter
 Nothing on this day	An diesem Tag ist nichts
+Nothing was changed.	Es wurde nichts geändert.
 Nothing was heard. Is the microphone muted?	Nichts gehört. Ist das Mikrofon stumm?
 Notifications	Benachrichtigungen
 Nov	Nov.
@@ -860,6 +872,7 @@ Open the overview	Übersicht öffnen
 Open windows	Offene Fenster
 Open with	Öffnen mit
 Open {host} anyway	{host} trotzdem öffnen
+Open##button	Öffnen
 Opening it would overload the computer	Öffnen würde den Rechner überlasten
 Opening …	Öffnet …
 Or drag it in the picture.	Oder im Bild mit der Maus ziehen.
@@ -878,6 +891,7 @@ P##key	Z
 Parent	Elternteil
 Part of NIWOE	Gehört zu NIWOE
 Partner	Partnerschaft
+Password manager	Passwortmanager
 Password needed	Passwort nötig
 PERSONAL	PERSÖNLICH
 PLAYLISTS	WIEDERGABELISTEN
@@ -933,6 +947,7 @@ Playing it back …	Wird abgespielt …
 Please install the updates first. Then new apps can be installed again.	Bitte zuerst die Aktualisierungen installieren. Danach lassen sich wieder neue Programme installieren.
 Plug in the YubiKey, and only that one.	Stecke den YubiKey ein, und nur diesen einen.
 Plug in the spare YubiKey, and only that one.	Stecke den Ersatz-YubiKey ein, und nur diesen.
+Plug it in and add it again.	Stecke ihn ein und füge ihn noch einmal hinzu.
 Plug it in and look again.	Anstecken und noch einmal suchen.
 Plugged in	Angeschlossen
 Pointer	Zeiger
@@ -997,6 +1012,7 @@ Remove	Entfernen
 Remove account	Konto entfernen
 Remove apps	Programme entfernen
 Remove from this list	Aus dieser Liste entfernen
+Remove one before you add another.	Entferne einen, bevor du einen weiteren hinzufügst.
 Remove the mark	Markierung entfernen
 Remove {count} apps	{count} Programme entfernen
 Remove {name}	{name} entfernen
@@ -1223,12 +1239,18 @@ System status	Systemstatus
 System##language	System
 The end is before the beginning.	Das Ende liegt vor dem Beginn.
 The package libfido2 is missing	Das Paket libfido2 fehlt
+The package pam-u2f is missing	Das Paket pam-u2f fehlt
+The password was not taken	Das Passwort wurde nicht angenommen
 The printer could not be removed	Der Drucker wurde nicht entfernt
 The printer could not be set up	Der Drucker wurde nicht eingerichtet
 The provider names no server for it	Der Anbieter nennt keinen Server dafür
 The server gives no answer that makes sense	Der Server antwortet nichts Brauchbares
 The server refuses the password	Der Server lehnt das Passwort ab
 The two passwords differ	Die beiden Passwörter sind verschieden
+Then a touch is enough instead of the password.	Danach genügt eine Berührung statt des Passworts.
+There are too many keys	Es sind zu viele YubiKeys
+There you set the YubiKey up for each database.	Dort richtest du den YubiKey für jede Datenbank ein.
+This YubiKey is in the list already	Dieser YubiKey steht schon in der Liste
 This calendar is for reading only.	Diesen Kalender kannst du nur lesen.
 This is another YubiKey than before	Das ist ein anderer YubiKey als vorhin
 This YubiKey asks for its PIN, that does not work here	Dieser YubiKey verlangt seine PIN, das geht hier nicht
@@ -1496,6 +1518,7 @@ Turned off	Ausgeschaltet
 Turned on · {count} apps in the categories and the search	Eingeschaltet · {count} Programme in den Kategorien und der Suche
 Type	Typ
 Type the new password	Neues Passwort eingeben
+Type the password you log in with.	Gib das Passwort ein, mit dem du dich anmeldest.
 Type this code on the device, then Enter	Diesen Code am Gerät eintippen, dann Enter
 Typed before it locked, still only here: {place}	Vor dem Sperren getippt, liegt erst hier: {place}
 Unlock a key	Schlüssel entsperren
@@ -1564,6 +1587,7 @@ What for?	Wofür?
 What is in this slot is lost for ever.	Was auf diesem Platz liegt, ist danach für immer weg.
 What you copied last	Was du zuletzt kopiert hast
 What you write cannot be kept at the moment. Is the disk full?	Was du schreibst, lässt sich gerade nicht sichern. Ist die Platte voll?
+When a program asks for rights	Wenn ein Programm nach Rechten fragt
 Where is the backup?	Wo ist die Sicherung?
 Whoever has this key and the drive can read all files. Keep it safe.	Wer diesen Schlüssel und die Platte hat, kann alle Dateien lesen. Sicher aufbewahren.
 Wi-Fi	WLAN
@@ -1620,6 +1644,7 @@ Your other devices ask for the new password then.	Deine anderen Geräte fragen d
 Your own associations were removed. NIWOE's defaults apply.	Eigene Zuordnungen entfernt. Es gelten die Vorgaben von NIWOE.
 Your own picture	Eigenes Bild
 Your provider names these values, often under “IMAP”.	Dein Anbieter nennt diese Werte, oft unter „IMAP“.
+YubiKey	YubiKey
 Zurich	Zürich
 and {count} more	und {count} weitere
 archive##search	Archiv

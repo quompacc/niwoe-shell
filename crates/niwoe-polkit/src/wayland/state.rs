@@ -453,7 +453,7 @@ impl AppState {
         let Some(active) = self.active.as_mut() else {
             return;
         };
-        if active.asked.is_some() || !crate::auth::has_key(&active.identity.username) {
+        if active.asked.is_some() || !niwoe_sys::yubikey::opens_rights(&active.identity.username) {
             return;
         }
         let (answer, given) = mpsc::channel();

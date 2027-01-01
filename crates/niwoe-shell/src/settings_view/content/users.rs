@@ -26,7 +26,7 @@ fn user_cards(
     use crate::users::{Field, Notice};
     let mut cards = Vec::new();
     let notice = match accounts.notice {
-        Notice::None => None,
+        Notice::None | Notice::Stick(_) => None,
         Notice::NameNotChanged => Some((
             t!("The name was not changed"),
             t!("The system did not take the change."),
@@ -69,6 +69,7 @@ fn user_cards(
             fact_row(t!("Command line"), &accounts.shell),
         ],
     ));
+    cards.push(stick_card(ctx, accounts));
     if !accounts.others.is_empty() {
         let rows: Vec<FormRow> = accounts
             .others
@@ -92,9 +93,13 @@ fn user_detail_row(
         } else {
             field.label().into()
         };
+        let save = match field {
+            crate::users::Field::Stick => t!("Next"),
+            _ => t!("Save"),
+        };
         let buttons = two_buttons([
             ("user-cancel", t!("Cancel"), false),
-            ("user-save", t!("Save"), true),
+            ("user-save", save, true),
         ]);
         return FormRow::new(format!("{}|", edit.typed), note, Some(buttons));
     }

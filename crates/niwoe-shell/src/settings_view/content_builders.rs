@@ -11,6 +11,7 @@ include!("content/system_overview.rs");
 include!("content/network.rs");
 include!("content/power.rs");
 include!("content/users.rs");
+include!("content/yubikeys.rs");
 include!("content/clock.rs");
 include!("content/restore.rs");
 include!("content/backup.rs");

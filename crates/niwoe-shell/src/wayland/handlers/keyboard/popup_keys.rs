@@ -18,7 +18,7 @@ impl NiwoeShell {
             return;
         }
         if keysym == Keysym::BackSpace {
-            self.wifi_modal.input.pop();
+            niwoe_sys::password::backspace(&mut self.wifi_modal.input);
             self.draw_wifi_modal(qh, RepaintReason::Keyboard);
             return;
         }
@@ -27,7 +27,7 @@ impl NiwoeShell {
             if !prompt.is_some_and(|prompt| prompt.takes(&self.wifi_modal.input)) {
                 return;
             }
-            self.wifi_modal.input.push(ch);
+            niwoe_sys::password::push(&mut self.wifi_modal.input, ch);
             self.draw_wifi_modal(qh, RepaintReason::Keyboard);
         }
     }

@@ -1,5 +1,5 @@
 //! The question of a connection: the password of a Wi-Fi, the code of a
-//! Bluetooth device. A centered overlay that grabs the keyboard while shown,
+//! Bluetooth device, the own password for a new YubiKey. A centered overlay that grabs the keyboard while shown,
 //! so what is typed never reaches type-to-search.
 
 use crate::bluetooth_pairing::{Ask, Question, MAX_CODE};
@@ -12,13 +12,15 @@ pub(crate) enum Prompt {
     /// The network awaiting its password.
     Wifi(WifiNetwork),
     Pairing(Ask),
+    /// The password that enrols the YubiKey of this name.
+    Stick(String),
 }
 
 impl Prompt {
     /// Whether another character goes into the field.
     pub(crate) fn takes(&self, typed: &str) -> bool {
         match self {
-            Prompt::Wifi(_) => true,
+            Prompt::Wifi(_) | Prompt::Stick(_) => true,
             Prompt::Pairing(ask) => {
                 ask.question == Question::TypeHere && typed.chars().count() < MAX_CODE
             }
@@ -32,6 +34,13 @@ impl Prompt {
                 note: network.ssid.trim(),
                 field: Some(Field::Hidden(typed.chars().count())),
                 yes: Some(t!("Connect")),
+                no: t!("Cancel"),
+            },
+            Prompt::Stick(name) => Words {
+                title: t!("Add YubiKey: {name}", name = name),
+                note: t!("Type the password you log in with."),
+                field: Some(Field::Hidden(typed.chars().count())),
+                yes: Some(t!("Next")),
                 no: t!("Cancel"),
             },
             Prompt::Pairing(ask) => Words {
@@ -58,5 +67,5 @@ pub(crate) struct WifiModal {
     /// What is asked; `None` when closed.
     pub(crate) prompt: Option<Prompt>,
     /// What was typed so far.
-    pub(crate) input: String,
+    pub(crate) input: niwoe_sys::password::Password,
 }

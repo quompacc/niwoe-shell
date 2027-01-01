@@ -1,0 +1,6 @@
+#%PAM-1.0
+#
+# PAM service of niwoe-yubikey, when a key is enrolled. Installed as
+# /etc/pam.d/niwoe-yubikey. Only the password counts here, never a touch.
+
+auth include system-auth

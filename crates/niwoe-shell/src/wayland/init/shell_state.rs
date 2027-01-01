@@ -40,7 +40,7 @@ NiwoeShell {
             open: false,
             hover: None,
             prompt: None,
-            input: String::new(),
+            input: niwoe_sys::password::new(),
         },
         default_apps: Default::default(),
         audio: super::shell::AudioUi {

@@ -96,7 +96,7 @@ impl LayerShellHandler for NiwoeShell {
             self.surfaces.wifi_modal.closed();
             self.wifi_modal.open = false;
             self.wifi_modal.prompt = None;
-            self.wifi_modal.input.clear();
+            niwoe_sys::password::clear(&mut self.wifi_modal.input);
             self.wifi_modal.hover = None;
             return;
         }

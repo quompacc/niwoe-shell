@@ -9,6 +9,8 @@ use crate::settings_view::SettingsCategory;
 pub(crate) enum SettingsData {
     SystemInfo(crate::sysinfo::SystemInfo),
     Users(crate::users::UserState),
+    /// The YubiKey being enrolled waits for a touch; `Users` follows.
+    TouchStick,
     Printers(crate::printers::PrinterSnapshot),
     Audio(crate::audio::AudioSnapshot),
     Network(crate::network::NetworkLists),
@@ -176,6 +178,30 @@ pub(crate) fn spawn_user_change(change: crate::users::Change, tx: Sender<Setting
         let mut state = crate::users::UserAccounts::gather();
         if let crate::users::UserState::Ready(accounts) = &mut state {
             accounts.notice = notice;
+        }
+        sender.send(SettingsData::Users(state));
+    });
+}
+
+/// A change to the YubiKeys, then the page anew with what came of it.
+pub(crate) fn spawn_stick_change(
+    change: crate::yubikeys::Change,
+    tx: Sender<SettingsRefreshResult>,
+) {
+    std::thread::spawn(move || {
+        let category = SettingsCategory::Users;
+        let sender = ResultSender {
+            category,
+            tx: Some(tx.clone()),
+        };
+        let done = change.make(|| {
+            let data = SettingsData::TouchStick;
+            let _ = tx.send(SettingsRefreshResult { category, data });
+            crate::wake::wake();
+        });
+        let mut state = crate::users::UserAccounts::gather();
+        if let (crate::users::UserState::Ready(accounts), Err(refusal)) = (&mut state, done) {
+            accounts.notice = crate::users::Notice::Stick(refusal);
         }
         sender.send(SettingsData::Users(state));
     });

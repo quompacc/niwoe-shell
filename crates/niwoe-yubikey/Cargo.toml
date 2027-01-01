@@ -1,0 +1,16 @@
+[package]
+name = "niwoe-yubikey"
+version.workspace = true
+license.workspace = true
+edition = "2021"
+
+# Enrols YubiKeys for sudo and the dialog that asks for rights, as root, and
+# nothing else. A program of its own, so that what runs as root stays small
+# enough to read.
+[[bin]]
+name = "niwoe-yubikey"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"
+niwoe-sys = { path = "../niwoe-sys", features = ["pam"] }
