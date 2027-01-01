@@ -83,8 +83,10 @@ impl crate::wayland::NiwoeShell {
         let audio = crate::audio::take_changed().filter(|_| !self.turning_volume());
         if let Some(snapshot) = audio {
             let reason = crate::wayland::RepaintReason::Ipc;
-            let turned = snapshot.volume_differs(&self.audio.snapshot);
-            let switched = snapshot.microphone_switched(&self.audio.snapshot);
+            // Only what a person did is shown over the windows.
+            let by_hand = !crate::audio::watch::is_rearranging();
+            let turned = by_hand && snapshot.volume_differs(&self.audio.snapshot);
+            let switched = by_hand && snapshot.microphone_switched(&self.audio.snapshot);
             self.audio.snapshot = snapshot;
             if turned {
                 self.volume_changed_elsewhere(qh);

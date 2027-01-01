@@ -2,17 +2,32 @@
 //! output or a volume set elsewhere (on the headphones, in a program) at
 //! once. PipeWire reports; nothing polls.
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::io::{BufRead, BufReader};
 use std::os::unix::process::CommandExt;
 use std::process::{Child, ChildStdout, Command, Stdio};
-use std::sync::mpsc;
-use std::time::Duration;
+use std::sync::{mpsc, Mutex};
+use std::time::{Duration, Instant};
 
 /// One change arrives in several reports; one read for all.
 const SETTLE: Duration = Duration::from_millis(150);
 /// Before following again: PipeWire may start after the shell.
 const PAUSE: Duration = Duration::from_secs(5);
+
+/// After a device or a stream came or went, its volume is set by PipeWire
+/// and not by a person. Headphones over Bluetooth change to their headset
+/// mode while a program records and have another volume in it; the output
+/// that comes back can even have the number of the one that left.
+const REARRANGED: Duration = Duration::from_secs(2);
+
+/// When a device or a stream came or went last.
+static MOVED: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// Whether the volume may be another one without anybody having turned it.
+pub(crate) fn is_rearranging() -> bool {
+    let moved = MOVED.lock().ok().and_then(|moved| *moved);
+    moved.is_some_and(|at| at.elapsed() < REARRANGED)
+}
 
 pub(crate) fn start() {
     let (news, changes) = mpsc::channel();
@@ -50,7 +65,15 @@ fn follow_once(news: &mpsc::Sender<()>) -> std::io::Result<()> {
     let (mut child, stdout) = monitor()?;
     let mut filter = Filter::default();
     for line in BufReader::new(stdout).lines().map_while(Result::ok) {
-        if filter.is_news(&line) && news.send(()).is_err() {
+        let Some(report) = filter.report(&line) else {
+            continue;
+        };
+        if report == Report::Moved {
+            if let Ok(mut moved) = MOVED.lock() {
+                *moved = Some(Instant::now());
+            }
+        }
+        if news.send(()).is_err() {
             break;
         }
     }
@@ -85,30 +108,46 @@ fn monitor() -> std::io::Result<(Child, ChildStdout)> {
 #[derive(Default)]
 struct Filter {
     id: u32,
-    known: HashSet<u32>,
+    /// What was reported, and whether sound goes through it.
+    known: HashMap<u32, bool>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Report {
+    /// Something there is another than before.
+    Changed,
+    /// A device or a stream came or went.
+    Moved,
 }
 
 impl Filter {
-    fn is_news(&mut self, line: &str) -> bool {
+    fn report(&mut self, line: &str) -> Option<Report> {
         // An object's own fields stand four spaces deep.
-        let Some(field) = line.strip_prefix("    \"") else {
-            return false;
-        };
+        let field = line.strip_prefix("    \"")?;
         if let Some(id) = field.strip_prefix("id\": ") {
             self.id = id.trim_end_matches(',').parse().unwrap_or(0);
-            return false;
+            return None;
         }
-        if let Some(kind) = field.strip_prefix("type\": \"PipeWire:Interface:") {
-            let news = ["Node\"", "Device\"", "Metadata\""]
-                .iter()
-                .any(|name| kind.starts_with(name));
-            if news {
-                self.known.insert(self.id);
+        let moved = |sound| {
+            if sound {
+                Report::Moved
+            } else {
+                Report::Changed
             }
-            return news;
+        };
+        if let Some(kind) = field.strip_prefix("type\": \"PipeWire:Interface:") {
+            let sound = ["Node\"", "Device\""].iter().any(|n| kind.starts_with(n));
+            if !sound && !kind.starts_with("Metadata\"") {
+                return None;
+            }
+            let new = self.known.insert(self.id, sound).is_none();
+            return Some(moved(sound && new));
         }
         // Gone: only its number is reported.
-        field.starts_with("info\": null") && self.known.remove(&self.id)
+        if !field.starts_with("info\": null") {
+            return None;
+        }
+        self.known.remove(&self.id).map(moved)
     }
 }
 
@@ -116,30 +155,50 @@ impl Filter {
 mod tests {
     use super::*;
 
-    fn news(filter: &mut Filter, report: &str) -> bool {
-        report
-            .lines()
-            .fold(false, |news, line| filter.is_news(line) | news)
+    /// What a whole report says: the most of its lines.
+    fn read(filter: &mut Filter, report: &str) -> Option<Report> {
+        let said: Vec<_> = report.lines().filter_map(|l| filter.report(l)).collect();
+        let moved = said.iter().find(|r| **r == Report::Moved);
+        moved.or(said.first()).copied()
+    }
+
+    fn there(id: u32, kind: &str) -> String {
+        format!("    \"id\": {id},\n    \"type\": \"PipeWire:Interface:{kind}\",\n")
+    }
+
+    fn gone(id: u32) -> String {
+        format!("    \"id\": {id},\n    \"info\": null\n")
     }
 
     #[test]
     fn our_own_reading_is_no_news() {
         let mut filter = Filter::default();
-        let came = "[\n  {\n    \"id\": 80,\n    \"type\": \"PipeWire:Interface:Client\",\n    \"info\": {\n";
-        assert!(!news(&mut filter, came));
-        let left = "[\n  {\n    \"id\": 80,\n    \"info\": null\n  }\n]\n";
-        assert!(!news(&mut filter, left));
+        assert_eq!(read(&mut filter, &there(80, "Client")), None);
+        assert_eq!(read(&mut filter, &gone(80)), None);
     }
 
     #[test]
     fn devices_and_defaults_are_news_also_when_they_leave() {
         let mut filter = Filter::default();
         for (id, kind) in [(73, "Node"), (70, "Device"), (42, "Metadata")] {
-            let came = format!("    \"id\": {id},\n    \"type\": \"PipeWire:Interface:{kind}\",\n");
-            assert!(news(&mut filter, &came), "{kind}");
+            assert!(read(&mut filter, &there(id, kind)).is_some(), "{kind}");
         }
-        let left = "    \"id\": 73,\n    \"info\": null\n";
-        assert!(news(&mut filter, left));
-        assert!(!news(&mut filter, left));
+        assert!(read(&mut filter, &gone(73)).is_some());
+        assert_eq!(read(&mut filter, &gone(73)), None);
+    }
+
+    #[test]
+    fn a_volume_somebody_turns_is_told_from_an_output_that_comes_back() {
+        let mut filter = Filter::default();
+        let mut says = |report: String| read(&mut filter, &report);
+        assert_eq!(says(there(41, "Node")), Some(Report::Moved));
+        // Turned on the headphones: the same output again.
+        assert_eq!(says(there(41, "Node")), Some(Report::Changed));
+        // The headset mode: it goes, and comes with the same number.
+        assert_eq!(says(gone(41)), Some(Report::Moved));
+        assert_eq!(says(there(41, "Node")), Some(Report::Moved));
+        // Another default is no device that moved.
+        assert_eq!(says(there(42, "Metadata")), Some(Report::Changed));
+        assert_eq!(says(there(42, "Metadata")), Some(Report::Changed));
     }
 }
