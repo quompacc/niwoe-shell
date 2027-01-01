@@ -5,15 +5,26 @@ fn names_layout(raw: &str) -> bool {
     })
 }
 
+/// What the file says now; empty when there is none. One that cannot be
+/// read is not replaced by the single thing that is to be written.
+fn current(path: &Path) -> Option<String> {
+    match fs::read_to_string(path) {
+        Ok(raw) => Some(raw),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Some(String::new()),
+        Err(e) => {
+            warn!("{} stays as it is, it cannot be read: {e}", path.display());
+            None
+        }
+    }
+}
+
 impl NiwoeConfig {
     /// Write (or update) only the theme key in the config file without
     /// touching any other settings the user may have made.
     pub fn save_theme(name: &str) {
         let config_path = config_directory().join("config.toml");
-        let raw = if config_path.exists() {
-            fs::read_to_string(&config_path).unwrap_or_default()
-        } else {
-            String::new()
+        let Some(raw) = current(&config_path) else {
+            return;
         };
 
         let new_line = format!("theme = \"{}\"", name);
@@ -73,10 +84,8 @@ impl NiwoeConfig {
     /// Pass an empty `path` to remove the wallpaper section entirely.
     pub fn save_wallpaper(path: &str, mode: WallpaperMode) {
         let config_path = config_directory().join("config.toml");
-        let raw = if config_path.exists() {
-            fs::read_to_string(&config_path).unwrap_or_default()
-        } else {
-            String::new()
+        let Some(raw) = current(&config_path) else {
+            return;
         };
 
         let stripped = strip_toml_section(&raw, "wallpaper");
@@ -111,10 +120,8 @@ impl NiwoeConfig {
     /// the caller passes the full desired cursor state.
     pub fn save_cursor(theme: &str, size: u32) {
         let config_path = config_directory().join("config.toml");
-        let raw = if config_path.exists() {
-            fs::read_to_string(&config_path).unwrap_or_default()
-        } else {
-            String::new()
+        let Some(raw) = current(&config_path) else {
+            return;
         };
 
         let out = set_cursor_in_toml(&raw, theme, size);
@@ -266,10 +273,8 @@ impl NiwoeConfig {
     /// atomically; `what` names the change in the log.
     fn rewrite_config(what: &str, transform: impl FnOnce(&str) -> String) {
         let config_path = config_directory().join("config.toml");
-        let raw = if config_path.exists() {
-            fs::read_to_string(&config_path).unwrap_or_default()
-        } else {
-            String::new()
+        let Some(raw) = current(&config_path) else {
+            return;
         };
 
         let out = transform(&raw);
@@ -287,10 +292,8 @@ impl NiwoeConfig {
     /// Write (or update) the [panel] section in config.toml with the current pinned apps.
     pub fn save_pinned_apps(apps: &[PinnedAppConfig]) {
         let config_path = config_directory().join("config.toml");
-        let raw = if config_path.exists() {
-            fs::read_to_string(&config_path).unwrap_or_default()
-        } else {
-            String::new()
+        let Some(raw) = current(&config_path) else {
+            return;
         };
 
         let stripped = strip_toml_section(&raw, "panel");
@@ -320,10 +323,8 @@ impl NiwoeConfig {
         }
 
         let config_path = config_directory().join("config.toml");
-        let raw = if config_path.exists() {
-            fs::read_to_string(&config_path).unwrap_or_default()
-        } else {
-            String::new()
+        let Some(raw) = current(&config_path) else {
+            return;
         };
         let updated = set_primary_output_in_toml(&raw, output_name);
 
@@ -357,10 +358,8 @@ impl NiwoeConfig {
         }
 
         let config_path = config_directory().join("config.toml");
-        let raw = if config_path.exists() {
-            fs::read_to_string(&config_path).unwrap_or_default()
-        } else {
-            String::new()
+        let Some(raw) = current(&config_path) else {
+            return;
         };
         let updated = set_output_mode_in_toml(&raw, output_name, width, height, refresh_millihz);
 

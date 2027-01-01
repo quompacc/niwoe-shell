@@ -219,11 +219,9 @@ fn push_primary_line(out: &mut String, current_output: &str, primary_output: &st
 /// shared by save_output_scale/transform.
 fn write_output_key(output_name: &str, key: &str, value_literal: &str, log_what: &str) {
     let config_path = config_directory().join("config.toml");
-    let raw = if config_path.exists() {
-        fs::read_to_string(&config_path).unwrap_or_default()
-    } else {
-        String::new()
-    };
+    let Some(raw) = current(&config_path) else {
+            return;
+        };
     let updated = set_output_key_in_toml(&raw, output_name, key, value_literal);
     if let Some(parent) = config_path.parent() {
         let _ = fs::create_dir_all(parent);
