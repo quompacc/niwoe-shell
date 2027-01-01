@@ -83,6 +83,13 @@ fn paint_pair(
     secondary_color: Color,
     primary_size: f32,
 ) {
+    if secondary.is_empty() {
+        // Alone it stands in the middle.
+        let text = truncate_to_fit(primary, area.width, primary_size);
+        let baseline = super::centered_baseline(area, primary_size);
+        paint_text(canvas, &text, area.x, baseline, primary_size, primary_color);
+        return;
+    }
     let layout = pair_layout(area, primary_size);
     for (text, baseline, size, color) in [
         (

@@ -32,7 +32,7 @@ impl Widget for WallpaperRow {
             WidgetState::Hovered => Interaction::DEFAULT.hover(base),
             WidgetState::Pressed => Interaction::DEFAULT.pressed(base),
         };
-        if let Some(path) = rounded_rect_path(area, theme.radius.sm) {
+        if let Some(path) = rounded_rect_path(area, theme.radius.lg) {
             paint_fill(canvas, &path, color);
             paint_border(
                 canvas,

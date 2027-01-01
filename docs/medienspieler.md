@@ -12,6 +12,12 @@ mit **mpv**; VLC-Oberflächen hängen an X11.
 - Die Oberfläche ist `system/player/niwoe.lua`: Farben und Maße kommen als
   Optionen aus den Tokens (`Viewer`), nichts davon steht fest im Skript. Ein
   Test hält die Optionen von Starter und Skript gleich.
+- **Ohne Netz:** Werden nur Dateien gespielt, läuft mpv in `bwrap` ohne Netz. Was
+  „lied.mp3“ heißt, kann eine Liste von Adressen sein; der Absender einer Mail
+  erführe sonst, wann sie geöffnet wird. Netz gibt es für Adressen und für
+  Dateien, die sich als Liste ausweisen (`m3u`, `pls`, `xspf` …, Webradio).
+- **Farbwelt:** Das Skript lässt `niwoe-player --other-colors` warten, bis der
+  Nutzer andere Farben wählt, und nimmt sie im laufenden Film an.
 - Argumente sind immer Dateien oder Adressen (`--`), nie mpv-Optionen.
 - Fensterregel wie die Bildvorschau (`PICTURE_WINDOWS`), Kennung
   `org.niwoe.Player`.

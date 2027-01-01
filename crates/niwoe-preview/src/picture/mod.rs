@@ -87,6 +87,10 @@ pub fn run(files: Vec<PathBuf>) -> Result<(), String> {
     let (wl, queue) = wl::Wl::connect()?;
     let conn = wl.conn.clone();
     let mut app = app::App::new(handle.clone(), wl, worker, (style, faces), files);
+    niwoe_client::look::follow(&handle, |app: &mut app::App| {
+        let look = niwoe_client::look::Look::load();
+        app.restyle(look.style, Faces::load(&look.font));
+    });
     WaylandSource::new(conn, queue)
         .insert(handle)
         .map_err(|e| format!("event source: {e}"))?;

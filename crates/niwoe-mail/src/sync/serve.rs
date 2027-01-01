@@ -127,7 +127,14 @@ impl Engine {
         if raw.len() > MAX_BODY as usize {
             return Ok(Err(FetchError::TooLarge));
         }
-        let texts = mime::texts(&raw);
+        // Not here, where all accounts and the window wait.
+        let read = tokio::task::spawn_blocking(move || {
+            let texts = mime::texts(&raw);
+            (raw, texts)
+        });
+        let Ok((raw, texts)) = read.await else {
+            return Ok(Err(FetchError::Failed));
+        };
         if !self.db(|s| s.save_body(message_id, &raw, &texts, now(), BODY_BUDGET))? {
             return Ok(Err(FetchError::NotFound));
         }

@@ -139,7 +139,7 @@ impl Field {
     pub(crate) fn label(self) -> &'static str {
         match self {
             Field::Name => t!("Full name"),
-            Field::Email => t!("E-mail"),
+            Field::Email => t!("Email"),
             Field::Phone => t!("Phone"),
             Field::Stick => t!("Name of the YubiKey, for example: Key ring"),
         }

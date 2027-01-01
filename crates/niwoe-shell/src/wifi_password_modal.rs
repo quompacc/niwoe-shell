@@ -49,19 +49,19 @@ pub(crate) enum ModalButton {
 /// the left, Connect (accent) on the right — same arrangement as the consent
 /// modal so the muscle memory carries over.
 fn button_rects() -> (Rect, Rect) {
-    let total = T.button_width * 2 + T.gap;
-    let left_x = (MODAL_WIDTH - total) / 2;
+    // Together as wide as the field above them.
+    let width = (MODAL_WIDTH - 2 * T.pad - T.gap) / 2;
     let y = MODAL_HEIGHT - T.pad - T.button_height;
     let cancel = Rect {
-        x: left_x,
+        x: T.pad,
         y,
-        width: T.button_width,
+        width,
         height: T.button_height,
     };
     let connect = Rect {
-        x: left_x + T.button_width + T.gap,
+        x: T.pad + width + T.gap,
         y,
-        width: T.button_width,
+        width,
         height: T.button_height,
     };
     (cancel, connect)

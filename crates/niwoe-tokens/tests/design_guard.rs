@@ -1,4 +1,4 @@
-//! Design-Zentralitäts-Guard (GUI_CENTRALIZATION_PLAN.md, Phase 4 + §9 DoD).
+//! Design-Zentralitäts-Guard (docs/DESIGN.md).
 //!
 //! Dieser Test scannt den gesamten Render-Code des Workspace und schlägt fehl,
 //! sobald ein hartverdrahteter Farb-/Alpha-/Mix-Wert auftaucht, der NICHT aus

@@ -33,7 +33,7 @@ impl PowerProfile {
         match self {
             PowerProfile::Eco => t!("Eco"),
             PowerProfile::Standard => t!("Standard"),
-            PowerProfile::Performance => t!("Full performance"),
+            PowerProfile::Performance => t!("Performance"),
         }
     }
 

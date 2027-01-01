@@ -274,11 +274,8 @@ fn draw(out: &mut PixmapMut, dialog: &Dialog, frame: &Frame<'_>, scratch: &mut O
         p.text,
     );
     let hover = dialog.hover == Target::Close;
-    if let Some(color) = state_fill(p, false, hover, dialog.pressed == Target::Close) {
-        round_fill(out, l.close, l.close.w / 2.0, color);
-    }
-    let ink = if hover { p.text } else { p.text_dim };
-    niwoe_scene::kit::sign_in(out, Symbol::Close, ink, D.close_icon_size, l.close);
+    let touched = (hover, dialog.pressed == Target::Close);
+    niwoe_scene::window::disc(out, p, Symbol::Close, l.close, touched);
 
     // The file: its type's icon, name, type and the app it comes from.
     let f = c.file_row;

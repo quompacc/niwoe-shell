@@ -8,3 +8,4 @@ edition = "2021"
 # Only std: the shell runs pacman itself and hands the text in.
 [dependencies]
 niwoe-i18n = { path = "../niwoe-i18n" }
+niwoe-sys = { path = "../niwoe-sys" }

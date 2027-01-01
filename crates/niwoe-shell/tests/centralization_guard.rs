@@ -1,5 +1,5 @@
 //! Phase 4 guard against centralization regressions
-//! (see `docs/GUI_CENTRALIZATION_PLAN.md` §6).
+//! (see `docs/DESIGN.md`).
 //!
 //! Hover/pressed treatments must route through `niwoe_tokens::Interaction`
 //! (`Interaction::DEFAULT.hover()/.pressed()`), never a hand-rolled

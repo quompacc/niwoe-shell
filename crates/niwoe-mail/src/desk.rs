@@ -2,7 +2,9 @@
 //! mail. Everything in it is cleaned; nothing here asks the network.
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::ops::Range;
+use std::rc::Rc;
 
 use crate::clean::{self, Dmarc, Html, Link, SenderWarning, Source};
 use crate::letter::file_name;
@@ -336,6 +338,8 @@ pub fn reading(row: &MessageRow, raw: &[u8], pictures: Option<&Loaded>) -> Readi
 
 /// The largest pictures of a mail that are shown in it, together.
 const MOST_PICTURES: usize = 12 << 20;
+/// Reading one goes through the whole mail.
+const MOST_DIFFERENT: usize = 200;
 
 /// The mail with its design, and the parts of it that show in there.
 fn design(
@@ -349,6 +353,8 @@ fn design(
     }
     let shown = RefCell::new(Vec::new());
     let room = Cell::new(MOST_PICTURES);
+    // Each is read once, however often the mail shows it.
+    let read = RefCell::new(HashMap::<u32, Option<Rc<str>>>::new());
     let picture = |from: Source| {
         let cid = match from {
             Source::Enclosed(cid) => cid,
@@ -361,14 +367,19 @@ fn design(
         let mut all = body.inline_images.iter();
         let part = all.find(|p| p.content_id.as_deref() == Some(cid))?;
         let left = room.get().checked_sub(part.size)?;
-        let data = mime::part_content(raw, part.index)?;
+        let mut read = read.borrow_mut();
+        if read.len() >= MOST_DIFFERENT && !read.contains_key(&part.index) {
+            return None;
+        }
+        let picture = read.entry(part.index).or_insert_with(|| {
+            let data = mime::part_content(raw, part.index)?;
+            shown.borrow_mut().push(part.index);
+            let kind = &part.content_type;
+            Some(format!("data:{kind};base64,{}", base64(&data)).into())
+        });
+        let picture = picture.as_ref()?;
         room.set(left);
-        shown.borrow_mut().push(part.index);
-        Some(format!(
-            "data:{};base64,{}",
-            part.content_type,
-            base64(&data)
-        ))
+        Some(picture.to_string())
     };
     let mut html = Html::default();
     for block in &body.blocks {

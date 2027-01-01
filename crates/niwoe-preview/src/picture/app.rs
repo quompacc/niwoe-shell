@@ -447,7 +447,7 @@ impl App {
     // ── Drawing ──
 
     /// Put the right buffer on the picture's surface.
-    fn attach(&mut self) {
+    pub(super) fn attach(&mut self) {
         match &mut self.shows {
             Shows::Nothing => {}
             Shows::Note => {

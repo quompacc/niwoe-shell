@@ -8,6 +8,8 @@ use super::xml::{nodes, Node, Tag};
 use super::{format, relations, Parts, MOST_CELLS};
 use crate::book::{Book, Cell, Row, Sheet};
 
+/// Longer patterns for numbers are not read; Excel itself stops at 255.
+const LONGEST: usize = 1024;
 const MAIN: &str = "xl/workbook.xml";
 /// The last column and row Excel knows.
 const COLUMNS: u32 = 16_384;
@@ -18,7 +20,8 @@ const BESIDE: f32 = 6.0;
 
 #[derive(Default)]
 struct Look {
-    code: String,
+    /// Shared: one pattern may serve every cell.
+    code: Arc<str>,
     strong: bool,
 }
 
@@ -75,7 +78,7 @@ fn shared(xml: &str) -> Vec<Arc<str>> {
 }
 
 fn looks_of(xml: &str) -> Vec<Look> {
-    let mut codes: HashMap<u32, String> = HashMap::new();
+    let mut codes: HashMap<u32, Arc<str>> = HashMap::new();
     let mut fonts: Vec<bool> = Vec::new();
     let mut out = Vec::new();
     let mut within = "";
@@ -91,7 +94,9 @@ fn looks_of(xml: &str) -> Vec<Look> {
         match (within, tag.name) {
             (_, "numFmt") => {
                 if let (Some(id), Some(code)) = (tag.number("numFmtId"), tag.get("formatCode")) {
-                    codes.insert(id, code.into_owned());
+                    if code.len() <= LONGEST {
+                        codes.insert(id, code.as_ref().into());
+                    }
                 }
             }
             (_, "fonts") => within = "fonts",
@@ -251,7 +256,7 @@ fn shown(
         "d" => (value.replace('T', " ").into(), true),
         _ => match value.trim().parse::<f64>() {
             Ok(number) => {
-                let code = look.map_or("", |l| l.code.as_str());
+                let code = look.map_or("", |l| &*l.code);
                 (format::shown(number, code, late).into(), true)
             }
             Err(_) => (value.into(), false),

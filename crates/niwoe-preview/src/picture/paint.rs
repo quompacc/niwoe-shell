@@ -1,5 +1,8 @@
 //! Drawing the bar and messages into buffers of their own.
 
+use niwoe_scene::Style;
+
+use crate::faces::Faces;
 use crate::picture::app::{App, Shows};
 use crate::picture::controls::{bar, Layout, Said};
 use crate::picture::folder;
@@ -7,6 +10,19 @@ use crate::picture::surface::Buffer;
 use crate::picture::wl::Wl;
 
 impl App {
+    /// The user chose another look.
+    pub fn restyle(&mut self, style: Style, faces: Option<Faces>) {
+        self.style = style;
+        if let Some(faces) = faces {
+            self.faces = faces;
+        }
+        self.said = None;
+        if matches!(self.shows, Shows::Note) {
+            self.attach();
+        }
+        self.show();
+    }
+
     pub(crate) fn show_controls(&mut self) {
         let wanted = self.pointer.awake.then(|| self.said());
         if wanted == self.said {

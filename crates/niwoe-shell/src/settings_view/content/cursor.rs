@@ -95,7 +95,6 @@ fn cursor_theme_card(ctx: &SettingsContentContext<'_>) -> FormCard {
 
 /// The mark of the theme in use.
 const CHECK: u32 = niwoe_tokens::Panel::DEFAULT.status_icon_size as u32;
-const BODY: f32 = niwoe_tokens::Typography::DEFAULT.body_size as f32;
 
 struct CursorThemeRow {
     index: usize,
@@ -131,7 +130,7 @@ impl Widget for CursorThemeRow {
             WidgetState::Hovered => Interaction::DEFAULT.hover(base),
             WidgetState::Pressed => Interaction::DEFAULT.pressed(base),
         };
-        if let Some(path) = rounded_rect_path(area, theme.radius.sm) {
+        if let Some(path) = rounded_rect_path(area, theme.radius.lg) {
             paint_fill(canvas, &path, background);
             paint_border(
                 canvas,
@@ -164,14 +163,8 @@ impl Widget for CursorThemeRow {
             height: area.height,
         };
         let p = theme.palette;
-        if self.status.is_empty() {
-            let name = niwoe_ui::effect::truncate_to_fit(&self.name, line.width, BODY);
-            let baseline = niwoe_ui::effect::centered_baseline(line, BODY);
-            niwoe_ui::effect::paint_text(canvas, &name, line.x, baseline, BODY, p.text);
-        } else {
-            let (name, status) = (&self.name, self.status);
-            niwoe_ui::effect::paint_text_pair(canvas, line, name, status, p.text, p.text_dim);
-        }
+        let (name, status) = (&self.name, self.status);
+        niwoe_ui::effect::paint_text_pair(canvas, line, name, status, p.text, p.text_dim);
         if self.is_selected {
             let check = niwoe_ui::effect::Symbol::Check;
             if let Some(check) = niwoe_ui::effect::symbol_icon(check, p.text, CHECK) {

@@ -133,3 +133,20 @@ fn a_file_is_shown_with_the_name_it_is_kept_under() {
     let read = crate::desk::reading(&row, &raw("../../boot.png", "ABC"), None);
     assert_eq!(read.attachments[0].name, "boot.png");
 }
+
+#[test]
+fn lists_of_addresses_and_macros_are_not_opened() {
+    for kind in [
+        "audio/x-mpegurl",
+        "audio/x-scpls",
+        "audio/mpegurl",
+        "video/x-ms-asx",
+    ] {
+        assert!(!is_shown(kind), "{kind}");
+    }
+    assert!(is_shown("audio/mpeg") && is_shown("video/mp4"));
+    let plain = b"PK\x03\x04mimetypeapplication/vnd.oasis.opendocument.text content.xml";
+    assert!(!has_macros(plain));
+    let with = [&plain[..], b"Basic/Standard/Module1.xml"].concat();
+    assert!(has_macros(&with));
+}

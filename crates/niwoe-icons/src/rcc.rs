@@ -101,11 +101,27 @@ impl RccArchive {
 
     pub(crate) fn list_files(&self) -> Vec<String> {
         let mut files = Vec::new();
-        self.collect_files(0, String::new(), &mut files);
+        self.collect_files(
+            0,
+            String::new(),
+            &mut files,
+            &mut vec![false; self.node_count],
+        );
         files
     }
 
-    fn collect_files(&self, index: usize, prefix: String, files: &mut Vec<String>) {
+    /// Each node once: a folder that lies in itself would have no end.
+    fn collect_files(
+        &self,
+        index: usize,
+        prefix: String,
+        files: &mut Vec<String>,
+        seen: &mut [bool],
+    ) {
+        match seen.get_mut(index) {
+            Some(seen) if !*seen => *seen = true,
+            _ => return,
+        }
         match self.parse_node(index) {
             Some(RccNode::Directory {
                 child_count,
@@ -129,7 +145,7 @@ impl RccArchive {
                     } else {
                         format!("{prefix}/{name}")
                     };
-                    self.collect_files(child_index, next_prefix, files);
+                    self.collect_files(child_index, next_prefix, files, seen);
                 }
             }
             Some(RccNode::File { .. }) if !prefix.is_empty() => files.push(prefix),

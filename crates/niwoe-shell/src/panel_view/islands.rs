@@ -186,11 +186,10 @@ impl Widget for WorkspaceTab {
         let number = Self::number(self.workspace);
         let (number_w, number_h) = measure_strong(number, TAB_SIZE);
         let x = area.x + (area.width - number_w) / 2;
-        let dim = theme.palette.text_dim;
         let color = match (self.active, self.windows) {
             (true, _) => theme.palette.accent,
             // An empty one steps back, except where that costs legibility.
-            (false, 0) if !theme.palette.is_high_contrast() => Color::rgba(dim.r, dim.g, dim.b, tokens.tab_empty_alpha),
+            (false, 0) if !theme.palette.is_high_contrast() => tokens.tab_empty(theme.palette),
             (false, _) => theme.palette.text,
         };
         paint_strong(

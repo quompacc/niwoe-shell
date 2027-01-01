@@ -47,7 +47,7 @@ fn user_cards(
         .collect();
     if accounts.profile.is_none() {
         details.push(FormRow::new(
-            t!("E-mail and phone cannot be read"),
+            t!("Email and phone cannot be read"),
             t!("Check the file profile.toml in ~/.config/niwoe."),
             None,
         ));

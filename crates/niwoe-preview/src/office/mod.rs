@@ -260,6 +260,10 @@ fn relations(parts: &Parts, of: &str) -> HashMap<String, (String, bool)> {
 
 /// Only what a browser or the mail program opens.
 fn is_link(address: &str) -> bool {
+    // No browser takes more.
+    if address.len() > 8192 {
+        return false;
+    }
     let low = address.to_ascii_lowercase();
     ["http://", "https://", "mailto:"]
         .iter()

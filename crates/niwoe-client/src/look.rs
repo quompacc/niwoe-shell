@@ -96,6 +96,12 @@ mod tests {
                 programs += 1;
                 assert!(all.contains(".set_look("), "{}", dir.display());
             }
+            // Windows of their own making.
+            let own = ["niwoe-player", "niwoe-preview"];
+            if own.iter().any(|name| dir.ends_with(name)) {
+                let follows = ["fn other_colors(", ".restyle("];
+                assert!(follows.iter().any(|f| all.contains(f)), "{}", dir.display());
+            }
         }
         assert!(programs >= 4, "only {programs} found");
     }

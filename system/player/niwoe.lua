@@ -8,6 +8,8 @@ local options = require "mp.options"
 -- Names and kinds only: every value comes from niwoe-player, which takes
 -- them from niwoe-tokens.
 local o = {
+    program = "",
+    colors = "",
     surface = "00000000",
     frame = "00000000",
     text = "00000000",
@@ -822,6 +824,12 @@ mp.register_event("end-file", function(event)
     end
 end)
 
+-- Behind a film black, else the ground of the shell's windows.
+local function behind(moving)
+    local r, g, b = o.ground:match("(%x%x)(%x%x)(%x%x)")
+    mp.set_property("background-color", moving and "#000000" or "#" .. r .. g .. b)
+end
+
 mp.register_event("file-loaded", function()
     -- Ask now: the observer may still tell of the file before.
     p["track-list"] = mp.get_property_native("track-list")
@@ -838,13 +846,28 @@ mp.register_event("file-loaded", function()
     -- goes on later where it was left.
     mp.set_property("keep-open", moving and "always" or "yes")
     mp.set_property_bool("save-position-on-quit", moving)
-    -- Behind a film black, else the ground of the shell's windows.
-    local r, g, b = o.ground:match("(%x%x)(%x%x)(%x%x)")
-    mp.set_property("background-color", moving and "#000000" or "#" .. r .. g .. b)
+    behind(moving)
     draw()
 end)
 
-do
-    local r, g, b = o.ground:match("(%x%x)(%x%x)(%x%x)")
-    mp.set_property("background-color", "#" .. r .. g .. b)
+behind(false)
+
+-- The user chose other colours: the player waits for that and tells them.
+local function follow()
+    mp.command_native_async({
+        name = "subprocess", playback_only = false, capture_stdout = true,
+        args = { o.program, "--other-colors", o.colors },
+    }, function(ok, said)
+        if not ok or said.status ~= 0 or said.stdout == "" then return end
+        local all = {}
+        for name, color in said.stdout:gmatch("(%S+)=(%x+)\n") do
+            o[name] = color
+            all[#all + 1] = color
+        end
+        o.colors = table.concat(all)
+        behind(film())
+        draw()
+        follow()
+    end)
 end
+if o.program ~= "" then follow() end

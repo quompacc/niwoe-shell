@@ -55,6 +55,8 @@ struct Reader<'a> {
     styles: HashMap<String, Style>,
     numbering: Numbering,
     relations: HashMap<String, (String, bool)>,
+    /// Where an address is among the links.
+    linked: HashMap<String, usize>,
     paper: Paper,
     /// Notes in the order they are named.
     notes: Vec<String>,
@@ -77,6 +79,7 @@ pub fn read(parts: &Parts) -> Option<Paper> {
         styles: part("styles.xml").map_or_else(HashMap::new, |x| styles(x)),
         numbering: part("numbering.xml").map_or_else(Numbering::default, |x| word_list::read(x)),
         relations: HashMap::new(),
+        linked: HashMap::new(),
         paper: Paper::default(),
         notes: Vec::new(),
         all_notes: HashMap::new(),
@@ -232,8 +235,13 @@ impl Reader<'_> {
                 let target = id.and_then(|id| self.relations.get(&*id));
                 let target = target.filter(|t| t.1 && is_link(&t.0));
                 if let Some((address, _)) = target {
-                    self.paper.text.links.push(address.clone());
-                    self.look.link = Some(self.paper.text.links.len() - 1);
+                    // The same one may be used a million times.
+                    let links = &mut self.paper.text.links;
+                    let at = *self.linked.entry(address.clone()).or_insert_with(|| {
+                        links.push(address.clone());
+                        links.len() - 1
+                    });
+                    self.look.link = Some(at);
                 }
             }
             "footnoteReference" | "endnoteReference" => {

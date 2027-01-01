@@ -26,6 +26,8 @@ use super::shape;
 pub(super) const MAX_LINK_TEXT_CHARS: usize = 2000;
 /// More links are text.
 pub const MAX_LINKS: usize = 5000;
+/// Most pictures from the net one mail can ask for.
+const MAX_REMOTE: usize = 1000;
 /// Image `width`/`height` above this many pixels are dropped.
 const MAX_IMAGE_PIXELS: f64 = 10_000.0;
 /// An image at most this many pixels wide or high is a tracking pixel.
@@ -427,7 +429,8 @@ impl Pass<'_> {
         }
         let here = (self.picture)(Source::Web(url.as_str()));
         let mut remote = self.remote.borrow_mut();
-        if here.is_none() && !remote.iter().any(|r| r == url.as_str()) {
+        if here.is_none() && remote.len() < MAX_REMOTE && !remote.iter().any(|r| r == url.as_str())
+        {
             remote.push(url.into());
         }
         here

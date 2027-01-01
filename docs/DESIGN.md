@@ -106,7 +106,7 @@ grell“); auch das helle Hintergrundbild endet bei 91 % Helligkeit.
 ## Typografie
 
 - UI-Schrift ist **Inter** (Entscheidung vom 18.12.2026, wie in den
-  Entwürfen). Sie kommt aus dem offiziellen Void-Paket `font-inter` und wird
+  Entwürfen). Sie kommt aus dem offiziellen Arch-Paket `inter-font` und wird
   nicht in die Shell eingebaut. Der Standardwert `"Inter 10"` in
   `niwoe-config` passt schon dazu.
 - Ersatzschrift ist das eingebaute Adwaita Sans aus `niwoe-tokens`, falls
@@ -490,7 +490,7 @@ Sperre und Desktop wirken wie aus einem Guss; noch nicht gebaut.
   Sie brauchen eine Spezifikation und Belege auf echter Hardware
   (Abschnitt „Leistung“).
 - Bootmanager wie bei Fedora: kein Menü, keine Texte von GRUB, keine
-  Ausgaben von Kernel, udev und runit, kein Umschalten der Auflösung. Das
+  Ausgaben von Kernel, udev und systemd, kein Umschalten der Auflösung. Das
   Menü bleibt erreichbar (Taste halten, und von selbst nach einem
   fehlgeschlagenen Start), weil die Rückkehr zu einem Snapshot darüber
   läuft.
@@ -534,7 +534,7 @@ den anderen Knopf wechselt.
 - Dieselben Aktionen, dieselbe Reihenfolge und dieselbe Ausführung wie auf
   der Seite „Energie“. Sperren wirkt sofort; die anderen wollen zweimal
   gewählt werden, die Kachel heißt dazwischen „Bestätigen“.
-- Bereitschaft erscheint nur, wenn elogind sie anbietet (`CanSuspend` „yes“
+- Bereitschaft erscheint nur, wenn logind sie anbietet (`CanSuspend` „yes“
   oder „challenge“); abgefragt beim Start der Shell und beim Öffnen.
 - Wartet ein Neustart auf ein Update, ist „Neu starten“ im Akzent gerahmt,
   sein Symbol im Akzent, und unter den Kacheln steht „Ein Neustart schließt
@@ -611,8 +611,7 @@ stehen in `niwoe_ui::window`, die Maße in `WindowBar`; der eigene Kompositor nu
 Beide sind je ein Fenster wie jedes andere (`wayland/page_window.rs`), die Shell zeichnet sie selbst. Sie können
 zugleich offen sein. Der Inhalt liegt direkt auf dem Grund des Fensters, ohne Karte um die ganze Seite.
 
-- Grund: `WindowBar::ground`, dieselbe Fläche wie Dateimanager, Musik und Terminal. Seitenleiste mit den Maßen des
-  Dateimanagers (`Files`): Breite 216, Zeilen 32, Symbole in Textfarbe.
+- Grund: `WindowBar::ground`, dieselbe Fläche wie Musik und Passwörter. Seitenleiste: Breite 216, Zeilen 32, Symbole in Textfarbe.
 - Kopf: `WindowBar`, 52 hoch. Links der Weg zur Seite, der letzte Schritt fett; rechts Suche und die Fensterknöpfe. Die Suche hat
   erst einen Rahmen, wenn etwas darin steht.
 - Jeder Schritt des Weges ist anklickbar und führt auf eine Übersicht (alle Seiten, oder die eines Bereichs). Zurück und Vor

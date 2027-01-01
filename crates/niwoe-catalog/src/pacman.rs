@@ -15,20 +15,7 @@
 /// What the shell passes to `--print-format` for [`parse_plan`].
 pub const PLAN_FORMAT: &str = "%n %s";
 
-/// A name the package service accepts: ASCII letters and digits plus
-/// `@ + - . _`, starting with a letter or digit, no package file. The same
-/// rule as `niwoe-pkgd`'s, so the store never sends what it refuses.
-pub fn valid_package_name(name: &str) -> bool {
-    let bytes = name.as_bytes();
-    !bytes.is_empty()
-        && bytes.len() <= 96
-        && bytes[0].is_ascii_alphanumeric()
-        && bytes
-            .iter()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'@' | b'+' | b'-' | b'.' | b'_'))
-        && !name.contains("..")
-        && !name.ends_with(".pkg.tar.zst")
-}
+pub use niwoe_sys::words::package as valid_package_name;
 
 /// One package of `pacman -Ss` or `pacman -Qs`.
 #[derive(Debug, Clone, PartialEq, Eq)]

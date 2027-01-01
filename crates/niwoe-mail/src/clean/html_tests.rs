@@ -121,3 +121,17 @@ fn parts_stay_apart_and_text_is_no_markup() {
     );
     assert!(!out.add(&"<div>".repeat(5000), &|_| None));
 }
+
+/// What stands in the wrong place in a table is moved before it, one by
+/// one; that took 15 seconds for one megabyte.
+#[test]
+fn made_up_mails_do_not_keep_it_busy() {
+    let start = std::time::Instant::now();
+    let table = format!("<table>{}</table>", "<span></span>x".repeat(60_000));
+    cleaned(&table);
+    let pictures: String = (0..60_000)
+        .map(|n| format!("<img src=\"https://example.org/{n}\">"))
+        .collect();
+    assert!(cleaned(&pictures).remote.len() <= 1000);
+    assert!(start.elapsed().as_secs() < 8, "{:?}", start.elapsed());
+}

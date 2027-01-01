@@ -171,7 +171,7 @@ pub(super) fn bluetooth(pen: &mut Pen<'_, '_>, area: UiRect, view: &View<'_>, ui
             push_button(pen, button, action, PanelHit::Device(index), ui);
             end = button.x - P.gap;
         }
-        let text_x = icon.x + icon.width + P.gap;
+        let text_x = icon.x + icon.width + Q.tile_padding;
         let name = if device.name.is_empty() {
             &device.address
         } else {

@@ -72,6 +72,8 @@ pub struct Panel {
     pub tab_padding: i32,
     pub tab_min_width: i32,
     pub tab_empty_alpha: u8,
+    /// The same on light ground, where less of it is lost to the eye.
+    pub tab_empty_alpha_light: u8,
     /// Longest title of the active window before it is cut.
     pub title_max_width: i32,
     /// Light edge along the top inside of an island (over white).
@@ -109,10 +111,20 @@ impl Panel {
         tab_padding: 9,
         tab_min_width: 32,
         session_dot_size: 8,
-        tab_empty_alpha: 170,
+        tab_empty_alpha: 180,
+        tab_empty_alpha_light: 215,
         title_max_width: 320,
         island_highlight_alpha: 20,
     };
+
+    /// The number of a workspace without windows.
+    pub fn tab_empty(self, p: crate::Palette) -> crate::Color {
+        let alpha = match p.is_light() {
+            true => self.tab_empty_alpha_light,
+            false => self.tab_empty_alpha,
+        };
+        crate::Color::rgba(p.text_dim.r, p.text_dim.g, p.text_dim.b, alpha)
+    }
 
     pub const fn surface_height(self) -> u32 {
         self.top_shadow + self.height + self.bottom_gap
@@ -360,5 +372,30 @@ mod tests {
         assert_eq!(Calendar::default(), Calendar::DEFAULT);
         assert_eq!(Settings::default(), Settings::DEFAULT);
         assert_eq!(Mask::default(), Mask::DEFAULT);
+    }
+
+    /// An empty workspace steps back, but its number stays readable.
+    #[test]
+    fn empty_workspaces_can_be_read_in_every_world() {
+        let mix = |over: crate::Color, under: crate::Color| {
+            let part = |o: u8, u: u8| {
+                let a = f32::from(over.a) / 255.0;
+                (f32::from(o) * a + f32::from(u) * (1.0 - a)).round() as u8
+            };
+            crate::Color::rgb(
+                part(over.r, under.r),
+                part(over.g, under.g),
+                part(over.b, under.b),
+            )
+        };
+        for world in &crate::world::World::ALL {
+            for p in [world.dark, world.light] {
+                for ground in [p.surface, p.background] {
+                    let ink = mix(Panel::DEFAULT.tab_empty(p), ground);
+                    let ratio = crate::contrast_ratio(ink, ground);
+                    assert!(ratio >= 4.5, "{ratio} {ground:?}");
+                }
+            }
+        }
     }
 }

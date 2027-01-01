@@ -106,9 +106,30 @@ pub(super) fn may_lead(from: &Url, to: &Url) -> bool {
     to.scheme() == "https" && plain && same
 }
 
+/// Whether a contact may name `to` as its picture and the password goes
+/// along. Who writes into a shared address book chooses the address, so the
+/// same owner is not enough: some give their customers names of their own.
+pub(super) fn is_home(from: &Url, to: &Url) -> bool {
+    let port = |url: &Url| url.port_or_known_default();
+    let same = from.host_str() == to.host_str() && port(from) == port(to);
+    let apple = |url: &Url| url.host_str().and_then(owner).as_deref() == Some("icloud.com");
+    may_lead(from, to) && (same || apple(from) && apple(to) && port(to) == Some(443))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_picture_does_not_lead_the_password_to_a_neighbour() {
+        let url = |s: &str| Url::parse(s).unwrap();
+        let from = url("https://dav.example.org/book/");
+        assert!(is_home(&from, &url("https://dav.example.org/p.jpg")));
+        assert!(!is_home(&from, &url("https://guest.example.org/p.jpg")));
+        assert!(!is_home(&from, &url("https://dav.example.org:8443/p.jpg")));
+        let from = url("https://p12-contacts.icloud.com/");
+        assert!(is_home(&from, &url("https://gateway.icloud.com/p")));
+    }
 
     #[test]
     fn a_server_of_somebody_else_is_none() {

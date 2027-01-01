@@ -11,7 +11,7 @@
 # NIWOE_VM_PASS  the VM user's password (digits and lower-case letters);
 #                never write it into the repo.
 # NIWOE_VM_SSH   ssh host of the VM (default niwoe-vm)
-# NIWOE_VM_DOM   libvirt domain (default niwoe-void)
+# NIWOE_VM_DOM   libvirt domain (default niwoe-arch)
 # RUNDEN         rounds over all cycles (default 10)
 # ZYKLUS         only these cycles (default all, see CYCLES below)
 #

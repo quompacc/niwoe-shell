@@ -24,18 +24,8 @@ fn main() -> std::process::ExitCode {
 /// disk and no other process of the user may read it through ptrace or
 /// /proc. Both settings are inherited by the guard's forked children.
 fn no_core_dumps() {
-    let none = libc::rlimit {
-        rlim_cur: 0,
-        rlim_max: 0,
-    };
-    // Safety: plain syscalls on this process with valid arguments.
-    unsafe {
-        if libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0) != 0 {
-            tracing::warn!("PR_SET_DUMPABLE: {}", std::io::Error::last_os_error());
-        }
-        if libc::setrlimit(libc::RLIMIT_CORE, &none) != 0 {
-            tracing::warn!("RLIMIT_CORE: {}", std::io::Error::last_os_error());
-        }
+    if let Err(error) = niwoe_sys::limits::keep_to_itself() {
+        tracing::warn!("no core dumps: {error}");
     }
 }
 

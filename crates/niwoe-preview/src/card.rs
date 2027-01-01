@@ -71,7 +71,14 @@ impl Card {
 
     pub fn arrange(&mut self, width: f32, height: f32) {
         let pad = M.card_pad as f32;
-        let w = (M.card as f32).min(width - 2.0 * M.margin as f32);
+        let between = M.box_pad as f32 / 2.0;
+        let wide = |label: &str| {
+            niwoe_ui::measure_text(label, M.label).0 as f32 + 2.0 * M.bar_start as f32
+        };
+        let all: f32 = self.buttons.iter().map(|b| wide(b.1) + between).sum();
+        let w = (M.card as f32)
+            .max(all - between + 2.0 * pad)
+            .min(width - 2.0 * M.margin as f32);
         let room = w - 2.0 * pad;
         self.lines = lines(self.text, room);
         let line = line_height(M.label);
@@ -87,9 +94,9 @@ impl Card {
         self.rect = r;
         let mut x = r.right() - pad;
         for (_, label, rect) in self.buttons.iter_mut().rev() {
-            let own = niwoe_ui::measure_text(label, M.label).0 as f32 + 2.0 * M.bar_start as f32;
+            let own = wide(label);
             *rect = Rect::new(x - own, r.bottom() - pad - button, own, button);
-            x -= own + M.box_pad as f32 / 2.0;
+            x -= own + between;
         }
         // What throws something away stands apart, if there is room.
         let first = &mut self.buttons[0].2;

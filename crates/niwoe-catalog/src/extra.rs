@@ -193,7 +193,7 @@ pub fn clean(text: &str, max: usize) -> String {
             space = !out.is_empty();
             continue;
         }
-        if hidden(c) {
+        if niwoe_sys::words::hidden(c) {
             continue;
         }
         if space {
@@ -208,21 +208,6 @@ pub fn clean(text: &str, max: usize) -> String {
         count += 1;
     }
     out
-}
-
-fn hidden(c: char) -> bool {
-    c.is_control()
-        || matches!(
-            c,
-            '\u{00ad}'
-                | '\u{061c}'
-                | '\u{180e}'
-                | '\u{200b}'..='\u{200f}'
-                | '\u{2028}'..='\u{202e}'
-                | '\u{2060}'..='\u{206f}'
-                | '\u{feff}'
-                | '\u{fff9}'..='\u{fffb}'
-        )
 }
 
 /// `<paket>.svg` and `<paket>.png` in `dir` (an SVG wins), regular files

@@ -5,7 +5,7 @@
 //! paths and file names are refused.
 
 /// Arch's longest package names are around 50 characters.
-pub const MAX_NAME_LEN: usize = 96;
+pub const MAX_NAME_LEN: usize = niwoe_sys::words::PACKAGE_LEN;
 /// One store action or one selection of updates; a full update passes none.
 pub const MAX_NAMES: usize = 256;
 
@@ -29,17 +29,7 @@ impl std::fmt::Display for NameError {
     }
 }
 
-pub fn valid_name(name: &str) -> bool {
-    let bytes = name.as_bytes();
-    !bytes.is_empty()
-        && bytes.len() <= MAX_NAME_LEN
-        && bytes[0].is_ascii_alphanumeric()
-        && bytes
-            .iter()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'@' | b'+' | b'-' | b'.' | b'_'))
-        && !name.contains("..")
-        && !name.ends_with(".pkg.tar.zst")
-}
+pub use niwoe_sys::words::package as valid_name;
 
 /// Packages the store may never remove, and never let an installation
 /// replace: without them the system does not start (`base`, `glibc`, the

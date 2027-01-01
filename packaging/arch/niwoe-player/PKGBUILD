@@ -2,7 +2,7 @@ source "$NIWOE_PACKAGING/common.sh"
 pkgname=niwoe-player
 pkgdesc="NIWOE media player: mpv with the controls of the desktop"
 depends=(glibc libgcc wayland libxkbcommon freetype2 fontconfig
-	desktop-file-utils mpv mpv-mpris)
+	bubblewrap desktop-file-utils mpv mpv-mpris)
 
 build() {
 	cd "$NIWOE_SRC"

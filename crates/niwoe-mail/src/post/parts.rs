@@ -82,11 +82,24 @@ fn is_shown(kind: &str) -> bool {
     ];
     match kind.split_once('/') {
         Some(("image", rest)) => !rest.starts_with("svg"),
-        Some(("audio" | "video", _)) => true,
+        // A list of addresses would tell the sender when it is played.
+        Some(("audio" | "video", rest)) => {
+            let lists = ["mpegurl", "scpls", "ms-asx", "ms-wax", "ms-wvx", "playlist"];
+            !lists.iter().any(|list| rest.contains(list))
+        }
         Some(("text", rest)) => ["plain", "csv", "markdown"].contains(&rest),
         Some(("application", rest)) => rest == "pdf" || OFFICE.contains(&rest),
         _ => false,
     }
+}
+
+/// Whether an OpenDocument file brings programs: they lie in folders of its
+/// archive, and the archive names them in the open.
+fn has_macros(data: &[u8]) -> bool {
+    let named = |name: &[u8]| data.windows(name.len()).any(|part| part == name);
+    data.starts_with(b"PK")
+        && named(b"application/vnd.oasis.opendocument")
+        && (named(b"Basic/") || named(b"Scripts/"))
 }
 
 fn take(
@@ -108,7 +121,7 @@ fn take(
         Goal::Show => {
             // Its program goes by the name; one that says nothing, or a system
             // that knows no types, is no reason to try.
-            if !kinds.type_of_name(&name).is_some_and(is_shown) {
+            if !kinds.type_of_name(&name).is_some_and(is_shown) || has_macros(&data) {
                 return Taken::OnlyKept(mail, part, name);
             }
             show(&data, passing, &format!("{mail}-{part}"), &name).map(Taken::Shown)

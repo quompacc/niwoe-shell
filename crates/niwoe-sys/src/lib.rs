@@ -33,4 +33,5 @@ pub mod screen_lock;
 pub mod shm;
 pub mod single_instance;
 pub mod stdio;
+pub mod words;
 pub mod yubikey;

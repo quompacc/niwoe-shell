@@ -1,5 +1,8 @@
 # Übergabe: Eigener Desktop auf niri und Void Linux
 
+> Nur noch Verlauf: NIWOE läuft seit dem 31.12.2026 auf Arch mit systemd. Was
+> jetzt gilt, steht in `docs/STAND.md` und `CLAUDE.md`.
+
 Stand: 18.12.2026. Empfänger: Claude Code auf dem Entwicklungsrechner.
 Quelle: `quompacc/niwoe-desktop`, Commit `9e3431c` (Branch `main`).
 Übernommen wurde auf Entscheidung des Nutzers `9e5b035` (Branch `codex/niwoe-p00`),

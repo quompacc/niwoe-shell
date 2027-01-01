@@ -84,7 +84,7 @@ fn list(out: &mut PixmapMut, app: &App, r: Rect, p: Palette, scratch: &mut Scrat
     strong(out, &title, M.text, at, r.w, p.text);
     if let Some(place) = app.people_search() {
         let look = (place, M.radius as f32);
-        search(out, &people.field, look, true, t!("Search"), p);
+        search(out, &people.field, look, true, t!("Search##field"), p);
     }
     if count == 0 {
         let asks = |s: (&(u32, Kind), &State)| s.0 .1 == Kind::People && *s.1 == State::Asking;

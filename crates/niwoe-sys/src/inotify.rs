@@ -142,6 +142,24 @@ impl Followed {
         self.leave();
     }
 
+    /// For a program without an event loop: sleeps until something happens.
+    /// Whether it is still wanted, that is, somebody reads what it writes.
+    pub fn wait(&self) -> bool {
+        let ask = |fd, events| libc::pollfd {
+            fd,
+            events,
+            revents: 0,
+        };
+        let mut all = [
+            ask(self.inotify.0.as_raw_fd(), libc::POLLIN),
+            ask(libc::STDOUT_FILENO, 0),
+        ];
+        // SAFETY: two valid entries.
+        let n = unsafe { libc::poll(all.as_mut_ptr(), 2, -1) };
+        let again = n < 0 && io::Error::last_os_error().kind() == io::ErrorKind::Interrupted;
+        again || n > 0 && all[1].revents == 0
+    }
+
     fn leave(&mut self) {
         // The folder of the settings stays followed.
         let own = self.folder.take().filter(|f| Some(f.1) != self.settings);

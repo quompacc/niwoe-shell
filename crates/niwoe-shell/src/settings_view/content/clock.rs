@@ -153,7 +153,7 @@ fn place_rows(ctx: &SettingsContentContext<'_>, typed: &str, search: &Search) ->
     };
     let buttons = two_buttons([
         ("clock-cancel", t!("Cancel"), false),
-        ("clock-save", t!("Search"), true),
+        ("clock-save", t!("Search##button: look for the selected text"), true),
     ]);
     let title = t!("Place: {typed}|", typed = typed);
     let mut rows = vec![FormRow::new(title, note, Some(buttons))];

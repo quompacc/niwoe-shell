@@ -12,6 +12,9 @@ use html5ever::{Attribute, LocalName, Namespace, QualName};
 
 pub(super) type Id = usize;
 
+/// More on one element are not kept; each is compared with all before it.
+const MOST_ATTRS: usize = 256;
+
 pub(super) enum Data {
     /// The document, or the content of a `<template>`.
     Document,
@@ -63,7 +66,10 @@ impl Dom {
 
     fn detach(nodes: &mut [Node], id: Id) {
         if let Some(parent) = nodes[id].parent.take() {
-            nodes[parent].children.retain(|&c| c != id);
+            let children = &mut nodes[parent].children;
+            if let Some(at) = children.iter().rposition(|&c| c == id) {
+                children.remove(at);
+            }
         }
     }
 
@@ -183,6 +189,8 @@ impl TreeSink for Dom {
 
     fn set_quirks_mode(&self, _mode: QuirksMode) {}
 
+    // Searched from the end: what stands in the wrong place in a table goes
+    // before it, piece by piece, and the table is the last of its parent.
     fn append_before_sibling(&self, sibling: &Id, child: NodeOrText<Id>) {
         let place = {
             let nodes = self.nodes.borrow();
@@ -190,7 +198,7 @@ impl TreeSink for Dom {
                 let index = nodes[parent]
                     .children
                     .iter()
-                    .position(|c| c == sibling)
+                    .rposition(|c| c == sibling)
                     .unwrap_or(0);
                 (parent, index)
             })
@@ -208,7 +216,7 @@ impl TreeSink for Dom {
                 let index = nodes[parent]
                     .children
                     .iter()
-                    .position(|c| c == sibling)
+                    .rposition(|c| c == sibling)
                     .unwrap_or(0);
                 nodes[parent].children.insert(index, id);
                 nodes[id].parent = Some(parent);
@@ -224,7 +232,7 @@ impl TreeSink for Dom {
         } = &mut self.nodes.borrow_mut()[*target].data
         {
             for attr in attrs {
-                if !existing.iter().any(|a| a.name == attr.name) {
+                if existing.len() < MOST_ATTRS && !existing.iter().any(|a| a.name == attr.name) {
                     existing.push(attr);
                 }
             }

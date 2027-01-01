@@ -18,6 +18,8 @@ pub fn empty() -> Command {
     let mut command = Command::new("bwrap");
     command
         .args(["--unshare-all", "--die-with-parent", "--new-session"])
+        // No namespaces of its own in there: most holes of the kernel need one.
+        .args(["--unshare-user", "--disable-userns"])
         .args(["--cap-drop", "ALL", "--clearenv"])
         .args(["--setenv", "PATH", "/usr/bin"])
         .args(["--setenv", "LANG", "C.UTF-8"])

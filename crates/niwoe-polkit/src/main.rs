@@ -59,7 +59,7 @@ fn main() -> Result<(), Failure> {
         .ok()
         .filter(|value| !value.is_empty())
     else {
-        return Err("XDG_SESSION_ID is not set (no elogind session?)".into());
+        return Err("XDG_SESSION_ID is not set (no login session?)".into());
     };
     let locale = std::env::var("LANG").unwrap_or_else(|_| "en_US.UTF-8".to_string());
 

@@ -88,7 +88,7 @@ fn set_network(link: &Path, on: bool) -> io::Result<()> {
     }
     match std::fs::read_link(link) {
         Ok(target) if target == Path::new(NETWORK_SERVICE) => {
-            // Now, not when runit next looks: a time set by hand must stay.
+            // Now, not when the system next looks: a time set by hand must stay.
             run("/usr/bin/sv", &["down", at]);
             std::fs::remove_file(link)
         }

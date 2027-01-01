@@ -71,7 +71,6 @@ pub struct WifiQuestion {
     pub title_height: i32,
     pub note_height: i32,
     pub field_height: i32,
-    pub button_width: i32,
     pub button_height: i32,
     pub gap: i32,
 }
@@ -84,7 +83,6 @@ impl WifiQuestion {
         title_height: 24,
         note_height: 24,
         field_height: Controls::MIN_HEIGHT,
-        button_width: 180,
         button_height: Controls::MIN_HEIGHT,
         gap: S.lg,
     };
