@@ -8,7 +8,7 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
-## 0.38.3 (01.01.2027)
+## 0.38.3 (veröffentlicht am 01.01.2027)
 
 - **Nach Ab- und Anmelden gilt unsere Portal-Zuordnung:** Ein auslaufendes Programm rief `xdg-desktop-portal` nach dem
   Abmelden zurück; ohne `XDG_CURRENT_DESKTOP` gestartet, las es `niwoe-portals.conf` nicht und blieb so bis in die nächste
