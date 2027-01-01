@@ -4,56 +4,56 @@
 # BEHIND-<version>: upstream repaired our branch up to there, Arch has not followed.
 # CVE	source	verdict	since	reason
 CVE-2025-69720	ncurses	unaffected	2026-12-30	6.6 is newer than the repair of 13 December 2025; Debian adds a date to its version
-CVE-2026-161179	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161184	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161191	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161192	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161193	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161195	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161197	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161199	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161200	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161202	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161204	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161206	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161208	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161210	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161212	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161213	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161214	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161215	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161217	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161218	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161229	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161230	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161231	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161234	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161235	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161236	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161238	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161239	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161240	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161242	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161243	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161244	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161245	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161246	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161247	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161248	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161249	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161250	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161251	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161252	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161253	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161255	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161256	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161257	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161258	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161260	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161261	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161263	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161266	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
-CVE-2026-161271	openssh	open	2026-12-28	10.7 is in Arch testing since 28 December; sshd is off in NIWOE
+CVE-2026-161179	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161184	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161191	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161192	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161193	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161195	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161197	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161199	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161200	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161202	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161204	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161206	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161208	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161210	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161212	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161213	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161214	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161215	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161217	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161218	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161229	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161230	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161231	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161234	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161235	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161236	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161238	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161239	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161240	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161242	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161243	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161244	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161245	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161246	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161247	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161248	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161249	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161250	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161251	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161252	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161253	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161255	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161256	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161257	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161258	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161260	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161261	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161263	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161266	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
+CVE-2026-161271	openssh	wait	2026-12-28	fixed in 10.7, in Arch testing since 28 December; sshd is off in NIWOE, the rest needs a hostile server or agent
 CVE-2026-103995	python	wait	2026-12-08	Arch still has 3.14.10; wrong reading of HTTP and cookies, no foreign code, nothing in NIWOE listens with Python
 CVE-2026-115559	python	wait	2026-12-08	Arch still has 3.14.10; wrong reading of HTTP and cookies, no foreign code, nothing in NIWOE listens with Python
 CVE-2026-115791	python	wait	2026-12-08	Arch still has 3.14.10; wrong reading of HTTP and cookies, no foreign code, nothing in NIWOE listens with Python
