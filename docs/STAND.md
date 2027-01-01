@@ -8,6 +8,34 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
+## 0.40.0 (noch nicht veröffentlicht)
+
+Erstes Audit über das Ganze (01.01.2027, Auftrag des Nutzers: gründlich, Sicherheit zuerst, auch Kleinigkeiten der
+Optik). Fünf Prüfungen: Rechte und root, fremde Inhalte, Daten, Kompositor, Einheitlichkeit. Kein Weg zu root ohne
+Zustimmung, keine Umgehung der Sperre und kein Ausführen von Code durch fremde Dateien gefunden. Behoben:
+
+- **Kompositor:** Ein Programm konnte mit endlos verschachtelten Flächen die Sitzung beenden; stirbt der Sperrbildschirm,
+  kommt immer ein neuer; offene Rechte-Dialoge schließen beim Sperren.
+- **Rechte:** Der Dialog nimmt Berührung und Tasten erst an, wenn er zu sehen ist. Nach der Rückkehr zu einem Snapshot
+  gelten die YubiKeys von heute. Root-Helfer enden mit dem Dialog. Kein Passwort in Speicherabbildern.
+- **Daten:** Passwortmanager verliert und überschreibt nichts Ungespeichertes; Entwürfe überleben das Entfernen eines
+  Kontos; eine unlesbare `config.toml` wird nicht ersetzt; die Datensicherung sagt, was fehlt, und liest monatlich zurück.
+- **Fremde Inhalte:** Mails und Büro-Dateien, die das Programm lahmlegen oder den Speicher füllen sollten, tun es nicht
+  mehr. Der Medienspieler spielt Dateien ohne Netz ([medienspieler.md](medienspieler.md)). Kein Passwort an
+  Nachbarserver für Kontaktbilder, keine Makros und keine Adresslisten aus Mails. Abschottung ohne eigene Namensräume.
+- **Aussehen:** Knöpfe überall volle Rundung in zwei Höhen (36, in Zeilen 32), ein Suchfeld, Namen der Farbwelten mittig,
+  gleich breite Knopfreihen, lesbare Ziffern leerer Arbeitsflächen. Bildbetrachter und Medienspieler folgen der Farbwelt.
+- **Code:** eine Stelle für versteckte Zeichen, Paketnamen und Speicherabbilder (`niwoe-sys`).
+
+In der VM gesehen (Pakete 0.40.0 eingespielt): Anmeldung mit beiden Kompositoren ohne Warnungen, Ab- und Anmelden,
+Rechte-Dialog mit nachgebildetem Stick, Sperre bei offenem Dialog (Dialog weg, Anfrage abgelehnt), Anfrage während der
+Sperre (wartet bis zum Entsperren), Film ohne Netz samt Medientasten, Farbwechsel in Player und Bildbetrachter, PDF, Word
+und gestaltete Mail in der neuen Abschottung, Rückkehr zu einem Snapshot mit inzwischen entferntem Stick (bleibt
+entfernt). Die Angriffe auf den Kompositor wurden im Probemodus wiederholt. Auf Hardware noch nicht geprüft.
+
+Offen: Startbild und Protokoll des Paketdiensts sind nur deutsch; Fensterwahl und Arbeitsflächen-Karte im alten Stil;
+Eingaben in den Einstellungen ohne Feldrahmen; Regler und Auswahllisten in mehreren Fassungen.
+
 ## 0.39.0 (veröffentlicht am 01.01.2027)
 
 - **YubiKeys in den Einstellungen** (Wunsch des Nutzers, [yubikey.md](yubikey.md)): Benutzer → YubiKey, Sticks mit Namen

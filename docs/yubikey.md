@@ -23,6 +23,8 @@ wieder her und vergisst alle Sticks.
   in `niwoe-shell/src/yubikeys.rs`. Wem der Stick gehört, sagt pkexec oder sudo, nie ein Argument.
 - **polkit:** Der Helfer `polkit-agent-helper@.service` sieht keine Geräte außer `hidraw`; das liefert Arch schon so. Der
   Dialog fragt PAM sofort, wenn für den Benutzer ein Stick angemeldet ist, aber erst, wenn er zu sehen ist.
+- **Abgebrochen:** Der Helfer von polkit merkt das erst, wenn der Stick aufhört zu warten. So lange blinkt er weiter;
+  eine Berührung bewirkt nichts mehr, und der nächste Dialog nimmt die Berührung erst danach an.
 - **Grenze:** Wer am entsperrten Rechner sitzt und den Stick hat, bekommt Rechte ohne Passwort. So gewollt: ohne Berührung
   geht nichts, auch nicht aus der Ferne. Ein Programm kann `sudo` aber genau dann starten, wenn eine Berührung erwartet
   wird: nur berühren, was man selbst ausgelöst hat. Ein Stick, der eine PIN verlangt, lässt sich hier nicht anmelden.

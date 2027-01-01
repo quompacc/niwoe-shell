@@ -35,10 +35,10 @@ jobs:
             check: --locked check advisories sources
     steps:
       - run: pacman -Syu --noconfirm --needed git rust cargo-deny
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: niwoe-shell-leiste
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: matrix.repo != 'niwoe-shell'
         with:
           repository: quompacc/${{ matrix.repo }}
@@ -53,6 +53,6 @@ jobs:
     container: docker.io/library/archlinux@sha256:5156130a76cb30d6ac51cf4eddc9973337d5f8cf07eb40cea830850fac016f69
     steps:
       - run: pacman -Syu --noconfirm --needed git curl python
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: cd tools/cve && python3 -B test_arch_cve.py
       - run: tools/cve/check.sh
