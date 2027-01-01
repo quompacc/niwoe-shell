@@ -11,9 +11,11 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 ## Für die nächste Version (noch nicht veröffentlicht)
 
 - **Termine anlegen, ändern und löschen** (Wunsch des Nutzers), auch ganztägig und mit Wiederholung; Einzelheiten und
-  Grenzen in [mail.md](mail.md). Gegen einen eigenen Server mit erfundenen Terminen geprüft, mit iCloud noch nicht.
+  Grenzen in [mail.md](mail.md). Gegen einen eigenen Server mit erfundenen Terminen geprüft und in der VM gesehen, mit iCloud noch nicht.
 - **Verschobene Termine einer Serie stehen nicht mehr doppelt da**, wenn das andere Programm ihnen eine eigene
   Versionsnummer gab (Fehler in `calcard`, beim Schreiben der Tests gefunden).
+- **„Wiederholt sich“ steht nur noch bei Serien.** Bisher stand es bei jedem Termin, der seine Zeitzone beschreibt: auch
+  die Uhrumstellung wiederholt sich. In der VM gefunden.
 - **Die Lautstärkeanzeige kommt nur noch, wenn jemand dreht** (Meldung des Nutzers, 31.12.2026). Bluetooth-Kopfhörer
   wechseln beim Aufnehmen in den Headset-Modus mit eigener Lautstärke; der Ausgang kommt mit derselben Nummer zurück,
   und die Shell hielt das für eine Änderung von Hand. Zwei Sekunden nach dem Kommen oder Gehen eines Geräts oder Stroms

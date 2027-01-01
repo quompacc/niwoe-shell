@@ -68,6 +68,7 @@ pub fn span(raw: &str) -> Option<(NaiveDate, Option<NaiveDate>)> {
     let endless = calendar
         .components
         .iter()
+        .filter(|c| c.component_type.is_event())
         .any(|c| rules(c).any(|r| r.count.is_none() && r.until.is_none()));
     let all = times(calendar, Tz::UTC, None);
     let first = all.iter().map(|t| t.start.date()).min()?;
@@ -89,7 +90,9 @@ pub fn happenings(
         return Vec::new();
     };
     let words: Vec<_> = read.components.iter().map(Words::of).collect();
-    let repeats = read.components.iter().any(ICalendarComponent::is_recurrent);
+    // A time zone repeats, too: every year the clocks change.
+    let series = |c: &ICalendarComponent| c.component_type.is_event() && c.is_recurrent();
+    let repeats = read.components.iter().any(series);
     let invited = |c: &ICalendarComponent| c.has_property(&ICalendarProperty::Attendee);
     let guests = read.components.iter().any(invited);
     let mut out: Vec<Happening> = times(read, zone, Some(to))

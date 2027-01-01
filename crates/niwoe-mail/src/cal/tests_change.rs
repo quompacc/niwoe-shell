@@ -58,6 +58,7 @@ fn a_new_one_is_read_as_it_was_written() {
         let all = read(&raw);
         assert_eq!(all.len(), 1);
         assert_eq!(of(&all[0]), plan);
+        assert!(!all[0].repeats && super::dates::span(&raw).unwrap().1.is_some());
         assert!(raw.contains("TZID:Europe/Berlin\r\n") && raw.contains("UID:name\r\n"));
     }
     let mut days = plan("2027-03-27T00:00:00", "2027-03-30T00:00:00");
