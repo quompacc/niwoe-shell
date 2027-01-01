@@ -39,7 +39,7 @@ const SECOND: Duration = Duration::from_secs(1);
 #[derive(Default)]
 pub(crate) struct Capture {
     handle: Option<LoopHandle<'static, NiwoeShell>>,
-    qh: Option<QueueHandle<NiwoeShell>>,
+    pub(crate) qh: Option<QueueHandle<NiwoeShell>>,
     /// The open tool, and earlier ones still offering their photo in the
     /// clipboard.
     tools: Vec<Tool>,

@@ -350,7 +350,9 @@ Data backup	Datensicherung
 Once a month. Your files are backed up.	Einmal im Monat. Deine Dateien sind gesichert.
 Checking whether the backup can be read	Prüfe, ob sich die Sicherung lesen lässt
 Some of it can no longer be read. Set up a new backup in another place and keep this one until then.	Ein Teil lässt sich nicht mehr lesen. Richte eine neue Sicherung an einem anderen Ort ein und behalte diese bis dahin.
+swayidle keeps ending. Lock by hand until the next login: Super + L.	swayidle beendet sich immer wieder. Bis zur nächsten Anmeldung von Hand sperren: Super + L.
 The backup is damaged	Die Sicherung ist beschädigt
+The screen does not lock by itself	Der Bildschirm sperrt nicht mehr von selbst
 {folders}, other drives: {drives}	{folders}, andere Laufwerke: {drives}
 Backed up, without the other drives	Gesichert, ohne die anderen Laufwerke
 Everything is up to date	Alles ist aktuell

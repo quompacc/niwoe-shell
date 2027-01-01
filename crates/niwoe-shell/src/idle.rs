@@ -24,6 +24,8 @@ use smithay_client_toolkit::reexports::calloop::{
     generic::Generic, Interest, LoopHandle, Mode, PostAction, RegistrationToken,
 };
 
+use niwoe_i18n::t;
+
 use crate::wayland::NiwoeShell;
 
 /// Locks the session; returns once it is locked (or refused, or after a
@@ -138,17 +140,20 @@ impl Idle {
         let source = Generic::new(fd, Interest::READ, Mode::Level);
         handle
             .insert_source(source, move |_, _, shell| {
-                shell.power.idle.exited(pid);
+                if !shell.power.idle.exited(pid) {
+                    shell.idle_gave_up();
+                }
                 Ok(PostAction::Remove)
             })
             .inspect_err(|error| tracing::warn!("swayidle not watched: {error}"))
             .ok()
     }
 
-    /// swayidle `pid` ended by itself: reap it and start it again.
-    fn exited(&mut self, pid: u32) {
+    /// swayidle `pid` ended by itself: reap it and start it again. False
+    /// when that is of no use any more.
+    fn exited(&mut self, pid: u32) -> bool {
         let Some(running) = self.running.as_mut().filter(|r| r.child.id() == pid) else {
-            return;
+            return true;
         };
         let status = running.child.wait();
         let quick = running.started.elapsed() < QUICK;
@@ -160,10 +165,11 @@ impl Idle {
                 ?status,
                 "swayidle keeps ending right after its start; not starting it again"
             );
-            return;
+            return false;
         }
         tracing::warn!(?status, "swayidle ended; starting it again");
         self.start();
+        true
     }
 
     fn stop(&mut self) {
@@ -174,6 +180,18 @@ impl Idle {
             let _ = running.child.kill();
             let _ = running.child.wait();
         }
+    }
+}
+
+impl NiwoeShell {
+    /// Nobody would notice before the computer stands open.
+    fn idle_gave_up(&mut self) {
+        let Some(qh) = self.capture.qh.clone() else {
+            return;
+        };
+        let title = t!("The screen does not lock by itself");
+        let body = t!("swayidle keeps ending. Lock by hand until the next login: Super + L.");
+        self.shell_notice(&qh, (title, body));
     }
 }
 

@@ -17,6 +17,8 @@ wieder her und vergisst alle Sticks.
 - **Angemeldete Sticks:** `/etc/niwoe/yubikeys`, Namen in `/etc/niwoe/yubikey-names`, beide gehören root. Im
   Benutzerordner könnte jedes Programm einen eigenen Stick eintragen. Auf dem Stick wird nichts gespeichert, seine beiden
   Plätze bleiben frei.
+- **Zurück zu einem Snapshot:** Es gelten die Sticks von heute, nicht die von damals (`niwoe-rollback`). Ein verlorener,
+  den man entfernt hat, kommt so nicht wieder. Passwörter sind dagegen die von damals.
 - **Code:** `crates/niwoe-yubikey` (läuft als root, nur das), Dateien und Regeln in `niwoe-sys/src/yubikey.rs`, die Karte
   in `niwoe-shell/src/yubikeys.rs`. Wem der Stick gehört, sagt pkexec oder sudo, nie ein Argument.
 - **polkit:** Der Helfer `polkit-agent-helper@.service` sieht keine Geräte außer `hidraw`; das liefert Arch schon so. Der

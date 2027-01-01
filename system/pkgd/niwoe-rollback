@@ -289,12 +289,20 @@ fi
 
 echo "Zurück zum Stand vom $(when "$name") ($(why "$name"))."
 echo "Programme, Systemeinstellungen und Passwörter sind danach wie damals."
+echo "Angemeldete YubiKeys bleiben die von heute."
 echo "Deine Dateien in /home bleiben, wie sie jetzt sind."
 [ -z "$away" ] || echo "Neuere Kernel kommen aus dem Startmenü:$away"
 confirm "Weiter?"
 
 [ ! -e "$top/@neu" ] || btrfs subvolume delete "$top/@neu" >/dev/null
 btrfs subvolume snapshot "$snap" "$top/@neu" >/dev/null
+# The YubiKeys of today: one that was removed since, because it is lost,
+# must not open anything again. Without its file a key is none.
+for file in yubikeys yubikey-names; do
+    rm -f "$top/@neu/etc/niwoe/$file"
+    [ ! -f "$top/@/etc/niwoe/$file" ] || [ ! -d "$top/@neu/etc/niwoe" ] ||
+        cp -p "$top/@/etc/niwoe/$file" "$top/@neu/etc/niwoe/$file"
+done
 # Copies first; /boot itself changes only after the switch. The directory
 # boot of the old system is empty, its own /boot was mounted over it.
 for version in $away; do
