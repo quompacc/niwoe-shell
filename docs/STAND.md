@@ -8,6 +8,15 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
+## 0.41.0 (in Arbeit, nicht veröffentlicht)
+
+**Zed gehört zum System** (Wunsch des Nutzers, 01.01.2027): unverändert aus `extra`, wir bauen und patchen nichts. Die
+Shell schreibt Farben und Vorgaben (`theme_export/zed.rs`): keine Nutzungsdaten, keine ungefragt geladenen
+Sprachhilfen, unsere Fensterknöpfe. Erweiterungen gehen wie ab Werk. Claude liefern wir nicht mit, das entscheidet
+jeder selbst. `tools/zed/check.py` meldet täglich, wenn eine neue Fassung von Zed Neues mitbringt ([zed.md](zed.md)).
+`vulkan-swrast` kommt mit, sonst zöge Zed auf Rechnern ohne Vulkan-Treiber den von NVIDIA. Textdateien öffnet weiter
+die Vorschau.
+
 ## 0.40.0 (veröffentlicht am 01.01.2027)
 
 Erstes Audit über das Ganze (01.01.2027, Auftrag des Nutzers: gründlich, Sicherheit zuerst, auch Kleinigkeiten der
