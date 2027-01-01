@@ -8,7 +8,7 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
-## 0.40.0 (noch nicht veröffentlicht)
+## 0.40.0 (veröffentlicht am 01.01.2027)
 
 Erstes Audit über das Ganze (01.01.2027, Auftrag des Nutzers: gründlich, Sicherheit zuerst, auch Kleinigkeiten der
 Optik). Fünf Prüfungen: Rechte und root, fremde Inhalte, Daten, Kompositor, Einheitlichkeit. Kein Weg zu root ohne
@@ -40,7 +40,10 @@ In der VM gesehen (Pakete 0.40.0 eingespielt): Anmeldung mit beiden Kompositoren
 Rechte-Dialog mit nachgebildetem Stick, Sperre bei offenem Dialog (Dialog weg, Anfrage abgelehnt), Anfrage während der
 Sperre (wartet bis zum Entsperren), Film ohne Netz samt Medientasten, Farbwechsel in Player und Bildbetrachter, PDF, Word
 und gestaltete Mail in der neuen Abschottung, Rückkehr zu einem Snapshot mit inzwischen entferntem Stick (bleibt
-entfernt). Die Angriffe auf den Kompositor wurden im Probemodus wiederholt. Auf Hardware noch nicht geprüft.
+entfernt). Die Angriffe auf den Kompositor wurden im Probemodus wiederholt. Nach der
+Nachprüfung noch einmal eingespielt: Mail öffnet sich beim Tippen hinter dem Terminal (gelber Strich, Klick holt sie vor),
+Firefox aus der Leiste und der Player aus dem Terminal bekommen die Tasten, der Film läuft ohne Netz und überlebt das
+Terminal. Auf Hardware noch nicht geprüft.
 
 Offen: Startbild und Protokoll des Paketdiensts sind nur deutsch; Fensterwahl und Arbeitsflächen-Karte im alten Stil;
 Eingaben in den Einstellungen ohne Feldrahmen; Regler und Auswahllisten in mehreren Fassungen.
