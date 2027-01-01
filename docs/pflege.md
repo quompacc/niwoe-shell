@@ -20,6 +20,9 @@ Jeden Tag um 05:17 UTC (`.github/workflows/security.yml`):
 Ein Treffer ist ein Hinweis, kein Beweis: Arch kann den Fix als Patch haben,
 oder der betroffene Teil wird bei uns nicht benutzt.
 
+- **Zed** (`tools/zed/check.py`): ob die Fassung in Arch Sprachhilfen mitbringt, die
+  unsere Vorgaben noch nicht kennen ([zed.md](zed.md)). `NEW`: in `zed.rs` eintragen.
+
 Von Hand: `python3 -B tools/cve/test_arch_cve.py` und `tools/cve/check.sh`,
 beides auf Arch; am System ändert sich nichts.
 

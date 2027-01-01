@@ -20,7 +20,7 @@ power-profiles-daemon procps-ng python qt6-base qt6-declarative qt6-svg qt6-tran
 qt6ct quickjs-ng restic rsync rtkit sane sane-airscan seatd sed shadow shared-mime-info
 simple-scan sof-firmware sqlcipher squashfs-tools sudo swayidle system-config-printer
 systemd systemd-libs tar ttf-dejavu ttf-nerd-fonts-symbols tzdata udisks2 unzip usbmuxd
-util-linux vulkan-intel vulkan-nouveau vulkan-radeon wayland webkit2gtk-4.1 wf-recorder
+util-linux vulkan-intel vulkan-nouveau vulkan-radeon vulkan-swrast wayland webkit2gtk-4.1 wf-recorder
 wireless-regdb wireplumber wl-clipboard wl-mirror wqy-microhei xdg-desktop-portal
 xdg-desktop-portal-gtk xdg-desktop-portal-wlr xdg-user-dirs xdg-utils xkeyboard-config
-xwayland-satellite yaml-cpp yt-dlp zstd
+xwayland-satellite yaml-cpp yt-dlp zed zstd

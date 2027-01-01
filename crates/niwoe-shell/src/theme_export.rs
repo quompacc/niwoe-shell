@@ -21,6 +21,7 @@
 //!   session puts first in `XDG_CONFIG_DIRS`.
 //! - Ptyxis: a palette with both sides, named in its profile (`terminal.rs`).
 //! - GNOME's text editor: a scheme for each look (`editor.rs`).
+//! - Zed: a theme with both sides and presets (`zed.rs`).
 //!
 //! Written at start, on a mode switch and when the cursor changes. GTK and
 //! libadwaita programs follow at once (GIO watches the keyfile, see
@@ -36,6 +37,7 @@ mod signs;
 mod terminal;
 #[cfg(test)]
 mod tests;
+mod zed;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -101,6 +103,7 @@ pub(crate) fn export_theme(theme: &ThemeConfig, look: Look, cursor: Cursor) {
     gsettings::write(&config, theme, gtk, cursor);
     terminal::write(&config, &data, &modes);
     editor::write(&config, &data, look, like(theme));
+    zed::write(&config, theme, &modes);
     qt::write(&config, theme);
     kde::write(&toolkit_dir(&config), theme);
     tracing::info!(

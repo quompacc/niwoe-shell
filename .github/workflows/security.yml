@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["tools/cve/**", ".github/workflows/security.yml", "deny.toml"]
+    paths: ["tools/cve/**", "tools/zed/**", ".github/workflows/security.yml", "deny.toml"]
 
 permissions:
   contents: read
@@ -56,3 +56,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: cd tools/cve && python3 -B test_arch_cve.py
       - run: tools/cve/check.sh
+
+  # Whether a new Zed brings helpers that NIWOE does not hold back yet.
+  zed:
+    runs-on: ubuntu-latest
+    container: docker.io/library/archlinux@sha256:5156130a76cb30d6ac51cf4eddc9973337d5f8cf07eb40cea830850fac016f69
+    steps:
+      - run: pacman -Syu --noconfirm --needed git python
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 -B tools/zed/check.py

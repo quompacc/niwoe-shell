@@ -115,6 +115,8 @@ Im Metapaket `niwoe-desktop` (was die Funktionen des Desktops brauchen):
 | `wf-recorder`, `ffmpeg` | Bildschirmvideo im Werkzeug |
 | `ptyxis`, `ttf-dejavu`, `ttf-nerd-fonts-symbols` | Standard-Terminal mit Schrift und Symbolen |
 | `gnome-text-editor`, `gnome-calculator`, `resources` | Texteditor, Taschenrechner, laufende Programme und Auslastung (Nutzer, 31.12.2026) |
+| `zed` | Entwicklungsumgebung, unverändert aus `extra`; Farben und Vorgaben schreibt die Shell ([zed.md](zed.md)) (Nutzer, 01.01.2027) |
+| `vulkan-swrast` | Zed verlangt irgendeinen Vulkan-Treiber. Ohne ihn nähme pacman auf einem Rechner ohne Treiber den von NVIDIA |
 | `inter-font`, `breeze-icons` | Schrift und Symbole der Shell |
 | `qt6ct` | Qt-Programme im NIWOE-Design |
 | `xdg-utils` | `xdg-open` für Programme |

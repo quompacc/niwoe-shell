@@ -1,6 +1,6 @@
 # Meta package: the whole NIWOE desktop with what its own functions use, and
 # which services run. Of GNOME: file manager, terminal, text editor, calculator
-# and the view of what runs. Other programs, codecs, printing, drivers and
+# and the view of what runs; Zed for programs. Other programs, codecs, printing, drivers and
 # firmware are the package choice of the installer (niwoe-os).
 source "$NIWOE_PACKAGING/common.sh"
 pkgname=niwoe-desktop
@@ -15,7 +15,10 @@ depends=("niwoe-shell=$_v" "niwoe-greeter=$_v" "niwoe-boot=$_v"
 	xwayland-satellite networkmanager bluez bluez-utils swayidle brightnessctl playerctl
 	wf-recorder wl-mirror wl-clipboard ffmpeg ptyxis ttf-dejavu
 	ttf-nerd-fonts-symbols inter-font breeze-icons qt6ct xdg-utils
+	vulkan-swrast zed
 	cups cups-filters cups-pk-helper nss-mdns restic fuse2 flatpak pam-u2f)
+# Zed asks for any Vulkan driver, and pacman would answer with that of NVIDIA
+# on a computer without one: vulkan-swrast, which needs no card, answers first.
 # The file manager of our own until 0.32.1.
 conflicts=(niwoe-files)
 replaces=(niwoe-files)
