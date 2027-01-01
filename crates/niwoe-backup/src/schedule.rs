@@ -30,7 +30,7 @@ pub fn due(settings: &Settings, record: &Record, now: i64) -> bool {
         record.last_success
     };
     let wait = match record.failure.as_str() {
-        "" => 0,
+        "" | "cut-off" => 0,
         "cancelled" => AFTER_STOP,
         _ => AGAIN,
     };
@@ -43,6 +43,14 @@ pub fn due(settings: &Settings, record: &Record, now: i64) -> bool {
         Every::Week => day(now) - day(last) >= 7,
         Every::Never => false,
     }
+}
+
+/// Whether it is time to read the backup again: every month, and a damaged
+/// one every week, as the trouble may have been the cable.
+pub fn test_due(record: &Record, now: i64) -> bool {
+    let wait = if record.damaged { 7 } else { 30 };
+    let last = record.last_test.max(record.since);
+    last > now || day(now) - day(last) >= wait
 }
 
 /// Whole days without a backup when that is worth a word: three, or ten
@@ -86,6 +94,18 @@ mod tests {
         assert!(!due(&daily, &after(NOON - 60), NOON));
         assert!(due(&daily, &after(NOON - DAY + HOUR), NOON));
         assert!(due(&daily, &after(NOON + 5 * DAY), NOON), "clock set back");
+    }
+
+    #[test]
+    fn the_backup_is_read_once_a_month() {
+        let mut record = after(NOON);
+        record.since = NOON - 29 * DAY;
+        assert!(!test_due(&record, NOON));
+        assert!(test_due(&record, NOON + DAY));
+        record.last_test = NOON;
+        assert!(!test_due(&record, NOON + 7 * DAY));
+        record.damaged = true;
+        assert!(test_due(&record, NOON + 7 * DAY));
     }
 
     #[test]

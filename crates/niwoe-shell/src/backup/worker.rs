@@ -280,6 +280,13 @@ fn run_backup() {
         return;
     };
     begin(Kind::BackingUp);
+    super::look_elsewhere();
+    // Stays when the session ends in the middle.
+    super::write_record(&niwoe_backup::Record {
+        last_try: now(),
+        failure: Failure::CutOff.code().into(),
+        ..view().record
+    });
     places::reopen(&settings.target);
     let repo = repo(settings.target.clone(), &RUNNING);
     let result = repo
@@ -321,6 +328,21 @@ fn run_backup() {
             }
             // The backup itself is good; the next one tries again.
             Err(failure) => tracing::warn!("backup clean-up: {}", failure.code()),
+        }
+    }
+    if result.is_ok()
+        && niwoe_backup::schedule::test_due(&view().record, at)
+        && !SHOWING.load(Ordering::Acquire)
+    {
+        begin(Kind::Testing);
+        match repo.test() {
+            Ok(good) => {
+                update(|v| (v.record.last_test, v.record.damaged) = (at, !good));
+                save_record();
+                tracing::info!(good, "backup read");
+            }
+            // Out of reach meanwhile, or stopped: the next one tries again.
+            Err(failure) => tracing::warn!("backup not read: {}", failure.code()),
         }
     }
     if result.is_ok() {
@@ -430,36 +452,56 @@ pub(super) fn stop_browsing() {
     }
 }
 
-/// Gives the key to the clipboard, marked as a secret so that no history
-/// keeps it, or to the printer.
+/// How long the key can be pasted.
+const LENT: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// Gives the key to the clipboard for a minute, marked as a secret so that
+/// no history keeps it. Once something else is copied `wl-copy` ends itself.
+fn lend_key(key: &str) {
+    let child = Command::new("wl-copy")
+        .args(["--sensitive", "--foreground"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .and_then(|mut child| {
+            if let Some(mut input) = child.stdin.take() {
+                input.write_all(key.as_bytes())?;
+            }
+            Ok(child)
+        });
+    let Ok(mut child) = child else {
+        return update(|v| v.note = Some(Note::Failed(Failure::Other)));
+    };
+    update(|v| v.note = Some(Note::KeyCopied));
+    std::thread::sleep(LENT);
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
+/// Gives the key to the clipboard or to the printer.
 pub(super) fn hand_out(key: String, print: bool) {
     thread("backup-key", move || {
-        let (mut command, text) = if print {
-            let mut command = Command::new("lp");
-            command.args(["-t", "NIWOE"]);
-            (command, super::text::key_page(&key))
-        } else {
-            let mut command = Command::new("wl-copy");
-            command.arg("--sensitive");
-            (command, key)
-        };
-        let done = command
+        if !print {
+            return lend_key(&key);
+        }
+        let done = Command::new("lp")
+            .args(["-t", "NIWOE"])
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .spawn()
             .and_then(|mut child| {
                 if let Some(mut input) = child.stdin.take() {
-                    input.write_all(text.as_bytes())?;
+                    input.write_all(super::text::key_page(&key).as_bytes())?;
                 }
                 child.wait()
             })
             .is_ok_and(|status| status.success());
-        let note = match (done, print) {
-            (true, false) => Note::KeyCopied,
-            (true, true) => Note::KeyPrinted,
-            (false, true) => Note::NotPrinted,
-            (false, false) => Note::Failed(Failure::Other),
+        let note = if done {
+            Note::KeyPrinted
+        } else {
+            Note::NotPrinted
         };
         update(|v| v.note = Some(note));
     });

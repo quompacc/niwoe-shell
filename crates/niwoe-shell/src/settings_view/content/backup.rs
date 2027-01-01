@@ -141,7 +141,7 @@ impl BackupPage<'_> {
             Note::KeyCopied => (
                 true,
                 t!("The key is copied"),
-                t!("Paste it into your password manager.").into(),
+                t!("Paste it into your password manager within a minute.").into(),
             ),
             Note::KeyPrinted => (true, t!("The key is being printed"), String::new()),
             Note::NotPrinted => (

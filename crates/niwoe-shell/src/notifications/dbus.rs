@@ -144,7 +144,19 @@ impl NotificationsService {
     }
 
     /// Spec method: <https://specifications.freedesktop.org/notification-spec/notification-spec-latest.html#command-close-notification>
-    async fn close_notification(&self, id: u32) -> fdo::Result<()> {
+    async fn close_notification(
+        &self,
+        id: u32,
+        #[zbus(header)] header: Header<'_>,
+    ) -> fdo::Result<()> {
+        let sender = header.sender().map(|name| name.as_str().to_owned());
+        let own = {
+            let senders = self.senders.lock().unwrap_or_else(|e| e.into_inner());
+            senders.may_replace(id, sender.as_deref())
+        };
+        if !own {
+            return Ok(());
+        }
         if let Err(e) = self.tx.send(DbusEvent::Close(id)) {
             warn!(error = ?e, id, "notifications: main loop channel closed during Close");
         }

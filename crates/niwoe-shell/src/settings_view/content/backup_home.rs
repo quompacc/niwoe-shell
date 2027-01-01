@@ -16,6 +16,10 @@ impl BackupPage<'_> {
                 t!("Making room"),
                 t!("Your files are backed up; old backups are let go.").into(),
             ),
+            Kind::Testing => (
+                t!("Checking whether the backup can be read"),
+                t!("Once a month. Your files are backed up.").into(),
+            ),
             Kind::BackingUp if first => (t!("The first backup is running"), of),
             Kind::BackingUp => (t!("The backup is running"), of),
             Kind::Restoring => (t!("The files are coming back"), of),
@@ -66,6 +70,13 @@ impl BackupPage<'_> {
                 t!("The last backup failed")
             };
             (Symbol::Warning, self.pal.warning, title, note)
+        } else if record.damaged {
+            (
+                Symbol::Warning,
+                self.pal.warning,
+                t!("The backup is damaged"),
+                backup_text::damaged().to_string(),
+            )
         } else if record.last_success == 0 {
             (
                 Symbol::Disk,
@@ -87,6 +98,8 @@ impl BackupPage<'_> {
                 t!("Backed up; the next one only by hand")
             } else if record.unread > 0 {
                 t!("Backed up, except for some files")
+            } else if !self.view.elsewhere.is_empty() {
+                t!("Backed up, without the other drives")
             } else {
                 t!("Everything is backed up")
             };
@@ -161,6 +174,12 @@ impl BackupPage<'_> {
             t!("Only caches and the trash").to_string()
         } else {
             folders.join(", ")
+        };
+        let drives = self.view.elsewhere.iter().map(|place| backup_text::short(place));
+        let drives = drives.collect::<Vec<_>>().join(", ");
+        let folders = match drives.is_empty() {
+            true => folders,
+            false => t!("{folders}, other drives: {drives}", folders = folders, drives = drives),
         };
         rows.push(FormRow::new(
             t!("Left out"),

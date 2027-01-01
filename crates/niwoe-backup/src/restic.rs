@@ -23,10 +23,12 @@ pub enum Failure {
     Full,
     ReadOnly,
     Cancelled,
+    /// It ended in the middle: switched off, or killed for its memory.
+    CutOff,
     Other,
 }
 
-const CODES: [(Failure, &str); 8] = [
+const CODES: [(Failure, &str); 9] = [
     (Failure::NoRestic, "no-restic"),
     (Failure::Missing, "missing"),
     (Failure::WrongKey, "wrong-key"),
@@ -34,6 +36,7 @@ const CODES: [(Failure, &str); 8] = [
     (Failure::Full, "full"),
     (Failure::ReadOnly, "read-only"),
     (Failure::Cancelled, "cancelled"),
+    (Failure::CutOff, "cut-off"),
     (Failure::Other, "failed"),
 ];
 
@@ -56,7 +59,8 @@ impl Failure {
             Some(10) => Self::Missing,
             Some(11) => Self::Busy,
             Some(12) => Self::WrongKey,
-            Some(130) | None => Self::Cancelled,
+            // What the user stopped never gets here (`run`).
+            Some(130) | None => Self::CutOff,
             _ if has(&["no space left", "quota exceeded"]) => Self::Full,
             _ if has(&["read-only file system", "permission denied"]) => Self::ReadOnly,
             _ if has(&["not connected", "host is down", "no such device"]) => Self::Missing,
@@ -345,6 +349,23 @@ impl<'a> Repo<'a> {
         let mut command = self.command(&args);
         command.arg("--path").arg(home);
         self.call(command, |_| {})
+    }
+
+    /// Whether everything is there and a part of it, chosen anew each time,
+    /// can be read. `false`: the backup is damaged.
+    pub fn test(&self) -> Result<bool, Failure> {
+        let args = [
+            "check",
+            "--quiet",
+            "--read-data-subset=1G",
+            "--retry-lock",
+            "1m",
+        ];
+        match self.run(self.command(&args), |_| {})? {
+            (Some(0), _) => Ok(true),
+            (_, errors) if errors.contains("repository contains errors") => Ok(false),
+            (code, errors) => Err(Failure::from_exit(code, &errors)),
+        }
     }
 
     /// All backups in the repository, newest first.

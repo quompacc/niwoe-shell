@@ -7,7 +7,7 @@
 
 pub mod found;
 pub mod key;
-mod parts;
+pub mod parts;
 pub mod places;
 pub mod restic;
 pub mod schedule;

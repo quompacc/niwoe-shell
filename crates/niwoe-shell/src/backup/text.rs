@@ -95,8 +95,15 @@ pub(crate) fn failure(failure: Failure, place: &str) -> String {
         Failure::Full => t!("There is no space left on “{place}”.", place = place),
         Failure::ReadOnly => t!("“{place}” cannot be written to.", place = place),
         Failure::Cancelled => t!("Stopped. What was done by then is used next time.").into(),
+        Failure::CutOff => {
+            t!("It was cut off before it was done. It starts again by itself.").into()
+        }
         Failure::Other => t!("Something went wrong. It is tried again later.").into(),
     }
+}
+
+pub(crate) fn damaged() -> &'static str {
+    t!("Some of it can no longer be read. Set up a new backup in another place and keep this one until then.")
 }
 
 /// `path` with the home folder as "~".

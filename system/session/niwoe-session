@@ -104,7 +104,9 @@ finish() {
         systemctl --user stop graphical-session.target graphical-session-pre.target
         systemctl --user reset-failed
         systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY NIRI_SOCKET \
-            XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDPW_PERSIST_MODE
+            XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDPW_PERSIST_MODE \
+            XDG_DATA_DIRS XDG_CONFIG_DIRS XCURSOR_THEME XCURSOR_SIZE \
+            GSETTINGS_BACKEND GTK_USE_PORTAL QT_QPA_PLATFORMTHEME
     fi >/dev/null 2>&1
     left=$(grep -lzsx "NIWOE_AUTOSTART=$$" /proc/[0-9]*/environ | cut -d/ -f3)
     [ -z "$left" ] || kill $left 2>/dev/null
@@ -134,7 +136,7 @@ fi
 # session, without a desktop it knows; then it would not read which portal
 # answers what. The own compositor does the same in its start script.
 if [ -d /run/systemd/system ]; then
-    for name in "" -gtk -wlr; do
+    for name in "" -gtk -wlr -niwoe; do
         systemctl --user stop "xdg-desktop-portal$name.service"
         systemctl --user reset-failed "xdg-desktop-portal$name.service"
     done >/dev/null 2>&1

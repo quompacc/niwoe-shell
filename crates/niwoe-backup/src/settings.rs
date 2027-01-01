@@ -73,6 +73,10 @@ pub struct Record {
     pub last_success: i64,
     pub last_try: i64,
     pub last_cleanup: i64,
+    /// The last time it was tried whether the backup can be read.
+    pub last_test: i64,
+    /// It could not: something in the backup is broken.
+    pub damaged: bool,
     /// Why the last run failed, as a code; empty after a good one.
     pub failure: String,
     /// Files the last good run could not read.

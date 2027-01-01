@@ -13,6 +13,7 @@ use niwoe_backup::found::Found;
 use niwoe_backup::places::Place;
 use niwoe_backup::restic::Progress;
 use niwoe_backup::{Failure, Record, Settings, Snapshot};
+use niwoe_i18n::t;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::Mutex;
@@ -48,6 +49,7 @@ pub(crate) enum Kind {
     Checking,
     BackingUp,
     CleaningUp,
+    Testing,
     Restoring,
 }
 
@@ -85,6 +87,8 @@ pub(crate) struct View {
     pub(crate) note: Option<Note>,
     /// The key while it is shown.
     pub(crate) key: Option<String>,
+    /// Other drives in the home folder: not in the backup.
+    pub(crate) elsewhere: Vec<PathBuf>,
     /// The backups are open as folders.
     pub(crate) showing: bool,
 }
@@ -196,9 +200,24 @@ fn load() {
 }
 
 fn save_record() {
+    write_record(&view().record);
+}
+
+fn write_record(record: &Record) {
     if let Some(file) = record_file() {
-        if let Err(error) = niwoe_backup::settings::save(&file, &view().record) {
+        if let Err(error) = niwoe_backup::settings::save(&file, record) {
             tracing::warn!("backup record: {error}");
+        }
+    }
+}
+
+/// Which drives in the home folder are not in the backup.
+fn look_elsewhere() {
+    let (v, home) = (view(), home());
+    if let (Some(settings), Some(home)) = (v.settings, home) {
+        let found = niwoe_backup::parts::elsewhere(&home, &settings.exclude);
+        if found != v.elsewhere {
+            update(|v| v.elsewhere = found);
         }
     }
 }
@@ -206,6 +225,7 @@ fn save_record() {
 /// The page opens.
 pub(crate) fn open() {
     load();
+    look_elsewhere();
     update(|v| {
         v.key = None;
         // A result stays until the page is left, a hint does not.
@@ -225,16 +245,18 @@ pub(crate) fn open() {
 /// Once a minute: starts what is due. Gives a notice when there has been
 /// no backup for days, once a day.
 pub(crate) fn tick() -> Option<(String, String)> {
-    if !available() {
-        return None;
-    }
     let now = now();
     let started = STARTED.load(Ordering::Relaxed);
     if started == 0 {
         STARTED.store(now, Ordering::Relaxed);
         load();
         worker::watch_drives();
-        return None;
+        // Nobody would notice: without settings there is no backup to miss.
+        return matches!(view().note, Some(Note::Failed(_))).then(|| {
+            let text =
+                t!("Its settings cannot be read. Nothing is backed up until it is set up again.");
+            (t!("Data backup").into(), text.into())
+        });
     }
     if (0..AFTER_LOGIN).contains(&(now - started)) {
         return None;
@@ -254,12 +276,17 @@ pub(crate) fn tick() -> Option<(String, String)> {
     if niwoe_backup::schedule::due(settings, &record, now) {
         worker::back_up();
     }
+    let day = niwoe_backup::schedule::day;
+    if v.record.damaged && day(v.record.told) != day(now) {
+        update(|v| v.record.told = now);
+        save_record();
+        return Some((t!("The backup is damaged").into(), text::damaged().into()));
+    }
     // The day's first try may still fix it.
     if v.record.failure.is_empty() || v.record.failure == "cancelled" {
         return None;
     }
     let days = niwoe_backup::schedule::overdue(settings, &v.record, now)?;
-    let day = niwoe_backup::schedule::day;
     if day(v.record.told) == day(now) {
         return None;
     }

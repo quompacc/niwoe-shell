@@ -347,6 +347,13 @@ Every week	Wöchentlich
 Every year	Jährlich
 Everything	Alles
 Everything is backed up	Alles gesichert
+Data backup	Datensicherung
+Once a month. Your files are backed up.	Einmal im Monat. Deine Dateien sind gesichert.
+Checking whether the backup can be read	Prüfe, ob sich die Sicherung lesen lässt
+Some of it can no longer be read. Set up a new backup in another place and keep this one until then.	Ein Teil lässt sich nicht mehr lesen. Richte eine neue Sicherung an einem anderen Ort ein und behalte diese bis dahin.
+The backup is damaged	Die Sicherung ist beschädigt
+{folders}, other drives: {drives}	{folders}, andere Laufwerke: {drives}
+Backed up, without the other drives	Gesichert, ohne die anderen Laufwerke
 Everything is up to date	Alles ist aktuell
 Everything stays open. A key wakes the computer.	Alles bleibt offen. Eine Taste weckt den Rechner.
 Expand window to the free width	Fenster auf freie Breite ziehen
@@ -923,7 +930,7 @@ Password, key file or YubiKey is wrong	Passwort, Schlüsseldatei oder YubiKey is
 Passwords	Passwörter
 Passwords saved by programs	Von Programmen gespeicherte Passwörter
 Paste	Einfügen
-Paste it into your password manager.	Füge ihn in deinen Passwortmanager ein.
+Paste it into your password manager within a minute.	Füge ihn innerhalb einer Minute in deinen Passwortmanager ein.
 Pause	Pause
 Paused	Angehalten
 Performance	Leistung
@@ -1185,6 +1192,8 @@ Snapshots	Snapshots
 Snapshots cannot be read	Snapshots nicht lesbar
 Some pictures could not be loaded.	Einige Bilder ließen sich nicht laden.
 Something went wrong. It is tried again later.	Etwas ist schiefgegangen. NIWOE versucht es später noch einmal.
+Its settings cannot be read. Nothing is backed up until it is set up again.	Ihre Einstellungen lassen sich nicht lesen. Es wird nichts gesichert, bis du sie neu einrichtest.
+It was cut off before it was done. It starts again by itself.	Sie wurde unterbrochen, bevor sie fertig war. Sie startet von selbst neu.
 Songs	Titel
 Sound	Ton
 Sound and microphone	Ton und Mikrofon
@@ -1638,7 +1647,7 @@ Your choices are dropped, NIWOE's apply again.	Die eigene Auswahl entfällt, die
 Your files and personal settings stay as they are now.	Deine Dateien und deine persönlichen Einstellungen bleiben, wie sie jetzt sind.
 Your files are backed up; old backups are let go.	Deine Dateien sind gesichert; alte Stände werden aufgeräumt.
 Your files are not backed up	Deine Dateien sind nicht gesichert
-Your mail stays at the provider.	Deine Mails bleiben beim Anbieter.
+Your mail stays at the provider, drafts stay here.	Deine Mails bleiben beim Anbieter, Entwürfe bleiben hier.
 Your name in mails	Dein Name in Mails
 Your other devices ask for the new password then.	Deine anderen Geräte fragen danach nach dem neuen Passwort.
 Your own associations were removed. NIWOE's defaults apply.	Eigene Zuordnungen entfernt. Es gelten die Vorgaben von NIWOE.

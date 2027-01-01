@@ -232,6 +232,7 @@ fn pinned_from_defaults<'a>(
 }
 
 fn main() -> std::process::ExitCode {
+    niwoe_sys::limits::no_image();
     let env_filter = EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| EnvFilter::new("info"))
         .add_directive("usvg=error".parse().expect("static directive parses"));
