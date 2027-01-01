@@ -8,7 +8,7 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
-## Für die nächste Version (noch nicht veröffentlicht)
+## 0.38.1 (01.01.2027)
 
 - **Die Karte eines Kontakts hat Spalten** (Wunsch des Nutzers): links, was es ist, rechts die Angabe, je Art eine
   Fläche mit Symbol, größeres Bild. In Vorschaubildern gesehen, hell, dunkel, breit und schmal.
@@ -17,6 +17,7 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
   ändert sich nichts. Festnetznummern bleiben danach ohne Trennung, weil die Vorwahl sich nicht sicher erkennen lässt.
 - **0.38.0 beim Nutzer:** Termine aus iCloud und alle Ansichten laufen, gestaltete Mails wachsen mit. Anlegen mit
   iCloud hat er noch nicht probiert.
+  Die Lautstärkeanzeige stört nach Sprachaufnahmen nicht mehr (vom Nutzer bestätigt).
 
 ## 0.38.0 (veröffentlicht am 01.01.2027)
 
