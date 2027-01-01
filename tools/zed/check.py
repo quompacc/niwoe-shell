@@ -7,13 +7,29 @@
 Zed fetches the helpers of its built-in languages unasked. NIWOE turns them
 off by name, so a new one has to be told of before it fetches anything. Needs
 git and a network; changes nothing."""
-import json, re, subprocess, sys, tempfile, tomllib, urllib.request
+import json, re, subprocess, sys, tempfile, time, tomllib, urllib.request
 from pathlib import Path
 
 OURS = Path(__file__).parents[2] / "crates/niwoe-shell/src/theme_export/zed.rs"
 ARCH = "https://archlinux.org/packages/extra/x86_64/zed/json/"
 # In the source, but no helper: the placeholder for all others.
 NOT_ONE = {"..."}
+
+
+def patient(step):
+    """One broken connection is no finding: try again before the run fails."""
+    for pause in (5, 20, 60):
+        try:
+            return step()
+        except (OSError, subprocess.CalledProcessError) as error:
+            print(f"again in {pause} s: {error}", file=sys.stderr)
+            time.sleep(pause)
+    return step()
+
+
+def arch_version():
+    with urllib.request.urlopen(ARCH, timeout=30) as answer:
+        return json.load(answer)["pkgver"]
 
 
 def plain(text):
@@ -68,17 +84,13 @@ def differences(source, zed):
 
 
 def main():
-    if len(sys.argv) > 1:
-        version = sys.argv[1]
-    else:
-        with urllib.request.urlopen(ARCH, timeout=30) as answer:
-            version = json.load(answer)["pkgver"]
+    version = sys.argv[1] if len(sys.argv) > 1 else patient(arch_version)
     with tempfile.TemporaryDirectory() as folder:
         git = ["git", "-c", "advice.detachedHead=false"]
         url = "https://github.com/zed-industries/zed.git"
-        subprocess.run([*git, "clone", "-q", "--depth=1", "--filter=blob:none", "--sparse", "-b", f"v{version}", url, folder], check=True)
+        patient(lambda: subprocess.run([*git, "clone", "-q", "--depth=1", "--filter=blob:none", "--sparse", "-b", f"v{version}", url, folder], check=True))
         wanted = ["assets/settings", "crates/languages/src", "crates/grammars/src"]
-        subprocess.run([*git, "-C", folder, "sparse-checkout", "set", *wanted], check=True)
+        patient(lambda: subprocess.run([*git, "-C", folder, "sparse-checkout", "set", *wanted], check=True))
         found = list(differences(OURS.read_text(), Path(folder)))
     print(*found, f"Zed {version}: {len(found)} differences", sep="\n")
     sys.exit(bool(found))
