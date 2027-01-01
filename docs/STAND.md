@@ -8,7 +8,7 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
-## 0.38.1 (01.01.2027)
+## 0.38.1 (veröffentlicht am 01.01.2027)
 
 - **Die Karte eines Kontakts hat Spalten** (Wunsch des Nutzers): links, was es ist, rechts die Angabe, je Art eine
   Fläche mit Symbol, größeres Bild. In Vorschaubildern gesehen, hell, dunkel, breit und schmal.
