@@ -8,6 +8,15 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
+## Als Nächstes (noch nicht veröffentlicht)
+
+- **Videos halten den Bildschirm wach:** Firefox fragte beim Portal an, das die Bitte annahm und nichts tat
+  (`Inhibit` über GTK braucht GNOMEs Sitzungsdienst). Jetzt `Inhibit=none` in beiden `*-portals.conf`, Firefox nimmt dann
+  den Wayland-Weg. In der VM gesehen (Firefox 162, Sperre nach 20 s): vorher gesperrt trotz Video, danach nicht; ohne
+  Video weiter gesperrt. Gilt nur, solange das Fenster zu sehen ist. Auf Hardware noch nicht geprüft.
+- **Mail übernimmt die Farbwelt sofort:** Ein offenes Fenster blieb bei den alten Farben. Jetzt `look::follow` in
+  `niwoe-client`, ein Test verlangt es von jedem Programm mit Fenster. In der VM gesehen.
+
 ## 0.38.1 (veröffentlicht am 01.01.2027)
 
 - **Die Karte eines Kontakts hat Spalten** (Wunsch des Nutzers): links, was es ist, rechts die Angabe, je Art eine
@@ -2850,7 +2859,7 @@ Sortiert nach „stört am meisten“:
 | Settings (hell/dunkel, Akzent) | Portal → gnome liest unsere gsettings-Schlüsseldatei | ja (color-scheme 1/2) | erledigt; Akzent und Kontrast nicht geprüft | – |
 | Screenshot-Portal | Portal → gnome | nein | eigen über unser Werkzeug (Portal-Backend) | mittel |
 | Benachrichtigungen | Shell (org.freedesktop.Notifications); Portal Notification → gtk → Shell | ja (48–51) | erledigt | – |
-| Inhibit (Leerlauf) | Programme über Wayland idle-inhibit; Portal Inhibit → gtk braucht GNOME-SessionManager | Wayland-Weg ja (Sperre blieb aus) | Portal-Weg offen | klein |
+| Inhibit (Leerlauf) | Programme über Wayland idle-inhibit; Portal Inhibit → gtk braucht GNOME-SessionManager | Wayland-Weg ja (Sperre blieb aus) | erledigt am 01.01.2027: `Inhibit=none` | – |
 | Lautstärke-/Helligkeitseinblendung | Shell | Lautstärke ja (40) | erledigt; Helligkeit nicht geprüft | – |
 | Abmelden/Ausschalten | Shell (Energie im Statusmenü) | früher ja | erledigt | – |
 | „Programm reagiert nicht“ | niemand (niri hat keinen) | nein | eigen (Shell) | mittel |
