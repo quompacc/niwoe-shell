@@ -130,6 +130,15 @@ if [ -n "$1" ]; then
     unset XDG_CURRENT_DESKTOP XDPW_PERSIST_MODE
     export NIWOE_FALLBACK=1
 fi
+# A program on its way out may have called the portal back after the last
+# session, without a desktop it knows; then it would not read which portal
+# answers what. The own compositor does the same in its start script.
+if [ -d /run/systemd/system ]; then
+    for name in "" -gtk -wlr; do
+        systemctl --user stop "xdg-desktop-portal$name.service"
+        systemctl --user reset-failed "xdg-desktop-portal$name.service"
+    done >/dev/null 2>&1
+fi
 niri --session >"$2/niri.log" 2>&1
 code=$?
 finish

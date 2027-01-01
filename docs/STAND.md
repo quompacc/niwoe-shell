@@ -8,8 +8,13 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
-## Als Nächstes (noch nicht veröffentlicht)
+## 0.38.3 (01.01.2027)
 
+- **Nach Ab- und Anmelden gilt unsere Portal-Zuordnung:** Ein auslaufendes Programm rief `xdg-desktop-portal` nach dem
+  Abmelden zurück; ohne `XDG_CURRENT_DESKTOP` gestartet, las es `niwoe-portals.conf` nicht und blieb so bis in die nächste
+  Sitzung: GTK-3-Dateiauswahl (bei 150 % unscharf) statt GNOMEs, und `Inhibit=none` aus 0.38.2 wirkte nicht. Jetzt beenden
+  `start.sh` (eigener Kompositor) und `niwoe-session` (niri) übrig gebliebene Portale. In der VM mit eigenem Kompositor
+  nachgestellt: vorher GTK, danach Nautilus; mit niri nur danach gesehen. Auf Hardware noch nicht geprüft.
 - **Fett ist wieder fett:** Arch liefert Inter als Sammeldatei (`Inter.ttc`), gelesen wurde daraus immer der erste Schnitt.
   Seit dem Umzug auf Arch waren darum Titel nicht halbfett, die Uhr der Sperre nicht dünn und in der Vorschau weder Fett
   noch Kursiv zu sehen. Jetzt löst `niwoe-freetype/src/collection.rs` den gewählten Schnitt heraus; ein Test vergleicht
