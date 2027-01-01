@@ -96,7 +96,13 @@ fn button(pm: &mut tiny_skia::PixmapMut<'_>, area: Rect, label: &str, p: niwoe_t
         height,
     };
     let c = p.control();
-    niwoe_ui::effect::paint_button_ground(pm, rect, Radius::DEFAULT.md, c.rest, c.rim);
+    niwoe_ui::effect::paint_button_ground(
+        pm,
+        rect,
+        niwoe_tokens::Controls::pill(rect.height),
+        c.rest,
+        c.rim,
+    );
     let size = Typography::DEFAULT.body_size as f32;
     let label = truncate_to_fit(label, rect.width, size);
     let (width, _) = niwoe_ui::effect::measure_text(&label, size);

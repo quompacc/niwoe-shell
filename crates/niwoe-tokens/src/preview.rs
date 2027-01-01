@@ -205,7 +205,7 @@ impl Preview {
         thumb_least: 32,
         card: 400,
         card_pad: S.lg + S.xs,
-        card_button: 36,
+        card_button: crate::Controls::BUTTON,
         told: 5000,
         wheel_rows: 3,
         drag: 4.0,

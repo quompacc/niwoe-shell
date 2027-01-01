@@ -91,7 +91,7 @@ pub fn pill(
     pressed: bool,
 ) {
     let i = Interaction::DEFAULT;
-    let radius = D.nav_radius as f32;
+    let radius = r.h / 2.0;
     if main {
         let color = match (enabled, pressed, hover) {
             (true, true, _) => i.pressed(p.accent),

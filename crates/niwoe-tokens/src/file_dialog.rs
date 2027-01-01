@@ -91,7 +91,7 @@ impl FileDialog {
         close_margin: B.end,
         close_icon_size: B.icon,
         body_size: Typography::DEFAULT.body_size as f32,
-        button_height: 32,
+        button_height: crate::Controls::BUTTON,
         button_pad: S.lg - S.xs,
         button_gap: S.md,
         sidebar_width: crate::Settings::DEFAULT.sidebar_width,

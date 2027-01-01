@@ -500,7 +500,7 @@ fn card(out: &mut PixmapMut, app: &mut App, style: &Style) {
         text_fit(out, s, M.label, r.x + pad, top, r.w - 2.0 * pad, p.text_dim);
         top += line;
     }
-    let radius = M.button_radius as f32;
+    let radius = M.card_button as f32 / 2.0;
     let main = card.buttons.len() - 1;
     for (i, (_, label, r)) in card.buttons.iter().enumerate() {
         let hover = card.hover == Some(i);

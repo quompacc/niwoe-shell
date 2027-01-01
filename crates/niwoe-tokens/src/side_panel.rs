@@ -43,8 +43,8 @@ impl SidePanel {
         output_height: 40,
         max_outputs: 6,
         row_height: 56,
-        action_height: 32,
-        action_padding: 12,
+        action_height: crate::Controls::SMALL_BUTTON,
+        action_padding: 16,
         value_width: 52,
     };
 }

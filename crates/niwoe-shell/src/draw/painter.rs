@@ -125,7 +125,7 @@ impl<'a> Painter<'a> {
                     width: rect.w,
                     height: rect.h,
                 },
-                niwoe_tokens::Radius::DEFAULT.md,
+                niwoe_tokens::Controls::pill(rect.h),
                 crate::ui::tokens::bgra_color(c.rest),
                 crate::ui::tokens::bgra_color(c.rim),
             );

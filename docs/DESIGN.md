@@ -138,7 +138,7 @@ von selbst mit dem Modus.
 
 Was man drücken kann, sieht überall gleich aus (`Palette::control`,
 `paint_button_ground`): heller als die Fläche darunter, mit feiner Kante,
-Radius 8. Flächen haben keine solche Kante. Die eine Hauptaktion liegt auf dem
+volle Rundung (`Controls::pill`), für sich 36 hoch, in Zeilen und Karten 32. Flächen haben keine solche Kante. Die eine Hauptaktion liegt auf dem
 Akzent, was gerade nicht geht, verliert die Kante. Segmente liegen in einer
 Rille, das gewählte ist daraus gehoben.
 

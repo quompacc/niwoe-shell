@@ -113,9 +113,9 @@ pub(crate) fn draw(
 
     let button = button();
     let accent = theme.palette.accent;
-    fill(&mut pm, button, accent, RADIUS);
+    fill(&mut pm, button, accent, Controls::pill(button.height));
     if hovered == Some(Spot::Done) {
-        fill(&mut pm, button, ink.selected, RADIUS);
+        fill(&mut pm, button, ink.selected, Controls::pill(button.height));
     }
     let label = t!("Let's go");
     let x = button.x + (button.width - measure_text(label, SMALL).0) / 2;

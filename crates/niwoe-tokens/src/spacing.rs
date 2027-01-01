@@ -25,6 +25,10 @@ impl Spacing {
 pub struct Controls;
 impl Controls {
     pub const MIN_HEIGHT: i32 = 40;
+    /// Every button with a word is a pill ([`Controls::pill`]) of one of two
+    /// heights: this one on its own, the small one within a row or card.
+    pub const BUTTON: i32 = 36;
+    pub const SMALL_BUTTON: i32 = 32;
     pub const FORM_HEIGHT: i32 = 44;
     pub const SYMBOL_SIZE: u32 = 16;
     pub const SYMBOL_CACHE_ENTRIES: usize = 32;
@@ -34,6 +38,11 @@ impl Controls {
     pub const FOCUS_INSET: i32 = 4;
     pub const TRACK_HEIGHT: i32 = 4;
     pub const THUMB_SIZE: i32 = 14;
+
+    /// The radius of a button so high.
+    pub const fn pill(height: i32) -> i32 {
+        height / 2
+    }
 }
 /// The menus of the shell, with the rows of those in the programs
 /// ([`crate::Menu`]); painting and hit testing use it.

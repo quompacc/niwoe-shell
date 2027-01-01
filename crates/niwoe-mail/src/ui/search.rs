@@ -38,7 +38,7 @@ pub struct Search {
 
 impl Search {
     /// The room the field takes over the list.
-    pub const HEIGHT: i32 = I.small_field + M.gap_small;
+    pub const HEIGHT: i32 = I.search + M.gap_small;
 
     /// The list shows what was found, not a folder.
     pub fn finds(&self) -> bool {
@@ -108,7 +108,7 @@ impl Mails {
         let pad = M.side_pad as f32;
         let y = list.y - Search::HEIGHT as f32;
         let w = list.w - 2.0 * pad;
-        Some(Rect::new(list.x + pad, y, w, I.small_field as f32))
+        Some(Rect::new(list.x + pad, y, w, I.search as f32))
     }
 
     /// Under what was found: at the providers there may be more.

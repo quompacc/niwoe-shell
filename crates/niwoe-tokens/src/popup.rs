@@ -78,12 +78,12 @@ pub struct WifiQuestion {
 impl WifiQuestion {
     pub const DEFAULT: WifiQuestion = WifiQuestion {
         width: 460,
-        height: 230,
+        height: 222,
         pad: 28,
         title_height: 24,
         note_height: 24,
-        field_height: Controls::MIN_HEIGHT,
-        button_height: Controls::MIN_HEIGHT,
+        field_height: Controls::BUTTON,
+        button_height: Controls::BUTTON,
         gap: S.lg,
     };
 }

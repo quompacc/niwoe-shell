@@ -16,7 +16,7 @@ use niwoe_tokens::{Color, FileDialog, Interaction, Music, Palette};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::{Pixmap, PixmapMut};
 
-use super::app::{App, View};
+use super::app::App;
 use super::layout::{Place, Target, KEYS, PLACES};
 use crate::covers::Covers;
 use crate::library::Song;
@@ -76,14 +76,9 @@ fn side(out: &mut PixmapMut, app: &App, p: Palette) {
     let l = &app.layout;
     side_ground(out, p, l.side);
 
-    let radius = l.search.h / 2.0;
-    let hint = if app.view == View::YouTube {
-        t!("Search YouTube")
-    } else {
-        t!("Search##field")
-    };
+    let hint = t!("Search##field");
     let typing = app.typing && app.naming.is_none();
-    niwoe_scene::input::search(out, &app.search, (l.search, radius), typing, hint, p);
+    niwoe_scene::input::search(out, &app.search, l.search, typing, hint, p);
 
     heading(out, p, t!("COLLECTION"), l.search.x, l.collection);
     let names = [

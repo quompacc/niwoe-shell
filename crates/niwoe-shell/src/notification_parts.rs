@@ -7,7 +7,7 @@
 //! The picture arrives decoded and scaled (`notifications::preview`);
 //! painting only copies it.
 
-use niwoe_tokens::{Notifications as Tokens, Radius, Typography};
+use niwoe_tokens::{Notifications as Tokens, Typography};
 use niwoe_ui::{
     effect::{
         centered_baseline, measure_text, paint_focus, paint_text, rounded_rect_path,
@@ -130,7 +130,7 @@ pub(crate) fn paint_actions(
         } else {
             (skin.rest, skin.rim, p.text)
         };
-        let radius = Radius::DEFAULT.md;
+        let radius = niwoe_tokens::Controls::pill(button.height);
         niwoe_ui::paint_button_ground(canvas, button, radius, ground, rim);
         let label = truncate_to_fit(&action.label, button.width - 2 * T.action_padding, LABEL);
         let label_w = measure_text(&label, LABEL).0;

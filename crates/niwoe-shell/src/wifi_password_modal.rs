@@ -184,6 +184,7 @@ pub(crate) fn draw_wifi_password_modal(
         )
     });
     for (rect, which, label, ground, rim, color) in std::iter::once(no).chain(yes) {
+        let corner = niwoe_tokens::Controls::pill(rect.height);
         paint_button_ground(pm, rect, corner, ground, rim);
         if hovered == Some(which) {
             glass_kit::fill(pm, rect, ink.fill, corner);

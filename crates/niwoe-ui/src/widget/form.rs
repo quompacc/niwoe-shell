@@ -177,7 +177,7 @@ impl Widget for Segments {
             canvas,
             area,
             theme.palette.control().groove,
-            theme.radius.md,
+            niwoe_tokens::Controls::pill(area.height),
         );
     }
 
@@ -197,7 +197,7 @@ impl Widget for Segment {
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
         let p = theme.palette;
-        let radius = theme.radius.md - F.segments_inset;
+        let radius = niwoe_tokens::Controls::pill(area.height);
         if self.selected {
             // Raised out of the groove, so not told by the tint alone.
             let skin = p.control();
@@ -241,7 +241,8 @@ impl Widget for FormButton {
             (_, true) => (under_pointer(p.accent, state), skin.main_rim, p.on_accent()),
             (_, false) => (control_fill(skin, state), skin.rim, p.text),
         };
-        paint_button_ground(canvas, area, theme.radius.md, ground, rim);
+        let radius = niwoe_tokens::Controls::pill(area.height);
+        paint_button_ground(canvas, area, radius, ground, rim);
         line(canvas, &self.label, area, 0.5, ink);
     }
 }

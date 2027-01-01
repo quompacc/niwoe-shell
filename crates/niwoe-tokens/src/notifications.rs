@@ -1,8 +1,6 @@
 //! Notifications: toasts below the bar and the history behind the bell
 //! (DESIGN.md, "Benachrichtigungen"; approved draft, round 3).
 
-use crate::FileDialog;
-
 /// Geometry and behaviour of toasts and the history.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Notifications {
@@ -75,7 +73,7 @@ impl Notifications {
         badge_size: 16,
         preview_max_height: 198,
         preview_radius: 12,
-        action_height: FileDialog::DEFAULT.button_height,
+        action_height: crate::Controls::SMALL_BUTTON,
         action_padding: 14,
         action_gap: 8,
         max_actions: 3,

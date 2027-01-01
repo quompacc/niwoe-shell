@@ -311,7 +311,7 @@ impl Widget for ActionButton {
                 p.text,
             )
         };
-        let radius = theme.radius.md;
+        let radius = Controls::pill(area.height);
         if !enabled {
             // Nothing to press: no rim either.
             fill(canvas, area, skin.groove, radius);

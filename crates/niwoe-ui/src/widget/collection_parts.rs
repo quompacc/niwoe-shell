@@ -10,7 +10,7 @@ use tiny_skia::PixmapMut;
 pub(super) fn paint_progress(canvas: &mut PixmapMut<'_>, bar: Rect, fraction: f32, theme: &Theme) {
     let p = theme.palette;
     let radius = bar.height / 2;
-    fill(canvas, bar, p.border_control(), radius);
+    fill(canvas, bar, p.control().rest, radius);
     let done = Rect {
         width: (bar.width as f32 * fraction.clamp(0.0, 1.0)).round() as i32,
         ..bar
@@ -20,7 +20,7 @@ pub(super) fn paint_progress(canvas: &mut PixmapMut<'_>, bar: Rect, fraction: f3
     }
 }
 
-/// A thin bar: the track in the control border colour, the done part in
+/// A thin bar: the track in the colour of a control, the done part in
 /// the accent.
 pub struct ProgressBar {
     pub fraction: f32,

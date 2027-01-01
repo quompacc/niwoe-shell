@@ -37,7 +37,7 @@ impl Welcome {
         picture_bar: 14,
         picture_dot: 6,
         button_width: 136,
-        button_height: 40,
+        button_height: crate::Controls::BUTTON,
     };
 
     /// The card on a `width` x `height` screen, smaller only where it does

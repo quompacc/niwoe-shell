@@ -297,7 +297,7 @@ impl App {
     pub fn people_search(&self) -> Option<Rect> {
         let list = self.people_panes().list?;
         let (pad, y) = (M.side_pad as f32, list.y - Search::HEIGHT as f32);
-        let h = Input::DEFAULT.small_field as f32;
+        let h = Input::DEFAULT.search as f32;
         Some(Rect::new(list.x + pad, y, list.w - 2.0 * pad, h))
     }
 

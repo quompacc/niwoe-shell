@@ -82,14 +82,8 @@ pub fn search_text(r: Rect) -> Rect {
 }
 
 /// A field to search with; `hint` while nothing is in it.
-pub fn search(
-    out: &mut PixmapMut,
-    field: &Field,
-    (r, radius): (Rect, f32),
-    on: bool,
-    hint: &str,
-    p: Palette,
-) {
+pub fn search(out: &mut PixmapMut, field: &Field, r: Rect, on: bool, hint: &str, p: Palette) {
+    let radius = r.h / 2.0;
     round_fill(out, r, radius, FileDialog::fill(p));
     if on {
         focus_ring(out, p, r, radius);

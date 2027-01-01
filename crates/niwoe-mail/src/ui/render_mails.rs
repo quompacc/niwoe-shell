@@ -42,7 +42,7 @@ pub fn mails(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Scratch) 
         if let Some(r) = app.mails.search_place(app.width, app.height) {
             let search = &app.mails.search;
             let hint = t!("Search##field");
-            input::search(out, &search.field, (r, M.radius as f32), search.on, hint, p);
+            input::search(out, &search.field, r, search.on, hint, p);
         }
         list(out, app, pane, p, &mut scratch.list);
         if panes.read.is_some() {

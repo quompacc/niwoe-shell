@@ -3,7 +3,7 @@
 use niwoe_i18n::t;
 use niwoe_tokens::QuickSettings;
 use niwoe_ui::{
-    effect::{measure_text, truncate_to_fit, Symbol},
+    effect::{measure_text, paint_button_ground, truncate_to_fit, Symbol},
     paint::Rect as UiRect,
 };
 
@@ -161,7 +161,7 @@ pub(super) fn bluetooth(pen: &mut Pen<'_, '_>, area: UiRect, view: &View<'_>, ui
         let (state, action) = device_state(device, busy);
         let mut end = row.x + row.width - Q.tile_padding;
         if let Some(action) = action {
-            let width = measure_text(action, CAPTION).0 + 2 * P.action_padding;
+            let width = measure_text(action, BODY).0 + 2 * P.action_padding;
             let button = rect(
                 end - width,
                 row.y + (row.height - P.action_height) / 2,
@@ -180,7 +180,7 @@ pub(super) fn bluetooth(pen: &mut Pen<'_, '_>, area: UiRect, view: &View<'_>, ui
         two_lines(pen.pm, &pen.ink, text_x, row, end - text_x, (name, &state));
         y += row.height + P.gap;
     }
-    let button = rect(x, y, w, P.output_height);
+    let button = rect(x, y, w, niwoe_tokens::Controls::BUTTON);
     if view.bluetooth.scanning {
         note(pen, area, y, t!("Searching …"));
     } else {
@@ -196,11 +196,12 @@ fn push_button(
     target: PanelHit,
     ui: &mut PanelUi,
 ) {
-    tile(pen.pm, &pen.ink, area, false);
+    let radius = niwoe_tokens::Controls::pill(area.height);
+    paint_button_ground(pen.pm, area, radius, pen.ink.control, pen.ink.rim);
     if ui.hovered(target) {
-        fill(pen.pm, area, pen.ink.fill, TILE_RADIUS);
+        fill(pen.pm, area, pen.ink.fill, radius);
     }
-    let x = area.x + (area.width - measure_text(label, CAPTION).0) / 2;
-    text_at(pen.pm, label, x, area, CAPTION, pen.ink.text);
+    let x = area.x + (area.width - measure_text(label, BODY).0) / 2;
+    text_at(pen.pm, label, x, area, BODY, pen.ink.text);
     ui.push(area, target);
 }

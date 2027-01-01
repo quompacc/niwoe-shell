@@ -92,7 +92,7 @@ impl Passwords {
         min_height: 494,
         side: Side::DEFAULT.width,
         side_pad: Side::DEFAULT.pad,
-        search: 36,
+        search: crate::Input::DEFAULT.search,
         row: Side::DEFAULT.row,
         row_pad: Side::DEFAULT.row_pad,
         head: B.height,

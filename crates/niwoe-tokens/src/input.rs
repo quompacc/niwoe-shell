@@ -9,6 +9,8 @@ pub struct Input {
     /// A field that stands alone, and one in a row of others.
     pub field: i32,
     pub small_field: i32,
+    /// A field to search with: a pill, as high as a button.
+    pub search: i32,
     pub radius: i32,
     /// Of a field for many lines.
     pub area_radius: i32,
@@ -29,13 +31,14 @@ impl Input {
         text: Typography::DEFAULT.body_size as f32,
         field: 40,
         small_field: 32,
+        search: crate::Controls::BUTTON,
         radius: Radius::DEFAULT.md,
         area_radius: Radius::DEFAULT.lg,
         pad: 10,
         icon: 16,
         caption: 22,
         dot: 8.0,
-        button: 36,
+        button: crate::Controls::BUTTON,
         button_pad: 18,
     };
 }

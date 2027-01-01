@@ -57,7 +57,8 @@ impl Widget for DropDown {
         let p = theme.palette;
         let skin = p.control();
         let ground = control_fill(skin, state);
-        paint_button_ground(canvas, area, theme.radius.md, ground, skin.rim);
+        let radius = niwoe_tokens::Controls::pill(area.height);
+        paint_button_ground(canvas, area, radius, ground, skin.rim);
         let text = Rect {
             x: area.x + F.list_pad,
             ..area
@@ -106,7 +107,8 @@ impl Widget for ListOption {
             p.surface_raised()
         };
         if self.selected || state != WidgetState::Idle {
-            fill(canvas, area, under_pointer(ground, state), theme.radius.sm);
+            let radius = niwoe_tokens::Controls::pill(area.height);
+            fill(canvas, area, under_pointer(ground, state), radius);
         }
         let text = Rect {
             x: area.x + F.list_pad,
