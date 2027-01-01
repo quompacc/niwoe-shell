@@ -199,3 +199,38 @@ fn only_its_own_copy_is_removed() {
     let folder = second.waiting_place().parent().unwrap().to_owned();
     assert_eq!(fs::read_dir(folder).unwrap().count(), 2);
 }
+
+/// A save that hung for minutes puts its copy where a newer one lies. Both
+/// come back, and nothing stays behind.
+#[test]
+fn what_was_set_aside_comes_back_too() {
+    let place = Place::new("both");
+    let mut first = place.make();
+    let mut second = place.open();
+    add(&mut second, "Post", "second");
+    second.wait().unwrap();
+    add(&mut first, "Bank", "first");
+    first.wait().unwrap();
+    let folder = first.waiting_place().parent().unwrap().to_owned();
+    assert_eq!(fs::read_dir(&folder).unwrap().count(), 2);
+    assert!(place.open().take_waiting().unwrap());
+    assert_eq!(passwords(&place.open()), ["first", "second"]);
+    assert_eq!(fs::read_dir(&folder).unwrap().count(), 0);
+}
+
+#[test]
+fn what_does_not_fit_is_told_every_time() {
+    let place = Place::new("again");
+    let mut vault = place.make();
+    add(&mut vault, "Bank", "typed");
+    vault.wait().unwrap();
+    let new = Unlock {
+        password: "a new one",
+        ..UNLOCK
+    };
+    place.open().rekey("only a test", &new).unwrap();
+    let mut vault = Vault::open(&place.file(), &new, &place.0.join("kept")).unwrap();
+    let aside = vault.take_waiting().unwrap_err().place;
+    assert_eq!(vault.take_waiting().unwrap_err().place, aside);
+    assert!(aside.exists());
+}

@@ -271,7 +271,7 @@ impl NiwoeConfig {
 
     /// Read config.toml (empty when missing), transform it and write it back
     /// atomically; `what` names the change in the log.
-    fn rewrite_config(what: &str, transform: impl FnOnce(&str) -> String) {
+    pub(super) fn rewrite_config(what: &str, transform: impl FnOnce(&str) -> String) {
         let config_path = config_directory().join("config.toml");
         let Some(raw) = current(&config_path) else {
             return;

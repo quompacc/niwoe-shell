@@ -166,3 +166,34 @@ fn cleaning_up_leaves_the_backups_of_another_account_alone() {
     // Our newest and oldest.
     assert_eq!((of(&ours), of(&theirs)), (2, 3));
 }
+
+/// Every pack is damaged, or the place went away: only the first is told as
+/// damage.
+#[test]
+fn reading_it_again_tells_damage_from_a_missing_drive() {
+    let Some(place) = Place::new("damage") else {
+        return;
+    };
+    let running = Running::new();
+    let repo = place.repo(&running);
+    repo.create().unwrap();
+    repo.backup(&place.at("home"), &[], |_| {}).unwrap();
+    assert_eq!(repo.test(), Ok(true));
+
+    let packs = packs(&place.at("repo/data"));
+    assert!(!packs.is_empty());
+    // One of them gone: restic says the same as for a damaged one.
+    std::fs::rename(&packs[0], place.at("pack")).unwrap();
+    assert_eq!(repo.test(), Ok(false));
+    std::fs::rename(place.at("pack"), &packs[0]).unwrap();
+    assert_eq!(repo.test(), Ok(true));
+
+    std::fs::rename(place.at("repo"), place.at("away")).unwrap();
+    assert_eq!(repo.test(), Err(Failure::Missing));
+}
+
+fn packs(data: &Path) -> Vec<PathBuf> {
+    let folders = std::fs::read_dir(data).unwrap().flatten();
+    let files = folders.flat_map(|f| std::fs::read_dir(f.path()).unwrap().flatten());
+    files.map(|file| file.path()).collect()
+}

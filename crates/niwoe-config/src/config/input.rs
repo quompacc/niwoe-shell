@@ -67,24 +67,17 @@ fn toml_float(value: f64) -> String {
 impl NiwoeConfig {
     /// Replace the `[input]` section of config.toml.
     pub fn save_input(input: &InputConfig) {
-        let config_path = config_directory().join("config.toml");
-        let raw = fs::read_to_string(&config_path).unwrap_or_default();
-        let mut out = strip_toml_section(&raw, "input");
-        if !input.is_empty() {
-            if !out.ends_with('\n') && !out.is_empty() {
+        Self::rewrite_config("input settings", |raw| {
+            let mut out = strip_toml_section(raw, "input");
+            if !input.is_empty() {
+                if !out.ends_with('\n') && !out.is_empty() {
+                    out.push('\n');
+                }
                 out.push('\n');
+                out.push_str(&input.to_toml());
             }
-            out.push('\n');
-            out.push_str(&input.to_toml());
-        }
-        if let Some(parent) = config_path.parent() {
-            let _ = fs::create_dir_all(parent);
-        }
-        if let Err(e) = write_atomic(&config_path, out.as_bytes()) {
-            warn!("Failed to write input settings to config: {}", e);
-        } else {
-            info!("Saved input settings {:?} to {:?}", input, config_path);
-        }
+            out
+        });
     }
 }
 

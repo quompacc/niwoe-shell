@@ -23,12 +23,14 @@ pub enum Failure {
     Full,
     ReadOnly,
     Cancelled,
-    /// It ended in the middle: switched off, or killed for its memory.
+    /// The session ended in the middle of it.
     CutOff,
+    /// restic was killed, mostly for its memory.
+    Killed,
     Other,
 }
 
-const CODES: [(Failure, &str); 9] = [
+const CODES: [(Failure, &str); 10] = [
     (Failure::NoRestic, "no-restic"),
     (Failure::Missing, "missing"),
     (Failure::WrongKey, "wrong-key"),
@@ -37,6 +39,7 @@ const CODES: [(Failure, &str); 9] = [
     (Failure::ReadOnly, "read-only"),
     (Failure::Cancelled, "cancelled"),
     (Failure::CutOff, "cut-off"),
+    (Failure::Killed, "killed"),
     (Failure::Other, "failed"),
 ];
 
@@ -60,7 +63,7 @@ impl Failure {
             Some(11) => Self::Busy,
             Some(12) => Self::WrongKey,
             // What the user stopped never gets here (`run`).
-            Some(130) | None => Self::CutOff,
+            Some(130) | None => Self::Killed,
             _ if has(&["no space left", "quota exceeded"]) => Self::Full,
             _ if has(&["read-only file system", "permission denied"]) => Self::ReadOnly,
             _ if has(&["not connected", "host is down", "no such device"]) => Self::Missing,
@@ -363,7 +366,18 @@ impl<'a> Repo<'a> {
         ];
         match self.run(self.command(&args), |_| {})? {
             (Some(0), _) => Ok(true),
-            (_, errors) if errors.contains("repository contains errors") => Ok(false),
+            // It says the same when the drive or the server went away, or
+            // when a file may not be read
+            (code, errors) if errors.contains("repository contains errors") => {
+                match Failure::from_exit(code, &errors) {
+                    Failure::Other => {}
+                    other => return Err(other),
+                }
+                if !crate::places::is_repository(&self.path) {
+                    return Err(Failure::Missing);
+                }
+                self.check_key().map(|()| false)
+            }
             (code, errors) => Err(Failure::from_exit(code, &errors)),
         }
     }

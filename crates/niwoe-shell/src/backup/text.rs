@@ -95,7 +95,7 @@ pub(crate) fn failure(failure: Failure, place: &str) -> String {
         Failure::Full => t!("There is no space left on “{place}”.", place = place),
         Failure::ReadOnly => t!("“{place}” cannot be written to.", place = place),
         Failure::Cancelled => t!("Stopped. What was done by then is used next time.").into(),
-        Failure::CutOff => {
+        Failure::CutOff | Failure::Killed => {
             t!("It was cut off before it was done. It starts again by itself.").into()
         }
         Failure::Other => t!("Something went wrong. It is tried again later.").into(),

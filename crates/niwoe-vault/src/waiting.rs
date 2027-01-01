@@ -82,31 +82,70 @@ impl Vault {
         Ok(aside)
     }
 
-    /// Bring what waits together with the file and write it. Whether there
-    /// was something. When only the writing fails, it is open here all the
-    /// same and goes on waiting. When it does not fit, it is set aside.
-    pub fn take_waiting(&mut self) -> Result<bool, NotTaken> {
-        let bytes = match read(&self.waiting_place()) {
-            Err(Error::Io(e)) if e.kind() == ErrorKind::NotFound => return Ok(false),
-            bytes => bytes,
+    /// What was set aside here before, the oldest first.
+    fn set_aside_before(&self) -> Vec<PathBuf> {
+        let place = self.waiting_place();
+        let (Some(dir), Some(name)) = (place.parent(), place.file_stem()) else {
+            return Vec::new();
         };
-        let taken = bytes.and_then(|bytes| {
-            let waited = parse(&bytes, &self.key)?;
-            let both = merge::brought_together(&waited, self.db()).ok_or(Error::Conflict)?;
-            Ok((both, sum(&bytes)))
-        });
-        let (both, sum) = taken.map_err(|error| NotTaken {
-            error,
-            place: self.set_aside().unwrap_or_else(|_| self.waiting_place()),
-        })?;
-        *self.db_mut() = both;
-        *self.mine() = Some(sum);
-        self.save().map_err(|error| NotTaken {
-            error,
-            place: self.waiting_place(),
-        })?;
-        self.forget_waiting();
-        Ok(true)
+        let start = format!("{}.", name.to_string_lossy());
+        let ours = |path: &PathBuf| {
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            *path != place && name.starts_with(&start) && name.ends_with(".kdbx")
+        };
+        let all = fs::read_dir(dir).into_iter().flatten().flatten();
+        let mut all: Vec<_> = all.map(|entry| entry.path()).filter(ours).collect();
+        all.sort();
+        all
+    }
+
+    /// Bring what waits together with the file and write it, also what was
+    /// set aside. Whether there was something. When only the writing fails,
+    /// it is open here all the same and goes on waiting. What does not fit
+    /// is set aside, and told every time for as long as it lies there.
+    pub fn take_waiting(&mut self) -> Result<bool, NotTaken> {
+        let main = self.waiting_place();
+        let (mut taken, mut left) = (Vec::new(), None);
+        for place in self.set_aside_before().into_iter().chain([main.clone()]) {
+            let bytes = match read(&place) {
+                Err(Error::Io(e)) if e.kind() == ErrorKind::NotFound => continue,
+                bytes => bytes,
+            };
+            let both = bytes.and_then(|bytes| {
+                let waited = parse(&bytes, &self.key)?;
+                let both = merge::brought_together(&waited, self.db()).ok_or(Error::Conflict)?;
+                Ok((both, sum(&bytes)))
+            });
+            match both {
+                Ok((both, sum)) => {
+                    *self.db_mut() = both;
+                    taken.push((place, sum));
+                }
+                Err(error) => {
+                    let place = match place == main {
+                        true => self.set_aside().unwrap_or(place),
+                        false => place,
+                    };
+                    left = Some(NotTaken { error, place });
+                }
+            }
+        }
+        if let Some((place, sum)) = taken.last() {
+            if *place == main {
+                *self.mine() = Some(*sum);
+            }
+            self.save().map_err(|error| NotTaken {
+                error,
+                place: place.clone(),
+            })?;
+            for (place, was) in &taken {
+                if fs::read(place).is_ok_and(|there| self::sum(&there) == *was) {
+                    let _ = fs::remove_file(place);
+                }
+            }
+            *self.mine() = None;
+        }
+        left.map_or(Ok(!taken.is_empty()), Err)
     }
 }
 

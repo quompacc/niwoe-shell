@@ -25,6 +25,14 @@ Zustimmung, keine Umgehung der Sperre und kein Ausführen von Code durch fremde 
   Nachbarserver für Kontaktbilder, keine Makros und keine Adresslisten aus Mails. Abschottung ohne eigene Namensräume.
 - **Aussehen:** Knöpfe überall volle Rundung in zwei Höhen (36, in Zeilen 32), ein Suchfeld, Namen der Farbwelten mittig,
   gleich breite Knopfreihen, lesbare Ziffern leerer Arbeitsflächen. Bildbetrachter und Medienspieler folgen der Farbwelt.
+- **Neue Fenster nehmen niemandem die Tastatur weg** (Wunsch des Nutzers, eigener Kompositor, `acts.rs`): Die Tasten
+  bekommt nur ein Fenster, das auf Klick, Eingabetaste, Leiste oder Tastenkürzel folgt oder zum selben Programm gehört.
+  Sonst öffnet es sich hinter dem aktiven, und sein Strich in der Leiste wird gelb; ein Klick holt es nach vorn. Mit
+  GTK-Fenstern im Probemodus gesehen: beim Tippen, nach der Eingabetaste, sieben Sekunden später und mit `present()`.
+- **Nachprüfung der Korrekturen** (Frage des Nutzers nach Nebenwirkungen), davon behoben: Verschwand das Ziel beim
+  monatlichen Lesen, galt die Sicherung als beschädigt; ein wegen Speichermangel beendetes restic startete jede Minute
+  neu; Tastatur- und Arbeitsflächen-Einstellungen ersetzten eine unlesbare `config.toml` doch; beiseitegelegte Passwörter
+  kommen beim Entsperren zurück oder werden jedes Mal genannt.
 - **Code:** eine Stelle für versteckte Zeichen, Paketnamen und Speicherabbilder (`niwoe-sys`).
 
 In der VM gesehen (Pakete 0.40.0 eingespielt): Anmeldung mit beiden Kompositoren ohne Warnungen, Ab- und Anmelden,

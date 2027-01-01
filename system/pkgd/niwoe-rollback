@@ -301,7 +301,10 @@ btrfs subvolume snapshot "$snap" "$top/@neu" >/dev/null
 for file in yubikeys yubikey-names; do
     rm -f "$top/@neu/etc/niwoe/$file"
     [ ! -f "$top/@/etc/niwoe/$file" ] || [ ! -d "$top/@neu/etc/niwoe" ] ||
-        cp -p "$top/@/etc/niwoe/$file" "$top/@neu/etc/niwoe/$file"
+        cp -p "$top/@/etc/niwoe/$file" "$top/@neu/etc/niwoe/$file" || {
+            rm -f "$top/@neu/etc/niwoe/$file"
+            echo "Die YubiKeys ließen sich nicht übernehmen; danach gilt das Passwort." >&2
+        }
 done
 # Copies first; /boot itself changes only after the switch. The directory
 # boot of the old system is empty, its own /boot was mounted over it.

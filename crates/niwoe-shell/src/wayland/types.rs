@@ -31,6 +31,8 @@ pub(crate) struct WindowInfo {
     /// The name niri gives that workspace, if it has one.
     pub workspace_name: Option<String>,
     pub(crate) minimized: bool,
+    /// It opened while the user was busy elsewhere, and was not seen yet.
+    pub(crate) waiting: bool,
     pub(crate) app_id: Option<String>,
 }
 

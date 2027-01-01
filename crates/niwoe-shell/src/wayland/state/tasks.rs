@@ -18,7 +18,7 @@ const LISTED_WINDOWS: usize = 6;
 
 impl NiwoeShell {
     /// The programs a screen's bar shows: at the top only those with a
-    /// minimised window, or nobody would know where it went.
+    /// minimised window or one that waits, or nobody would know of it.
     pub(crate) fn tasks_on(&self, screen: &Screen) -> Vec<Task> {
         let whole = crate::bar_place::compact();
         let view = self.compositor.view(&screen.name);
@@ -27,7 +27,7 @@ impl NiwoeShell {
         let windows = self.compositor.windows.iter();
         tasks::list(
             if whole { &self.bar.pinned_apps } else { &[] },
-            windows.filter(|w| whole || w.minimized),
+            windows.filter(|w| whole || w.minimized || w.waiting),
             &self.launcher.state.apps,
             tasks::Shown {
                 output: &view.output,
@@ -357,6 +357,7 @@ mod tests {
             elsewhere: Vec::new(),
             away: Vec::new(),
             active: None,
+            waiting: None,
         }
     }
 

@@ -88,6 +88,7 @@ pub(crate) fn snapshot(model: &niwoe_niri::Model, homes: &Homes) -> NiriSnapshot
                 output,
                 workspace_name: home.and_then(|workspace| workspace.name.clone()),
                 minimized: minimized.is_some(),
+                waiting: window.is_urgent,
                 app_id: window.app_id.clone(),
             }
         })

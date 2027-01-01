@@ -473,6 +473,11 @@ fn lend_key(key: &str) {
     let Ok(mut child) = child else {
         return update(|v| v.note = Some(Note::Failed(Failure::Other)));
     };
+    // Without a desktop that takes it, it ends at once.
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    if matches!(child.try_wait(), Ok(Some(status)) if !status.success()) {
+        return update(|v| v.note = Some(Note::Failed(Failure::Other)));
+    }
     update(|v| v.note = Some(Note::KeyCopied));
     std::thread::sleep(LENT);
     let _ = child.kill();

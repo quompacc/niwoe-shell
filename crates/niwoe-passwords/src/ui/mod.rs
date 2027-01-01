@@ -445,8 +445,10 @@ impl Ui {
         if let Some(token) = self.telling.take() {
             self.handle.remove(token);
         }
+        // A long one takes longer to read
+        let told_for = told.chars().count() as u64 * 70;
         self.app.told = Some(told);
-        let timer = Timer::from_duration(Duration::from_millis(M.told));
+        let timer = Timer::from_duration(Duration::from_millis(M.told.max(told_for)));
         let token = self.handle.insert_source(timer, |_, _, ui| {
             ui.telling = None;
             ui.app.told = None;

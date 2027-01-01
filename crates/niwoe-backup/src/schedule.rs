@@ -123,6 +123,20 @@ mod tests {
     }
 
     #[test]
+    fn only_the_end_of_the_session_needs_no_pause() {
+        let daily = settings(Every::Day);
+        let after = |failure: &str| Record {
+            failure: failure.into(),
+            last_try: NOON - 60,
+            ..Record::default()
+        };
+        assert!(due(&daily, &after("cut-off"), NOON));
+        // Short of memory it would be killed again, every minute
+        assert!(!due(&daily, &after("killed"), NOON));
+        assert!(due(&daily, &after("killed"), NOON + AGAIN));
+    }
+
+    #[test]
     fn a_failure_waits_before_the_next_try() {
         let daily = settings(Every::Day);
         let mut record = Record {

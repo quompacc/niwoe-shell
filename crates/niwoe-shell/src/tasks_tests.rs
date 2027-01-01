@@ -26,6 +26,7 @@ fn window(id: &str, app_id: &str, workspace: u8) -> WindowInfo {
         output: Some("DP-1".into()),
         workspace_name: None,
         minimized: false,
+        waiting: false,
         app_id: Some(app_id.into()),
     }
 }
@@ -195,4 +196,18 @@ fn programs_of_the_old_workspaces_are_pinned_once() {
     let new = unpinned(&bound, &pins, &apps);
     let names: Vec<&str> = new.iter().map(|pin| pin.label.as_str()).collect();
     assert_eq!(names, ["Kitty", "Music"]);
+}
+
+#[test]
+fn a_window_that_waits_is_what_a_click_brings_forward() {
+    let windows = [
+        window("1", "firefox", 1),
+        WindowInfo {
+            waiting: true,
+            ..window("2", "firefox", 1)
+        },
+    ];
+    let tasks = list(&[], &windows, &[], shown(Some("1")));
+    assert_eq!(tasks[0].waiting.as_deref(), Some("2"));
+    assert_eq!(tasks[0].click(), TaskClick::Focus("2".into()));
 }

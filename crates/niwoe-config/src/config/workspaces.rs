@@ -80,17 +80,7 @@ fn set_workspaces_in_toml(raw: &str, workspaces: &[WorkspaceConfig]) -> String {
 impl NiwoeConfig {
     /// Replace the `[workspaces]` section of config.toml.
     pub fn save_workspaces(workspaces: &[WorkspaceConfig]) {
-        let config_path = config_directory().join("config.toml");
-        let raw = fs::read_to_string(&config_path).unwrap_or_default();
-        let out = set_workspaces_in_toml(&raw, workspaces);
-        if let Some(parent) = config_path.parent() {
-            let _ = fs::create_dir_all(parent);
-        }
-        if let Err(e) = write_atomic(&config_path, out.as_bytes()) {
-            warn!("Failed to write workspaces to config: {}", e);
-        } else {
-            info!("Saved {} workspaces to {:?}", workspaces.len(), config_path);
-        }
+        Self::rewrite_config("workspaces", |raw| set_workspaces_in_toml(raw, workspaces));
     }
 }
 

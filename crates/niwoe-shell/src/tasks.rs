@@ -1,7 +1,7 @@
 //! The programs in the bar. At the bottom of the screen the pinned ones in
 //! their order, then every other program with a window on the workspace
 //! shown. One symbol per program, however many windows it has.
-//! At the top only those with a minimised window.
+//! At the top only those with a minimised window or one that waits.
 
 use std::path::Path;
 
@@ -33,6 +33,8 @@ pub(crate) struct Task {
     pub(crate) away: Vec<TaskWindow>,
     /// The window of `here` that has the focus.
     pub(crate) active: Option<usize>,
+    /// Its window that opened while the user was busy elsewhere.
+    pub(crate) waiting: Option<String>,
 }
 
 /// What a click on a task does.
@@ -55,6 +57,7 @@ impl Task {
             elsewhere: Vec::new(),
             away: Vec::new(),
             active: None,
+            waiting: None,
         }
     }
 
@@ -69,9 +72,12 @@ impl Task {
     }
 
     /// Bring its window to the front, or the next one when one of several
-    /// has the focus already; put the only one away; start it when there is
+    /// has the focus already, but first one that waits; put the only one away; start it when there is
     /// none on this workspace.
     pub(crate) fn click(&self) -> TaskClick {
+        if let Some(waiting) = &self.waiting {
+            return TaskClick::Focus(waiting.clone());
+        }
         let next = match self.active {
             Some(active) if self.near().count() == 1 => {
                 let window = self.here.get(active);
@@ -148,6 +154,9 @@ pub(crate) fn list<'a>(
             id: window.id.clone(),
             title: window.title.clone(),
         };
+        if window.waiting {
+            task.waiting = Some(window.id.clone());
+        }
         if here && !window.minimized {
             if shown.focused == Some(window.id.as_str()) {
                 task.active = Some(task.here.len());

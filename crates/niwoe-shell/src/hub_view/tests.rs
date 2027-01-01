@@ -15,6 +15,7 @@ fn windows(n: usize) -> Vec<WindowInfo> {
             title: format!("Dokument {i}"),
             app_id: Some("kitty".into()),
             minimized: false,
+            waiting: false,
         })
         .collect()
 }

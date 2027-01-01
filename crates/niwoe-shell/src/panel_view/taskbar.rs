@@ -29,10 +29,15 @@ enum TaskState {
     /// More than one window here.
     Several,
     Active,
+    /// A window of it opened while the user was busy elsewhere.
+    Waiting,
 }
 
 impl TaskState {
     fn of(task: &crate::tasks::Task) -> Self {
+        if task.waiting.is_some() {
+            return Self::Waiting;
+        }
         let hidden = task.elsewhere.len() + task.away.len();
         match (task.active, task.here.len(), hidden) {
             (Some(_), ..) => Self::Active,
@@ -108,6 +113,7 @@ impl Widget for TaskButton {
         match self.state {
             TaskState::Idle => {}
             TaskState::Active => paint_mark(canvas, area, T.mark_active, theme.palette.accent),
+            TaskState::Waiting => paint_mark(canvas, area, T.mark_active, theme.palette.warning),
             TaskState::Elsewhere => paint_mark(canvas, area, T.mark_dot, quiet),
             TaskState::Running => paint_mark(canvas, area, T.mark_width, quiet),
             TaskState::Several => {

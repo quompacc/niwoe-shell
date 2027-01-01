@@ -320,7 +320,7 @@ pub(super) fn waited(waited: &Result<bool, NotTaken>) -> Option<String> {
             tracing::warn!("what waited was not written: {error}");
             Some(t!(
                 "Typed before it locked, still only here: {place}",
-                place = place.display()
+                place = place.parent().unwrap_or(place).display()
             ))
         }
     }

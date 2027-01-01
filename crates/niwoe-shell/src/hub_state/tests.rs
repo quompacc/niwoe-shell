@@ -8,6 +8,7 @@ fn window(id: &str, workspace: u8, title: &str) -> WindowInfo {
         title: title.into(),
         app_id: Some("kitty".into()),
         minimized: false,
+        waiting: false,
         output: None,
         workspace_name: None,
     }

@@ -338,6 +338,7 @@ mod tests {
                 output: None,
                 workspace_name: None,
                 minimized: i % 2 == 0,
+                waiting: false,
                 app_id: Some("org.example.Editor".into()),
             })
             .collect();

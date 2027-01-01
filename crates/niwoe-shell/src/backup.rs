@@ -273,7 +273,8 @@ pub(crate) fn tick() -> Option<(String, String)> {
         // The pause after a failure is over: its drive is there again.
         record.last_try = 0;
     }
-    if niwoe_backup::schedule::due(settings, &record, now) {
+    let starts = niwoe_backup::schedule::due(settings, &record, now);
+    if starts {
         worker::back_up();
     }
     let day = niwoe_backup::schedule::day;
@@ -282,8 +283,8 @@ pub(crate) fn tick() -> Option<(String, String)> {
         save_record();
         return Some((t!("The backup is damaged").into(), text::damaged().into()));
     }
-    // The day's first try may still fix it.
-    if v.record.failure.is_empty() || v.record.failure == "cancelled" {
+    // The one that starts now may still fix it.
+    if starts || v.record.failure.is_empty() || v.record.failure == "cancelled" {
         return None;
     }
     let days = niwoe_backup::schedule::overdue(settings, &v.record, now)?;

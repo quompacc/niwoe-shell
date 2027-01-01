@@ -24,6 +24,7 @@ fn task(name: &str, icon: &str, here: usize, elsewhere: usize, active: Option<us
         elsewhere: windows(elsewhere, here),
         away: Vec::new(),
         active,
+        waiting: None,
     }
 }
 
