@@ -78,6 +78,7 @@ impl Ui {
                 Want::ShowCalendar(id, shown) => post.show_calendar(id, shown),
                 Want::People => post.people(),
                 Want::DatesAgain => post.dates_again(),
+                Want::Write(number, job) => post.write_date(number, job),
                 Want::Show(mail, part) => post.take(mail, part, Goal::Show),
                 Want::Keep(mail, part, name) => {
                     let got = self.got.clone();

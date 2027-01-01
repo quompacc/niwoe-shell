@@ -1,6 +1,6 @@
 # Aktueller Stand
 
-Stand: 31.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
+Stand: 01.01.2027. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
 **Dieser Zweig ist Arch.** Die Fassung für Void ist eingefroren; was unten von Void, xbps und runit handelt, ist Verlauf.
@@ -10,6 +10,10 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 
 ## Für die nächste Version (noch nicht veröffentlicht)
 
+- **Termine anlegen, ändern und löschen** (Wunsch des Nutzers), auch ganztägig und mit Wiederholung; Einzelheiten und
+  Grenzen in [mail.md](mail.md). Gegen einen eigenen Server mit erfundenen Terminen geprüft, mit iCloud noch nicht.
+- **Verschobene Termine einer Serie stehen nicht mehr doppelt da**, wenn das andere Programm ihnen eine eigene
+  Versionsnummer gab (Fehler in `calcard`, beim Schreiben der Tests gefunden).
 - **Die Lautstärkeanzeige kommt nur noch, wenn jemand dreht** (Meldung des Nutzers, 31.12.2026). Bluetooth-Kopfhörer
   wechseln beim Aufnehmen in den Headset-Modus mit eigener Lautstärke; der Ausgang kommt mit derselben Nummer zurück,
   und die Shell hielt das für eine Änderung von Hand. Zwei Sekunden nach dem Kommen oder Gehen eines Geräts oder Stroms

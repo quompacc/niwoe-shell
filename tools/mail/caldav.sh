@@ -27,8 +27,10 @@ delay = 0
 filesystem_folder = $dir/data
 EOF
 home=$dir/data/collection-root/erika/home
-mkdir -p "$home" "$dir/data/collection-root/erika/people"
+write=$dir/data/collection-root/erika/write
+mkdir -p "$home" "$write" "$dir/data/collection-root/erika/people"
 echo '{"tag": "VCALENDAR", "D:displayname": "Privat", "ICAL:calendar-color": "#ff2d55ff"}' >"$home/.Radicale.props"
+echo '{"tag": "VCALENDAR", "D:displayname": "Schreiben"}' >"$write/.Radicale.props"
 echo '{"tag": "VADDRESSBOOK"}' >"$dir/data/collection-root/erika/people/.Radicale.props"
 n=1
 while [ $n -le 120 ]; do
@@ -73,7 +75,7 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do
 done
 export CURL_CA_BUNDLE="$dir/cert" NIWOE_TEST_CALDAV=https://localhost:5232/
 export NIWOE_TEST_CALDAV_CHANGE="rm '$home/a b&7.ics'; sed -i s/Probe/Neu/ '$home/a b&8.ics'"
-cargo test --locked -p niwoe-mail --lib -- --ignored a_real_server_is_followed || {
+cargo test --locked -p niwoe-mail --lib -- --ignored --test-threads=1 a_real_server || {
     tail -n 30 "$dir/log"
     exit 1
 }

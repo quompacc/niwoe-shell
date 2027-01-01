@@ -5,11 +5,13 @@ use std::sync::{Arc, Mutex};
 use url::Url;
 use zeroize::Zeroizing;
 
+use super::change::{Every, Job, Plan};
 use super::dav::{self, Item};
 use super::faces::Face;
 use super::http::Login;
 use super::sync::{portraits, round, Tell};
-use super::Kind;
+use super::write::{there, NotDone};
+use super::{dates, Kind};
 use crate::store::tests::{again, store};
 
 /// The way iCloud answers: its own names for the spaces, calendars beside
@@ -39,6 +41,18 @@ fn only_calendars_with_appointments_count() {
         ("Privat", Some([0xff, 0x2d, 0x55]))
     );
     assert_eq!(all[0].tag.as_deref(), Some("T1"));
+    // Nothing is said about rights: then it is tried.
+    assert!(all[0].writable);
+    let with = |right: &str| {
+        let rights = format!(
+            "</C:supported-calendar-component-set><current-user-privilege-set><privilege><read/></privilege>{right}</current-user-privilege-set>"
+        );
+        let said = LIST.replacen("</C:supported-calendar-component-set>", &rights, 1);
+        dav::calendars(Kind::Dates, &said).unwrap()[0].writable
+    };
+    assert!(!with(""));
+    assert!(with("<privilege><write/></privilege>"));
+    assert!(!with("<privilege><bind/></privilege>"));
     // An answer without sense is not an account without calendars.
     for odd in [
         "",
@@ -107,6 +121,7 @@ fn a_picture_stays_until_the_next_one_is_there() {
         name: String::new(),
         color: None,
         tag: None,
+        writable: false,
     };
     store.set_calendars(1, Kind::People, &[found]).unwrap();
     let (book, _) = store.calendar_at(1, "/card/").unwrap().unwrap();
@@ -167,8 +182,8 @@ fn a_real_server_is_followed() {
             store.events(year(2020), year(2040)).unwrap().len(),
         )
     };
-    assert_eq!(count(), (1, 120));
-    assert_eq!(count(), (1, 120));
+    assert_eq!(count(), (2, 120));
+    assert_eq!(count(), (2, 120));
     // The address book beside it, without its pictures.
     let people = || {
         let login = with("ge\"h:eim\\");
@@ -186,7 +201,7 @@ fn a_real_server_is_followed() {
     portraits(1, &login, &at, &store, &tell).unwrap();
     assert_eq!(people().iter().filter(|c| c.face.is_some()).count(), 3);
     assert!(again(&dir).face_wanted(1).unwrap().is_none());
-    assert_eq!(count(), (2, 120));
+    assert_eq!(count(), (3, 120));
     // The script takes one away and changes another in between.
     let change = std::env::var("NIWOE_TEST_CALDAV_CHANGE").unwrap();
     assert!(std::process::Command::new("sh")
@@ -194,5 +209,125 @@ fn a_real_server_is_followed() {
         .status()
         .unwrap()
         .success());
-    assert_eq!(count(), (2, 119));
+    assert_eq!(count(), (3, 119));
+}
+
+/// Makes, changes and takes away appointments there.
+#[test]
+#[ignore = "needs a server of its own: tools/mail/caldav.sh"]
+fn a_real_server_takes_what_is_written() {
+    let at = Url::parse(&std::env::var("NIWOE_TEST_CALDAV").unwrap()).unwrap();
+    // Two programs of the same user.
+    let desks = [store(), store()].map(|(dir, store)| (dir, Mutex::new(store)));
+    let tell: Tell = Arc::new(|_| {});
+    let login = Login {
+        user: "erika".into(),
+        password: Zeroizing::new("ge\"h:eim\\".into()),
+    };
+    let look = |who: usize| {
+        let store = &desks[who].1;
+        round((1, Kind::Dates), &login, &at, store, &tell).unwrap();
+        let calendars = store.lock().unwrap().calendars().unwrap();
+        let named = calendars.iter().find(|c| c.name == "Schreiben").unwrap();
+        assert!(named.writable);
+        named.id
+    };
+    let kept = |who: usize| {
+        let store = desks[who].1.lock().unwrap();
+        let day = |s: &str| s.parse().unwrap();
+        let days = (day("2031-01-01"), day("2031-02-28"));
+        let all = store.events(days.0, days.1).unwrap();
+        let all = all
+            .iter()
+            .flat_map(|(e, c, raw)| dates::happenings((*e, *c), raw, dates::here(), days));
+        let mut all: Vec<_> = all.collect();
+        dates::in_order(&mut all);
+        all
+    };
+    let calendar = look(0);
+    let run = |who: usize, job: &Job| {
+        there(
+            &login,
+            &at,
+            &desks[who].1,
+            (calendar, job),
+            chrono::Utc::now(),
+        )
+    };
+    let plan = super::tests_change::plan("2031-01-14T09:30:00", "2031-01-14T10:00:00");
+    let new = Job::New {
+        calendar,
+        name: crate::token::token().unwrap(),
+        plan: plan.clone(),
+    };
+    assert_eq!(run(0, &new), Ok(()));
+    // The answer got lost, and the user says it once more.
+    assert_eq!(run(0, &new), Ok(()));
+    let here = kept(0);
+    assert_eq!((here.len(), &*here[0].title), (1, "Zahnarzt; oben, links"));
+    assert_eq!((here[0].start, here[0].end), (plan.start, plan.end));
+    assert_eq!(look(1), calendar);
+    assert_eq!(kept(1)[0].notes, plan.notes);
+
+    // One moves it, the other gives it another place: both stay.
+    let change = |who: usize, plan: &Plan, before: &Plan| {
+        let (before, plan) = (before.clone(), plan.clone());
+        let event = kept(who)[0].event;
+        run(
+            who,
+            &Job::Change {
+                event,
+                before,
+                plan,
+            },
+        )
+    };
+    let mut moved = plan.clone();
+    (moved.start, moved.end) = (
+        "2031-01-15T09:30:00".parse().unwrap(),
+        "2031-01-15T11:00:00".parse().unwrap(),
+    );
+    assert_eq!(change(0, &moved, &plan), Ok(()));
+    let mut elsewhere = plan.clone();
+    elsewhere.place = "Praxis".into();
+    assert_eq!(change(1, &elsewhere, &plan), Ok(()));
+    let both = &kept(1)[0];
+    assert_eq!((both.start, &*both.place), (moved.start, "Praxis"));
+    // Both change the same: the second one is told, and sees the first.
+    let mut other = plan.clone();
+    other.place = "Zuhause".into();
+    assert_eq!(change(0, &other, &plan), Err(NotDone::Elsewhere));
+    assert_eq!(kept(0)[0].place, "Praxis");
+
+    let away = |who: usize| Job::Delete {
+        event: kept(who)[0].event,
+        only: None,
+    };
+    assert_eq!(run(0, &away(0)), Ok(()));
+    assert!(kept(0).is_empty());
+    // It is gone already, that is what was wanted.
+    assert_eq!(run(1, &away(1)), Ok(()));
+    assert!(kept(1).is_empty());
+
+    // One time of a series.
+    let mut daily = plan;
+    daily.every = Some(Every::Day);
+    let series = Job::New {
+        calendar,
+        name: crate::token::token().unwrap(),
+        plan: daily,
+    };
+    assert_eq!(run(0, &series), Ok(()));
+    let before = kept(0);
+    let only = Job::Delete {
+        event: before[2].event,
+        only: Some(before[2].start),
+    };
+    assert_eq!(run(0, &only), Ok(()));
+    let after = kept(0);
+    assert_eq!(after.len(), before.len() - 1);
+    assert!(after.iter().all(|h| h.start != before[2].start));
+    assert_eq!(run(0, &away(0)), Ok(()));
+    look(1);
+    assert!(kept(1).is_empty());
 }

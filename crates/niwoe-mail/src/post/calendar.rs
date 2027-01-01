@@ -8,8 +8,10 @@ use chrono::NaiveDate;
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
-use super::{lock, password, News, Office, Order, Post, Tell};
+use super::{lock, password, News, Office, Open, Order, Post, Tell};
 use crate::accounts::Account;
+use crate::cal::change::Job;
+use crate::cal::write::{self, NotDone};
 use crate::cal::{dates, people, sync, Kind};
 use crate::store::{Card, Store};
 
@@ -22,6 +24,8 @@ pub(super) enum Dates {
     People,
     /// Ask the providers now.
     Again,
+    /// Make, change or take away an appointment.
+    Write(u64, Box<Job>),
 }
 
 struct Line {
@@ -55,6 +59,13 @@ impl Post {
         let _ = self.0.send(Order::Dates(Dates::Show(id, shown)));
     }
 
+    /// What became of it is told under the same number.
+    pub fn write_date(&self, number: u64, job: Job) {
+        let _ = self
+            .0
+            .send(Order::Dates(Dates::Write(number, Box::new(job))));
+    }
+
     pub fn dates_again(&self) {
         let _ = self.0.send(Order::Dates(Dates::Again));
     }
@@ -70,9 +81,15 @@ fn tell_calendars(store: &Mutex<Store>, tell: &Tell) {
 
 impl Office {
     pub(super) fn dates(&self, dates: Dates) {
-        let Some(open) = &self.open else { return };
+        let Some(open) = &self.open else {
+            if let Dates::Write(number, _) = dates {
+                (self.tell)(News::Written(number, Err(NotDone::Elsewhere)));
+            }
+            return;
+        };
         match dates {
             Dates::Again => self.dates.again(),
+            Dates::Write(number, job) => self.write_date(open, number, *job),
             Dates::People => {
                 let all = match lock(&open.store).contacts() {
                     Ok(all) => all,
@@ -108,6 +125,33 @@ impl Office {
                 (self.tell)(News::Days(days, all));
             }
         }
+    }
+
+    fn write_date(&self, open: &Open, number: u64, job: Job) {
+        let about = {
+            let store = lock(&open.store);
+            let calendar = write::calendar_of(&store, &job);
+            calendar.and_then(|id| Some((id, store.calendar_place(id).ok()??.0)))
+        };
+        let account = |id| self.accounts.iter().find(|a| a.id == id);
+        let account = about.and_then(|(id, account_id)| Some((id, account(account_id)?.clone())));
+        let Some((calendar, account)) = account else {
+            return (self.tell)(News::Written(number, Err(NotDone::Elsewhere)));
+        };
+        let line = self.dates.0.get(&(account.id, Kind::Dates));
+        let again = line.map(|line| line.again.clone());
+        let (store, tell) = (open.store.clone(), self.tell.clone());
+        tokio::task::spawn_blocking(move || {
+            let password = password(account.id);
+            let done = write::write(&account, &password, &store, (calendar, &job));
+            if let Err(why) = done {
+                tracing::warn!("appointment: {why:?}");
+            }
+            tell(News::Written(number, done));
+            tell_calendars(&store, &tell);
+            // A round that was under way may have brought the old one back.
+            let _ = again.map(|again| again.try_send(()));
+        });
     }
 
     /// Bring the lines in line with the accounts.

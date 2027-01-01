@@ -149,6 +149,7 @@ Base of the apps from Flathub	Grundlage der Programme aus Flathub
 Before an update	Vor einem Update
 Before installing an app	Vor der Installation eines Programms
 Before removing an app	Vor dem Entfernen eines Programms
+Begins	Beginn
 Belgrade	Belgrad
 Below	Unten
 Birthday	Geburtstag
@@ -170,6 +171,8 @@ C##key	K
 CATEGORIES	KATEGORIEN
 Calendar	Kalender
 Cancelled##event	Abgesagt
+Change the appointment	Termin ändern
+Changes go for the whole series. Its times can only be changed in another program so far.	Änderungen gelten für die ganze Serie. Ihre Zeiten lassen sich bisher nur in einem anderen Programm ändern.
 Chat	Chat
 Child	Kind
 Choose a driver	Treiber wählen
@@ -281,7 +284,9 @@ Del forgets	Entf vergisst
 Delete	Löschen
 Delete for ever?	Endgültig löschen?
 Delete list	Liste löschen
+Delete only this one	Nur diesen Termin löschen
 Delete permanently	Endgültig löschen
+Delete the whole series	Ganze Serie löschen
 Delete this workspace	Diese Arbeitsfläche löschen
 Dependencies cannot be resolved right now.	Abhängigkeiten lassen sich gerade nicht auflösen.
 Description	Beschreibung
@@ -294,6 +299,7 @@ Device status unavailable	Gerätestatus nicht verfügbar
 Devices	Geräte
 Dimmer	Dunkler
 Discard	Verwerfen
+Discard what was typed	Eingaben verwerfen
 Disconnect	Trennen
 Disconnected	Getrennt
 Discover	Entdecken
@@ -324,6 +330,7 @@ Encryption	Verschlüsselung
 End	Ende
 End session	Sitzung beenden
 End the recording	Aufnahme beenden
+Ends	Ende
 English (US)	Englisch (US)
 Enter confirms, Esc cancels	Enter bestätigt, Esc bricht ab
 Enter the code of the device	Code des Geräts eingeben
@@ -331,7 +338,9 @@ Error	Fehler
 Europe	Europa
 Every day	Täglich
 Every hour	Jede Stunde
+Every month	Monatlich
 Every week	Wöchentlich
+Every year	Jährlich
 Everything	Alles
 Everything is backed up	Alles gesichert
 Everything is up to date	Alles ist aktuell
@@ -652,8 +661,10 @@ Music folders	Musikordner
 Mute	Stumm
 Mute microphone	Mikrofon stumm
 Muted	Stumm
+NIWOE shows the appointments of your mail accounts. It asks the calendar server of the same provider, with the password of the account. There it changes only what you change here.	NIWOE zeigt die Termine deiner Mailkonten. Gefragt wird der Kalenderserver desselben Anbieters, mit dem Passwort des Kontos. Geändert wird dort nur, was du hier änderst.
+Never##repeat	Nie
+New appointment	Neuer Termin
 Nickname	Spitzname
-NIWOE shows the appointments of your mail accounts. It asks the calendar server of the same provider, with the password of the account, and changes nothing there.	NIWOE zeigt die Termine deiner Mailkonten. Gefragt wird der Kalenderserver desselben Anbieters, mit dem Passwort des Kontos. Geändert wird dort nichts.
 Needed by {package}	Wird von {package} gebraucht
 Needed by {package} and {count} more	Wird von {package} und {count} weiteren gebraucht
 New password for a key	Neues Passwort für einen Schlüssel
@@ -752,6 +763,11 @@ Not applied – try again	Nicht übernommen – erneut versuchen
 Not compared yet; this needs a connection.	Noch nicht abgeglichen; dafür ist eine Verbindung nötig.
 Not confirmed. Nothing was changed.	Nicht bestätigt. Es wurde nichts verändert.
 Not connected	Nicht verbunden
+Not done: no safe connection to the calendar server.	Das hat nicht geklappt: keine sichere Verbindung zum Kalenderserver.
+Not done: the appointment was changed or deleted somewhere else meanwhile. The calendar shows it as it is now.	Das hat nicht geklappt: Der Termin wurde inzwischen woanders geändert oder gelöscht. Der Kalender zeigt den jetzigen Stand.
+Not done: the calendar server cannot be reached. Please try again.	Das hat nicht geklappt: Der Kalenderserver ist nicht erreichbar. Bitte versuch es noch einmal.
+Not done: the calendar server does not accept the password.	Das hat nicht geklappt: Der Kalenderserver nimmt das Passwort nicht an.
+Not done: the provider does not take this change.	Das hat nicht geklappt: Der Anbieter nimmt diese Änderung nicht an.
 Not enough free space for the update.	Nicht genug freier Speicher für die Aktualisierung.
 Not everything could be searched. Try again	Nicht alles ließ sich durchsuchen. Noch einmal
 Not given	Nicht angegeben
@@ -776,6 +792,7 @@ Not sent: the server for sending cannot be reached.	Nicht gesendet: Der Server f
 Not sent: the server for sending does not accept the password.	Nicht gesendet: Der Server für das Senden nimmt das Passwort nicht an.
 Not set	Nicht festgelegt
 Note	Notiz
+Notes	Notizen
 Nothing found	Nichts gefunden
 Nothing found. Please write the servers down.	Nichts gefunden. Bitte trage die Server ein.
 Nothing found. There are more apps on the page “Flathub”.	Nichts gefunden. Mehr Programme gibt es auf der Seite „Flathub“.
@@ -853,6 +870,7 @@ Other field	Weitere Angabe
 Other file	Andere Datei
 Other people on this computer	Andere Personen an diesem Computer
 Other repository	Weitere Paketquelle
+Others are invited: so far this can only be changed in another program.	Hier sind andere eingeladen. Das lässt sich bisher nur in einem anderen Programm ändern.
 Otherwise undone in {seconds} s.	Sonst in {seconds} s wieder wie vorher.
 Output	Ausgabe
 Overwrite slot {slot}	Platz {slot} überschreiben
@@ -863,6 +881,7 @@ Partner	Partnerschaft
 Password needed	Passwort nötig
 PERSONAL	PERSÖNLICH
 PLAYLISTS	WIEDERGABELISTEN
+Place##event	Ort
 Please confirm	Bitte bestätigen
 Please log in again	Bitte neu anmelden
 Please restart	Bitte neu starten
@@ -990,6 +1009,7 @@ Renew	Erneuern
 Renew encryption	Verschlüsselung erneuern
 Renew encryption?	Verschlüsselung erneuern?
 Renewing the keys of the repositories first …	Die Schlüssel der Paketquellen werden zuerst erneuert …
+Repeat	Wiederholen
 Repeats	Wiederholt sich
 Replace	Ersetzen
 Reply	Antworten
@@ -1201,6 +1221,7 @@ System	System
 System bus: {error}	Systembus: {error}
 System status	Systemstatus
 System##language	System
+The end is before the beginning.	Das Ende liegt vor dem Beginn.
 The package libfido2 is missing	Das Paket libfido2 fehlt
 The printer could not be removed	Der Drucker wurde nicht entfernt
 The printer could not be set up	Der Drucker wurde nicht eingerichtet
@@ -1208,6 +1229,7 @@ The provider names no server for it	Der Anbieter nennt keinen Server dafür
 The server gives no answer that makes sense	Der Server antwortet nichts Brauchbares
 The server refuses the password	Der Server lehnt das Passwort ab
 The two passwords differ	Die beiden Passwörter sind verschieden
+This calendar is for reading only.	Diesen Kalender kannst du nur lesen.
 This is another YubiKey than before	Das ist ein anderer YubiKey als vorhin
 This YubiKey asks for its PIN, that does not work here	Dieser YubiKey verlangt seine PIN, das geht hier nicht
 TRUE	WAHR
@@ -1409,8 +1431,10 @@ This file is too large to show.	Diese Datei ist zu groß zum Anzeigen.
 This folder is empty	Dieser Ordner ist leer
 This is no KeePass database, or it is damaged	Das ist keine KeePass-Datenbank, oder sie ist beschädigt
 This is no date and time that can be set.	Das ist kein Datum mit Uhrzeit, das sich einstellen lässt.
+This is no date.	Das ist kein Datum.
 This is no mail address	Das ist keine Mailadresse
 This is no name of a server	Das ist kein Name eines Servers
+This is no time of day.	Das ist keine Uhrzeit.
 This is not a file.	Das ist keine Datei.
 This is not spam	Das ist kein Spam
 This is spam	Das ist Spam
@@ -1439,6 +1463,7 @@ Time to open	Zeit zum Öffnen
 Time zone	Zeitzone
 Time zone: {typed}|	Zeitzone: {typed}|
 Title##entry	Titel
+Title##event	Titel
 To##mail	An
 To: {names}	An: {names}
 Today	Heute

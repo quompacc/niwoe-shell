@@ -9,6 +9,7 @@ use niwoe_scene::window::Button;
 
 use super::app::{Action, App, Target, M};
 use super::area::{Area, AREAS};
+use super::dates::When;
 use super::people::Who;
 use super::setup::{Draft, Wish};
 
@@ -19,6 +20,7 @@ impl App {
         if let Some(draws) = self.draws {
             match draws {
                 Target::Write(spot) => self.point(spot, x, y, true),
+                Target::Date(When::Bit(bit)) => self.point_plan(bit, x, y, true),
                 Target::Search => self.press_search(x, true),
                 Target::Who(_) => self.press_people(x, true),
                 Target::Text => self.mark(x, y, true),
@@ -52,6 +54,10 @@ impl App {
             Target::Ground | Target::None => return Action::Move,
             Target::Write(spot) if self.over_text() => {
                 self.point(spot, x, y, mods.shift);
+                self.draws = Some(self.touch.over);
+            }
+            Target::Date(When::Bit(bit)) if self.over_text() => {
+                self.point_plan(bit, x, y, mods.shift);
                 self.draws = Some(self.touch.over);
             }
             Target::Text => {
@@ -102,6 +108,7 @@ impl App {
                 return self.wished(wish);
             }
             Target::Write(spot) => self.use_spot(spot),
+            Target::New if self.area == Area::Dates => self.plan_new(),
             Target::New => self.write_new(Letter::default()),
             Target::Letter(id) => self.open_letter(id),
             Target::Add => {
@@ -254,8 +261,14 @@ impl App {
             return Action::Redraw;
         }
         if mods.ctrl && key == Key::Char('n') {
-            self.write_new(Letter::default());
+            match self.area == Area::Dates && self.can_plan() {
+                true => self.plan_new(),
+                false => self.write_new(Letter::default()),
+            }
             return Action::Redraw;
+        }
+        if self.plans() {
+            return self.plan_key(key, mods, text);
         }
         if self.area == Area::Dates {
             return self.dates_key(key);

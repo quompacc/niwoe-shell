@@ -252,6 +252,7 @@ impl App {
             News::Dates(id, kind, state) => drop(self.links.states.insert((id, kind), state)),
             News::Days(days, all) if days == self.dates.span() => self.dates.all = all,
             News::Days(..) => return,
+            News::Written(job, done) => self.written(job, done),
             News::People(all) => self.people_are(all),
             News::Read(id, got) => {
                 let pane = self.mails.panes(self.width, self.height).read;
@@ -577,6 +578,7 @@ impl App {
             Target::Setup(part) => writes(part),
             Target::Who(Who::Search) => true,
             Target::Write(spot) => fields.contains(&spot),
+            Target::Date(When::Bit(bit)) => bit.writes(),
             Target::Name | Target::Search | Target::Text => true,
             _ => false,
         }

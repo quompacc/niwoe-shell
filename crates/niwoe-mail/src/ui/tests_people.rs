@@ -29,6 +29,7 @@ const CARDS: [&str; 7] = [
 
 fn book(id: i64, account: u32, name: &str) -> Calendar {
     Calendar {
+        writable: true,
         id,
         account,
         kind: Kind::People,

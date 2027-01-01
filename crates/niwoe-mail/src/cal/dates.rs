@@ -17,8 +17,8 @@ use crate::clean::{clean_lines, clean_text};
 /// More times of one series are not worked out: one can be made up that
 /// takes place every second.
 const MOST_TIMES: usize = 50_000;
-const MOST_TITLE: usize = 300;
-const MOST_NOTES: usize = 4_000;
+pub(super) const MOST_TITLE: usize = 300;
+pub(super) const MOST_NOTES: usize = 4_000;
 
 /// One time something takes place, in local time.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -35,6 +35,8 @@ pub struct Happening {
     pub whole_day: bool,
     pub repeats: bool,
     pub cancelled: bool,
+    /// Others are invited: they would hear of a change.
+    pub guests: bool,
 }
 
 impl Happening {
@@ -49,10 +51,14 @@ impl Happening {
 }
 
 /// The zone the user is in.
-pub fn here() -> Tz {
+pub fn zone() -> chrono_tz::Tz {
     let name = local_time::zone_of(std::path::Path::new(local_time::LOCALTIME));
     let zone = name.and_then(|name| name.parse().ok());
-    Tz::Tz(zone.unwrap_or(chrono_tz::UTC))
+    zone.unwrap_or(chrono_tz::UTC)
+}
+
+pub fn here() -> Tz {
+    Tz::Tz(zone())
 }
 
 /// The first and the last day something may take place on, for the database.
@@ -84,6 +90,8 @@ pub fn happenings(
     };
     let words: Vec<_> = read.components.iter().map(Words::of).collect();
     let repeats = read.components.iter().any(ICalendarComponent::is_recurrent);
+    let invited = |c: &ICalendarComponent| c.has_property(&ICalendarProperty::Attendee);
+    let guests = read.components.iter().any(invited);
     let mut out: Vec<Happening> = times(read, zone, Some(to))
         .into_iter()
         .filter(|t| t.start.date() <= to && t.end.date() >= from)
@@ -100,12 +108,44 @@ pub fn happenings(
                 whole_day: words.whole_day,
                 repeats,
                 cancelled: words.cancelled,
+                guests,
             })
         })
         .collect();
     // It may have ended at midnight, before the first day.
     out.retain(|h| h.start.date() >= from || h.is_on(from));
     out
+}
+
+/// Which appointment of the text is the one that begins at `start`, counted
+/// from its top, and the zone its own start is told in.
+pub(super) fn part_at(raw: &str, start: NaiveDateTime, here: Tz) -> Option<(usize, Tz)> {
+    let read = ICalendar::parse(raw).ok()?;
+    let zones = zones(&read, here);
+    let events: Vec<bool> = read
+        .components
+        .iter()
+        .map(|c| c.component_type.is_event())
+        .collect();
+    let all = times(read, here, Some(start.date()));
+    let found = all.iter().find(|t| t.start == start)?.component;
+    let before = events[..found].iter().filter(|is| **is).count();
+    Some((before, zones[found]?))
+}
+
+/// When the only one in the text begins and ends, and whether it lasts whole
+/// days.
+pub(super) fn only_time(raw: &str, here: Tz) -> Option<(NaiveDateTime, NaiveDateTime, bool)> {
+    let read = ICalendar::parse(raw).ok()?;
+    let whole: Vec<bool> = read
+        .components
+        .iter()
+        .map(|c| Words::of(c).whole_day)
+        .collect();
+    match &times(read, here, None)[..] {
+        [one] => Some((one.start, one.end, *whole.get(one.component)?)),
+        _ => None,
+    }
 }
 
 /// Day by day; what lasts whole days comes before the hours.
@@ -203,28 +243,35 @@ fn rules(
     })
 }
 
+/// The zone each part says its start in.
+fn zones(calendar: &ICalendar, here: Tz) -> Vec<Option<Tz>> {
+    let known = calendar.build_tz_resolver().with_default(here);
+    let of = |component: &ICalendarComponent| {
+        let start = component.property(&ICalendarProperty::Dtstart)?;
+        Some(match moment(start)?.tz_hour {
+            Some(_) if start.tz_id().is_none() => Tz::UTC,
+            _ => known.resolve_or_default(start.tz_id()),
+        })
+    };
+    calendar.components.iter().map(of).collect()
+}
+
 /// calcard (0.3.14) counts a series in local time even when it is told in
 /// UTC, and compares its end in UTC with local time: it is an hour or two
 /// off, or misses its last day. So the start names its zone, and the end is
 /// told in that one. A series without an end ends after `until`. A time the
-/// clocks show twice or never would be dropped: it is told in UTC.
+/// clocks show twice or never would be dropped: it is told in UTC. And one
+/// of a series that was moved counts only with the version of the series,
+/// though each has its own: without versions both are the same.
 fn mend(calendar: &mut ICalendar, here: Tz, until: Option<NaiveDate>) {
-    let zones: Vec<Option<Tz>> = {
-        let known = calendar.build_tz_resolver().with_default(here);
-        let of = |component: &ICalendarComponent| {
-            let start = component.property(&ICalendarProperty::Dtstart)?;
-            Some(match moment(start)?.tz_hour {
-                Some(_) if start.tz_id().is_none() => Tz::UTC,
-                _ => known.resolve_or_default(start.tz_id()),
-            })
-        };
-        calendar.components.iter().map(of).collect()
-    };
+    let zones = zones(calendar, here);
     let last = until.and_then(|day| day.checked_add_days(Days::new(2)));
     let last = last.and_then(|day| day.and_hms_opt(0, 0, 0));
     for (component, zone) in calendar.components.iter_mut().zip(zones) {
         let Some(zone) = zone else { continue };
         let series = component.is_recurrent();
+        let version = |e: &ICalendarEntry| e.name == ICalendarProperty::Sequence;
+        component.entries.retain(|e| !version(e));
         for entry in &mut component.entries {
             let start = entry.name == ICalendarProperty::Dtstart;
             if start && series && zone == Tz::UTC && entry.tz_id().is_none() {

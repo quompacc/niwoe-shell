@@ -45,6 +45,10 @@ pub struct Dates {
     pub words: i32,
     /// The line of the time it is.
     pub now: i32,
+    /// The part of the date where a day and a time stand side by side, and
+    /// the least lines for notes.
+    pub date_part: f32,
+    pub notes: usize,
 }
 
 impl Dates {
@@ -74,5 +78,7 @@ impl Dates {
         below: 190,
         words: 26,
         now: 2,
+        date_part: 0.58,
+        notes: 4,
     };
 }

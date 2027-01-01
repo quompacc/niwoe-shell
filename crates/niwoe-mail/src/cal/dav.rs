@@ -15,7 +15,7 @@ const SERVER: &str = "http://calendarserver.org/ns/";
 pub const WHO: &str = r#"<?xml version="1.0" encoding="utf-8"?><propfind xmlns="DAV:"><prop><current-user-principal/></prop></propfind>"#;
 const HOME: &str = r#"<?xml version="1.0" encoding="utf-8"?><propfind xmlns="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><prop><c:calendar-home-set/></prop></propfind>"#;
 const BOOKS: &str = r#"<?xml version="1.0" encoding="utf-8"?><propfind xmlns="DAV:" xmlns:c="urn:ietf:params:xml:ns:carddav"><prop><c:addressbook-home-set/></prop></propfind>"#;
-pub const CALENDARS: &str = r#"<?xml version="1.0" encoding="utf-8"?><propfind xmlns="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:a="http://apple.com/ns/ical/" xmlns:s="http://calendarserver.org/ns/"><prop><resourcetype/><displayname/><sync-token/><s:getctag/><a:calendar-color/><c:supported-calendar-component-set/></prop></propfind>"#;
+pub const CALENDARS: &str = r#"<?xml version="1.0" encoding="utf-8"?><propfind xmlns="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:a="http://apple.com/ns/ical/" xmlns:s="http://calendarserver.org/ns/"><prop><resourcetype/><displayname/><sync-token/><s:getctag/><a:calendar-color/><c:supported-calendar-component-set/><current-user-privilege-set/></prop></propfind>"#;
 pub const TAGS: &str = r#"<?xml version="1.0" encoding="utf-8"?><propfind xmlns="DAV:"><prop><getetag/><resourcetype/></prop></propfind>"#;
 
 /// Asks where the calendars or the address books are.
@@ -59,6 +59,8 @@ pub struct Found {
     pub color: Option<[u8; 3]>,
     /// Changes with everything in it.
     pub tag: Option<String>,
+    /// The user may write into it, or the server does not say.
+    pub writable: bool,
 }
 
 /// An appointment or a contact: where it is, which version, its text.
@@ -150,9 +152,18 @@ pub fn calendars(kind: Kind, answer: &str) -> Option<Vec<Found>> {
                 .and_then(text)
                 .and_then(|c| color(&c)),
             tag: tag.or_else(|| of(&props, DAV, "sync-token").and_then(text)),
+            writable: of(&props, DAV, "current-user-privilege-set").is_none_or(may_write),
         })
     });
     Some(found.collect())
+}
+
+fn may_write(rights: Node<'_, '_>) -> bool {
+    let has = |name| {
+        let mut all = rights.children();
+        all.any(|one| child(one, DAV, name).is_some())
+    };
+    has("all") || has("write") || (has("write-content") && has("bind"))
 }
 
 /// "#RRGGBB", with Apple two digits more for how much shows through.

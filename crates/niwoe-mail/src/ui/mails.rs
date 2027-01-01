@@ -6,6 +6,7 @@ use std::path::PathBuf;
 
 use chrono::NaiveDate;
 use niwoe_i18n::t;
+use niwoe_mail::cal::change::Job;
 use niwoe_mail::cal::Kind;
 use niwoe_mail::desk::{Line, Lines, Reading, Shelf};
 use niwoe_mail::letter::{Answer, Letter, Person};
@@ -64,6 +65,8 @@ pub enum Want {
     Days(NaiveDate, NaiveDate),
     ShowCalendar(i64, bool),
     DatesAgain,
+    /// Make, change or take away an appointment, under this number.
+    Write(u64, Job),
     /// The accounts are others now.
     Staff,
     /// Into the clipboard.

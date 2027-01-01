@@ -27,24 +27,8 @@ pub fn writing(
     let pane = app.writing_pane();
     head(out, app, p);
     clipped(out, scratch, pane, |out| {
-        let (note, lines) = &writing.note;
         let up = writing.scroll.0;
-        let sign = M.icon as f32 + M.row_pad as f32;
-        let line = line_height(M.text);
-        for (i, s) in lines.iter().enumerate() {
-            let y = note.y - up + i as f32 * line;
-            if i == 0 {
-                symbol(
-                    out,
-                    Symbol::Warning,
-                    p.warning,
-                    M.icon,
-                    note.x,
-                    y + line / 2.0,
-                );
-            }
-            text(out, s, M.text, note.x + sign, y, p.warning);
-        }
+        warning(out, &writing.note, up, p);
         for (spot, r) in &writing.places {
             let r = Rect { y: r.y - up, ..*r };
             part(out, app, writing, (*spot, r), pane.h, p);
@@ -55,6 +39,24 @@ pub fn writing(
     if let Some(r) = scroll::handle(lane, pane.h, writing.height, writing.scroll.0) {
         scroll_handle(out, p, r, false);
     }
+}
+
+/// Why it did not go out, or is not kept; `up`: so far it is scrolled.
+pub fn warning(out: &mut PixmapMut, (r, lines): &(Rect, Vec<String>), up: f32, p: Palette) {
+    let line = line_height(M.text);
+    for (i, s) in lines.iter().enumerate() {
+        let y = r.y - up + i as f32 * line;
+        if i == 0 {
+            let middle = y + line / 2.0;
+            symbol(out, Symbol::Warning, p.warning, M.icon, r.x, middle);
+        }
+        text(out, s, M.text, r.x + sign_room(), y, p.warning);
+    }
+}
+
+/// The sign before it.
+pub fn sign_room() -> f32 {
+    M.icon as f32 + M.row_pad as f32
 }
 
 fn head(out: &mut PixmapMut, app: &App, p: Palette) {

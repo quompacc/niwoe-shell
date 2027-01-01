@@ -101,7 +101,7 @@ impl App {
         let body = self.body();
         let w = body.w.min(M.card as f32);
         let said = match self.kind() {
-            Kind::Dates => t!("NIWOE shows the appointments of your mail accounts. It asks the calendar server of the same provider, with the password of the account, and changes nothing there."),
+            Kind::Dates => t!("NIWOE shows the appointments of your mail accounts. It asks the calendar server of the same provider, with the password of the account. There it changes only what you change here."),
             Kind::People => t!("NIWOE shows the contacts of your mail accounts. It asks the contacts server of the same provider, with the password of the account, and changes nothing there."),
         };
         let lines = wrap(said, M.text, w);

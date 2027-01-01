@@ -109,8 +109,15 @@ fn row(out: &mut PixmapMut, app: &App, target: Target, r: Rect, p: Palette) {
     let writes = app.desk.writing.is_some();
     let (mut sign, mut name, mut count, mut depth) = (Symbol::Plus, t!("Add account"), 0, 0);
     let mut ink = p.text_dim;
-    let owned = matches!(app.side().first(), Some(Target::Date(When::Owner(_))));
+    let owned = app
+        .side()
+        .iter()
+        .any(|t| matches!(t, Target::Date(When::Owner(_))));
     let here = match target {
+        Target::New if app.area == Area::Dates => {
+            (sign, name) = (Symbol::Pencil, t!("New appointment"));
+            app.plans() && app.dates.form.as_ref().is_some_and(|f| f.is_new())
+        }
         Target::New => {
             (sign, name) = (Symbol::Pencil, t!("Write a mail"));
             app.desk.writing.as_ref().is_some_and(|w| !w.kept)

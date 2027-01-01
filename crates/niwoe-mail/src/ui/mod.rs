@@ -8,6 +8,7 @@ mod behind;
 mod clip;
 mod dates;
 mod dates_place;
+mod day;
 mod desk;
 mod files;
 mod hours;
@@ -18,6 +19,9 @@ mod naming;
 mod page;
 mod people;
 mod place;
+mod plan;
+mod plan_words;
+mod planning;
 #[cfg(test)]
 mod preview;
 mod render;
@@ -26,6 +30,7 @@ mod render_hours;
 mod render_links;
 mod render_mails;
 mod render_people;
+mod render_plan;
 mod render_writing;
 mod search;
 mod setup;
@@ -40,6 +45,8 @@ mod tests_mails;
 #[cfg(test)]
 mod tests_people;
 #[cfg(test)]
+mod tests_plan;
+#[cfg(test)]
 mod tests_search;
 #[cfg(test)]
 mod tests_text;
@@ -47,6 +54,7 @@ mod tests_text;
 mod tests_writing;
 mod text;
 mod tools;
+mod typing;
 mod writing;
 
 use niwoe_client::background::{self, Asked, Start};
@@ -244,6 +252,8 @@ impl Ui {
                     draft.pasted(&text);
                 } else if self.app.area == area::Area::People {
                     self.app.people_pasted(&text);
+                } else if self.app.plans() {
+                    self.app.plan_pasted(&text);
                 } else if self.app.naming.is_some() || self.app.mails.search.on {
                     let line = text.trim().chars().filter(|c| !c.is_control());
                     let line = line.collect::<String>();
@@ -283,7 +293,7 @@ impl Ui {
                 if let Some(letter) = self.begins.take_if(|_| self.app.desk.ready) {
                     self.app.write_new(letter);
                 }
-                if self.ends && !self.app.sends() {
+                if self.ends && !self.app.sends() && !self.app.writes_dates() {
                     self.running = false;
                 }
             }
@@ -433,6 +443,10 @@ impl Ui {
         self.app.leave_letter();
         self.ask();
         // Sending is not broken off; whoever closes once more means it.
+        if self.app.writes_dates() && !self.ends {
+            self.ends = true;
+            return;
+        }
         if self.app.sends() && !self.ends {
             self.ends = true;
             self.app.note = Some(t!("A mail is still being sent. Then the window closes."));

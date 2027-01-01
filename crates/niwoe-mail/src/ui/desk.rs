@@ -17,7 +17,8 @@ use super::app::{Action, App, M};
 use super::area::Area;
 use super::mails::Want;
 use super::tools::Do;
-use super::writing::{flaw_word, new_id, stage_word, word, Spot, Wish, Writing};
+use super::typing::Wish;
+use super::writing::{flaw_word, new_id, stage_word, word, Spot, Writing};
 
 /// The letters of the window.
 #[derive(Default)]

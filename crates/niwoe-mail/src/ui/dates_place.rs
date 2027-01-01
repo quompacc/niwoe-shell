@@ -66,6 +66,7 @@ impl App {
 
     pub fn dates_rows(&self) -> Vec<Target> {
         let mut rows = Vec::new();
+        rows.extend(self.can_plan().then_some(Target::New));
         let own = |id: u32| self.dates.calendars.iter().filter(move |c| c.account == id);
         let with = |id: &u32| own(*id).next().is_some();
         let several = self.accounts.all.iter().map(|a| a.id).filter(with).count() > 1;
@@ -107,10 +108,17 @@ impl App {
             day: None,
             beside: false,
         };
+        let form = self.dates.form.is_some();
         let below = match self.dates.view {
-            View::Year => return whole,
+            _ if form && w < day + D.month_min as f32 => {
+                return Sheet {
+                    day: Some(whole.main),
+                    ..whole
+                };
+            }
+            View::Year if !form => return whole,
             // The hours need the room, until something is open.
-            View::Day | View::Week if self.dates.open.is_none() => return whole,
+            View::Day | View::Week if self.dates.open.is_none() && !form => return whole,
             _ if w >= day + D.month_min as f32 => {
                 return Sheet {
                     main: Rect::new(x, y, w - day, h),
@@ -264,7 +272,15 @@ impl App {
         if let Some((what, _)) = self.turners().into_iter().find(|(_, r)| hit(*r)) {
             return Target::Date(what);
         }
+        if let Some(bit) = self.plan_at(x, y) {
+            return bit.map_or(Target::Ground, |bit| Target::Date(When::Bit(bit)));
+        }
         if hit(self.day_list()) {
+            for what in [When::Change, When::Delete] {
+                if self.tool_place(what).is_some_and(hit) {
+                    return Target::Date(what);
+                }
+            }
             let mut entries = self.dates.entries.iter();
             let entry = entries.position(|e| hit(self.entry_place(e)));
             return entry.map_or(Target::Ground, |i| Target::Date(When::Event(i)));

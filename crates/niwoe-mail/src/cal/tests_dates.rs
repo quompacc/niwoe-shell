@@ -13,7 +13,7 @@ pub fn event(lines: &str) -> String {
     whole(&body)
 }
 
-fn whole(body: &str) -> String {
+pub fn whole(body: &str) -> String {
     let all = format!("BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:x\n{body}END:VCALENDAR\n");
     all.replace('\n', "\r\n")
 }
@@ -81,6 +81,9 @@ fn one_that_was_moved_or_left_out_is_not_there_twice() {
         .collect();
     assert_eq!(told, ["01 09:00 Alt", "02 15:00 Neu", "04 09:00 Alt"]);
     assert!(found.iter().all(|h| h.repeats));
+    // Each has a version of its own.
+    let raw = raw.replace("SUMMARY:Neu", "SEQUENCE:3\r\nSUMMARY:Neu");
+    assert_eq!(all(&raw, "2026-06-01", "2026-06-30"), found);
 }
 
 #[test]

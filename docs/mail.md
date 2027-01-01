@@ -99,11 +99,20 @@ sondern den Dienst (`Post::list`, `older`, `read`), und hört die Antwort als `N
 ## Kalender und Kontakte
 
 Eine schmale Leiste am Rand (`ui/area.rs`, Strg+1 bis 3) führt zu Mail, Kalender und Kontakten; jeder Bereich hat seine
-eigene Spalte, was offen war, bleibt offen. `src/cal/` in der Bibliothek, `post/calendar.rs` im Dienst. Bisher **nur
-lesen**: Nach außen gehen `PROPFIND` und `REPORT`, andere Befehle kennt `cal/http.rs` nicht.
+eigene Spalte, was offen war, bleibt offen. `src/cal/` in der Bibliothek, `post/calendar.rs` im Dienst. **Termine**
+lassen sich anlegen, ändern und löschen, **Kontakte** bisher nur lesen.
 
 - **Kalender im Fenster:** Tag, Woche, Monat und Jahr (`cal::View`, gemerkt als `view` in `mail.toml`). Zustand und Tasten in
   `ui/dates.rs`, Plätze in `ui/dates_place.rs`, die Stunden in `ui/hours.rs`.
+- **Ein Termin wird angelegt oder geändert** auf der Seite des Tages (`ui/plan.rs`, `ui/planning.rs`; Strg+N, Strg+Eingabe
+  speichert). Geschrieben wird sofort beim Anbieter, es gibt keine Warteschlange: Klappt es nicht, bleibt die Seite mit dem
+  Getippten stehen und sagt, warum. Ein neuer Termin behält beim zweiten Versuch seinen Namen und liegt darum nie doppelt.
+- **Im Text eines Termins ändern sich nur die betroffenen Zeilen** (`cal/lines.rs`, `cal/change.rs`): Erinnerungen und
+  alles, was NIWOE nicht kennt, bleiben stehen. Zeiten bekommen die Zone des Rechners mit ihrer Beschreibung (`cal/zone.rs`).
+- **Fremde Änderungen werden nie überschrieben** (`cal/write.rs`): `If-Match` nennt die Fassung, die hier liegt. Ist es dort
+  eine andere, wird sie geholt und die eigene Änderung einmal darauf versucht; betrifft beides dasselbe, sagt die Seite das.
+- **Noch gesperrt:** Termine mit Eingeladenen (der Server könnte ihnen schreiben), Kalender ohne Schreibrecht
+  (`current-user-privilege-set`), und die Zeiten einer Serie. Aus einer Serie lässt sich ein einzelner Termin löschen.
 - **Kontakte** (`ui/people.rs`): Liste mit Suche, daneben die Karte. Ein Adressbuch liegt wie ein Kalender in der Datenbank
   (`kind` = 1), ein Kontakt wie ein Termin; `cal/people.rs` liest ihn (vCard).
 - **Fotos** (`cal/faces.rs`): Manche Anbieter legen sie in den Kontakt, iCloud nennt nur eine Adresse auf
@@ -117,11 +126,11 @@ lesen**: Nach außen gehen `PROPFIND` und `REPORT`, andere Befehle kennt `cal/ht
   Google lässt nur über den Browser hinein und geht noch nicht. Von Hand eintragen (Nextcloud) geht noch nicht.
 - **Abgleich** (`cal/sync.rs`): alle 15 Minuten und mit F5. Nur Kalender mit neuer Kennung werden angesehen, nur geänderte
   Termine geholt. Nach einem abgelehnten Passwort erst wieder, wenn der Nutzer es will.
-- **Rechnen** (`cal/dates.rs`): `calcard` 0.3.14 liest Termine und löst Serien auf. Zwei seiner Fehler werden vorher
-  berichtigt (`mend`): Serien mit Zeiten in UTC lagen eine Stunde oder zwei daneben, und ein Serienende in UTC verlor den
-  letzten Tag. `tests_dates.rs` hält beides fest; bei einer neuen Version prüfen, ob `mend` noch nötig ist.
+- **Rechnen** (`cal/dates.rs`): `calcard` 0.3.14 liest Termine und löst Serien auf. Drei seiner Fehler werden vorher
+  berichtigt (`mend`): Ein verschobener Termin einer Serie stand doppelt da, wenn seine Versionsnummer eine andere war als die der Serie, Serien mit Zeiten in UTC lagen eine Stunde oder zwei daneben, und ein Serienende in UTC verlor den
+  letzten Tag. `tests_dates.rs` hält alles fest; bei einer neuen Version prüfen, ob `mend` noch nötig ist.
 - Termine liegen in derselben verschlüsselten Datenbank (`calendar`, `event`). Text von außen wird bereinigt.
-- `tools/mail/caldav.sh` prüft den Abgleich gegen einen echten Server (Radicale), der nur dafür läuft.
+- `tools/mail/caldav.sh` prüft den Abgleich und das Schreiben, auch mit zwei Programmen zugleich, gegen einen echten Server (Radicale), der nur dafür läuft.
 
 Es fehlen: anlegen und ändern, Einladungen aus Mails, Erinnerungen, Vorschläge aus den Kontakten im Feld „An“.
 

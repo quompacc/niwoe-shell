@@ -97,14 +97,14 @@ pub async fn run(
 }
 
 /// iCloud's mail takes the name alone, its calendar the whole address.
-fn user(account: &Account) -> String {
+pub(super) fn user(account: &Account) -> String {
     match account.imap.user.contains('@') || !account.imap.host.ends_with(".me.com") {
         true => account.imap.user.clone(),
         false => account.address.clone(),
     }
 }
 
-fn locked<T>(
+pub(super) fn locked<T>(
     store: &Mutex<Store>,
     work: impl FnOnce(&mut Store) -> Result<T, Broken>,
 ) -> Result<T, Trouble> {
@@ -116,13 +116,13 @@ fn locked<T>(
 }
 
 /// Where a link in an answer leads; not to anybody else.
-fn link(from: &Url, href: &str) -> Result<Url, Trouble> {
+pub(super) fn link(from: &Url, href: &str) -> Result<Url, Trouble> {
     let to = from.join(href).map_err(|_| Trouble::Answer)?;
     may_lead(from, &to).then_some(to).ok_or(Trouble::Answer)
 }
 
 /// The page that lists the calendars.
-fn home(kind: Kind, login: &Login, at: &Url) -> Result<Url, Trouble> {
+pub(super) fn home(kind: Kind, login: &Login, at: &Url) -> Result<Url, Trouble> {
     let one = Ask::Find { inside: false };
     let who = |at: &Url| {
         let (at, said) = ask(login, at, one, dav::WHO)?;

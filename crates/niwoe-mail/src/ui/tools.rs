@@ -2,6 +2,7 @@
 //! the right button, and the word when the provider refuses.
 
 use niwoe_i18n::t;
+use niwoe_mail::cal::change::Every;
 use niwoe_mail::clean::{check_url, LinkVerdict};
 use niwoe_mail::desk::{Line, Shelf};
 use niwoe_mail::letter::{self, Answer};
@@ -36,6 +37,13 @@ pub enum Do {
     Copy,
     CopyAll,
     CopyLink(usize),
+    /// How often a new appointment takes place, and its calendar.
+    Every(Option<Every>),
+    Into(i64),
+    /// Throw away what was typed of an appointment.
+    DropPlan,
+    /// Delete the open appointment; of a series only this one.
+    DropDate(bool),
 }
 
 /// A button over the open mail.
@@ -349,6 +357,10 @@ impl App {
             Do::From(account) => self.send_from(account),
             Do::To(folder) => self.change(mail, Change::Move(folder)),
             Do::Folders => self.show_folders(),
+            Do::Every(every) => self.choose_every(every),
+            Do::Into(calendar) => self.choose_calendar(calendar),
+            Do::DropPlan => self.drop_plan(),
+            Do::DropDate(only) => self.drop_date(only),
             Do::Erase => self.ask_erase(mail, at),
             Do::Copy | Do::CopyAll | Do::CopyLink(_) => {
                 self.doing = None;

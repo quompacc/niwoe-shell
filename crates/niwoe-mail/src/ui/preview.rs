@@ -3,6 +3,7 @@
 //! Without the variable they are only drawn. Everything in them is made up.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
 use niwoe_mail::accounts::Accounts;
 use niwoe_mail::cal::View;
@@ -21,6 +22,7 @@ use super::tests_art;
 use super::tests_dates;
 use super::tests_mails::{self, reading};
 use super::tests_people;
+use super::tests_plan;
 use super::tests_search;
 use super::tests_text;
 use super::tests_writing;
@@ -43,7 +45,7 @@ fn doing(connection: Connection, first: bool, kept: u32, why: Option<Trouble>) -
 fn preview() {
     let dir = std::env::var_os("NIWOE_MAIL_PREVIEW").map(PathBuf::from);
     type Page = fn() -> App;
-    let pages: [(&str, Page); 40] = [
+    let pages: [(&str, Page); 44] = [
         ("adresse", || App::new(Ok(Accounts::default()))),
         ("adresse-falsch", || {
             let mut a = App::new(Ok(Accounts::default()));
@@ -206,16 +208,26 @@ fn preview() {
         ("kalender-konten", || {
             tests_dates::connecting(M.width, M.height)
         }),
+        ("termin-neu", || tests_plan::begun(M.width, M.height)),
+        ("termin-gefuellt", || tests_plan::filled(M.width, M.height)),
+        ("termin-aendern", || tests_plan::changing(M.width, M.height)),
+        ("termin-fehlt", || tests_plan::failed(M.width, M.height)),
         ("kontakte", || tests_people::contacts(M.width, M.height)),
         ("kontakte-offen", || tests_people::opened(M.width, M.height)),
         ("unlesbar", || {
             App::new(Err("expected `=` at line 3".into()))
         }),
     ];
-    german(|| {
-        for theme in ["dark", "light"] {
-            let style = niwoe_scene::Style::load(theme);
-            for (name, page) in &pages {
+    // Drawing takes long: every core takes the next page.
+    let next = AtomicUsize::new(0);
+    let all: Vec<_> = ["dark", "light"]
+        .into_iter()
+        .flat_map(|theme| pages.iter().map(move |page| (theme, page)))
+        .collect();
+    let draw = || {
+        german(|| {
+            while let Some((theme, (name, page))) = all.get(next.fetch_add(1, Relaxed)) {
+                let style = niwoe_scene::Style::load(theme);
                 for (w, h) in [(M.min_width, M.min_height), (M.width, M.height)] {
                     let scale = niwoe_ui::Scale::from_steps(180);
                     let _scale = niwoe_ui::scale::enter(scale);
@@ -254,6 +266,11 @@ fn preview() {
                         .unwrap();
                 }
             }
+        });
+    };
+    std::thread::scope(|threads| {
+        for _ in 0..std::thread::available_parallelism().map_or(1, |n| n.get().min(6)) {
+            threads.spawn(draw);
         }
     });
 }

@@ -35,17 +35,20 @@ impl Store {
         let mut news = 0;
         for one in found {
             news += tx.execute(
-                "INSERT INTO calendar (account_id, href, name, color, kind)
-                 VALUES (?1, ?2, ?3, ?4, ?5)
+                "INSERT INTO calendar (account_id, href, name, color, kind, writable)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)
                  ON CONFLICT (account_id, href) DO UPDATE SET
-                     name = excluded.name, color = excluded.color
-                 WHERE name IS NOT excluded.name OR color IS NOT excluded.color",
+                     name = excluded.name, color = excluded.color,
+                     writable = excluded.writable
+                 WHERE name IS NOT excluded.name OR color IS NOT excluded.color
+                     OR writable IS NOT excluded.writable",
                 params![
                     account,
                     one.href,
                     one.name,
                     one.color.map(hex),
-                    as_number(kind)
+                    as_number(kind),
+                    one.writable
                 ],
             )?;
         }
@@ -80,7 +83,7 @@ impl Store {
 
     pub fn calendars(&self) -> Result<Vec<Calendar>, Broken> {
         let mut all = self.conn.prepare(
-            "SELECT id, account_id, name, color, shown, kind FROM calendar
+            "SELECT id, account_id, name, color, shown, kind, writable FROM calendar
              ORDER BY account_id, name COLLATE NOCASE, id",
         )?;
         let all = all.query_map([], |row| {
@@ -95,6 +98,7 @@ impl Store {
                     0 => Kind::Dates,
                     _ => Kind::People,
                 },
+                writable: row.get(6)?,
             })
         })?;
         Ok(all.collect::<rusqlite::Result<_>>()?)
@@ -209,6 +213,31 @@ impl Store {
             Ok((row.get(0)?, row.get(1)?, row.get(2)?))
         })?;
         Ok(all.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Where a calendar is: its account, and its place there.
+    pub fn calendar_place(&self, id: i64) -> Result<Option<(u32, String)>, Broken> {
+        let sql = "SELECT account_id, href FROM calendar WHERE id = ?1 AND kind = 0";
+        let row = self
+            .conn
+            .query_row(sql, [id], |row| Ok((row.get(0)?, row.get(1)?)));
+        Ok(row.optional()?)
+    }
+
+    /// An appointment as it came, and the calendar it is in.
+    pub fn event(&self, id: i64) -> Result<Option<(i64, Item)>, Broken> {
+        let sql = "SELECT calendar_id, event.href, event.tag, raw FROM event
+             JOIN calendar ON calendar.id = calendar_id WHERE event.id = ?1 AND kind = 0";
+        let row = self.conn.query_row(sql, [id], |row| {
+            let item = Item {
+                href: row.get(1)?,
+                tag: row.get(2)?,
+                raw: row.get(3)?,
+                face: None,
+            };
+            Ok((row.get(0)?, item))
+        });
+        Ok(row.optional()?)
     }
 
     /// Every contact.

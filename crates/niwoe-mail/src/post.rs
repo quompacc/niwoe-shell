@@ -21,6 +21,7 @@ use tokio::task::JoinHandle;
 
 use crate::accounts::Account;
 use crate::cal::people::Contact;
+use crate::cal::write::NotDone;
 use crate::cal::{self, Calendar, Happening};
 use crate::desk::{self, Lines, Reading, Shelf};
 use crate::letter::{Attached, Flaw, Letter};
@@ -106,6 +107,8 @@ pub enum News {
     Dates(u32, cal::Kind, cal::State),
     /// What takes place from the first of these days to the last.
     Days((NaiveDate, NaiveDate), Vec<Happening>),
+    /// What became of an appointment that was to be made or changed.
+    Written(u64, Result<(), NotDone>),
     /// Everybody in the address books, in order.
     People(Vec<Contact>),
 }

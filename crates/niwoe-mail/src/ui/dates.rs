@@ -6,9 +6,8 @@ use std::collections::HashSet;
 use chrono::{Datelike, Days, Months, NaiveDate, NaiveDateTime};
 use niwoe_i18n::t;
 use niwoe_mail::cal::{Calendar, Happening, Kind, View};
-use niwoe_scene::draw::line_height;
-use niwoe_scene::input::wrap;
 use niwoe_scene::keys::Key;
+use niwoe_scene::kit::Rect;
 use niwoe_scene::scroll::Scroll;
 use niwoe_scene::{clock, scroll};
 use niwoe_sys::local_time;
@@ -18,6 +17,7 @@ use super::app::{Action, App, M};
 use super::area::Area;
 use super::hours::Block;
 use super::mails::Want;
+use super::plan::{Bit, Planning};
 
 pub const D: Sizes = Sizes::DEFAULT;
 /// Six weeks hold every month.
@@ -54,6 +54,11 @@ pub enum When {
     Inside(usize, usize),
     /// An appointment of the day that is chosen.
     Event(usize),
+    /// Change or delete the one that is open.
+    Change,
+    Delete,
+    /// A part of the page one is written down on.
+    Bit(Bit),
 }
 
 /// An appointment on the page of the day.
@@ -65,6 +70,9 @@ pub struct Entry {
     pub title: Vec<String>,
     /// Notes and where it belongs, when it is open.
     pub more: Vec<String>,
+    /// Then what can be done with it, from the top left of the list, or why
+    /// nothing can.
+    pub tools: Vec<(When, &'static str, Rect)>,
 }
 
 pub struct Dates {
@@ -83,6 +91,15 @@ pub struct Dates {
     /// What lies over the hours, and how far they or the year are scrolled.
     pub blocks: Vec<Block>,
     pub grid: Scroll,
+    /// One that is made or changed.
+    pub form: Option<Planning>,
+    /// One that is being deleted, and why it was not.
+    pub going: Option<u64>,
+    pub said: Option<String>,
+    pub warning: (Rect, Vec<String>),
+    /// So many were handed over, and the calendar of the last new one.
+    pub jobs: u64,
+    pub last: Option<i64>,
 }
 
 pub fn now() -> NaiveDateTime {
@@ -125,6 +142,12 @@ impl Dates {
             scroll: Scroll::default(),
             blocks: Vec::new(),
             grid: Scroll::default(),
+            form: None,
+            going: None,
+            said: None,
+            warning: (Rect::default(), Vec::new()),
+            jobs: 0,
+            last: None,
         }
     }
 
@@ -203,45 +226,6 @@ impl Dates {
     pub fn day_title(&self) -> String {
         let weekday = self.day.weekday().num_days_from_sunday() as usize;
         clock::day_words(weekday, self.day.day(), self.day.month0() as usize)
-    }
-
-    fn arrange(&mut self, width: f32) {
-        let room = width - 2.0 * M.card_pad as f32 - D.stripe as f32;
-        let (line, small) = (line_height(M.text), line_height(M.small));
-        let mut top = 0.0;
-        let mut entries = Vec::new();
-        for (which, h) in self.on_day(self.day) {
-            let title = wrap(title_of(h), M.text, room);
-            let mut more = Vec::new();
-            if self.open == Some((h.event, h.start)) {
-                if h.repeats {
-                    more.push(t!("Repeats").to_owned());
-                }
-                if let Some(calendar) = self.calendar(h.calendar) {
-                    more.extend(wrap(&calendar.name, M.small, room));
-                }
-                for line in h.notes.lines() {
-                    match line.trim().is_empty() {
-                        true => more.push(String::new()),
-                        false => more.extend(wrap(line, M.small, room)),
-                    }
-                }
-            }
-            let lines = 1 + usize::from(!h.place.is_empty()) + more.len();
-            let gap = M.gap_small as f32;
-            let apart = if more.is_empty() { 2.0 } else { 3.0 };
-            let height = title.len() as f32 * line + lines as f32 * small + apart * gap;
-            entries.push(Entry {
-                which,
-                top,
-                height,
-                title,
-                more,
-            });
-            top += height + gap;
-        }
-        self.entries = entries;
-        self.height = top;
     }
 }
 
@@ -333,12 +317,17 @@ impl App {
     }
 
     /// Show this day. What shows already is not asked for again.
-    fn turn_to(&mut self, day: NaiveDate) {
+    pub fn turn_to(&mut self, day: NaiveDate) {
         let before = self.dates.span();
         let dates = &mut self.dates;
         (dates.day, dates.open, dates.scroll) = (day, None, Scroll::default());
         dates.small = first(day);
         self.links.on = false;
+        // Looking at another day does not move one that is there.
+        let form = self.dates.form.as_mut();
+        if let Some(form) = form.filter(|f| f.is_new()) {
+            form.set_day(day);
+        }
         if self.dates.span() != before {
             self.ask_days();
         }
@@ -378,8 +367,9 @@ impl App {
             return;
         }
         self.arrange_hours();
+        self.arrange_plan();
         let list = self.day_list();
-        self.dates.arrange(list.w);
+        self.arrange_day(list.w);
         self.dates.scroll.by(0.0, list.h, self.dates.height);
         let (area, height) = self.dates_grid();
         self.dates.grid.by(0.0, area.h, height);
@@ -388,6 +378,7 @@ impl App {
     // ---- what a press does ----
 
     pub fn use_date(&mut self, what: When) {
+        self.dates.said = None;
         match what {
             When::View(view) => self.show_view(view),
             When::SmallBack => {
@@ -440,6 +431,13 @@ impl App {
                     self.dates.open = open;
                     self.turn_open(which);
                 }
+            }
+            When::Bit(bit) => self.use_bit(bit),
+            When::Change => self.plan_change(),
+            When::Delete => {
+                let at = self.tool_place(what);
+                let below = at.map_or((0.0, 0.0), |r| (r.x, r.bottom() + M.line_gap as f32));
+                self.plan_delete(below);
             }
             When::Event(i) => {
                 if let Some(which) = self.dates.entries.get(i).map(|e| e.which) {

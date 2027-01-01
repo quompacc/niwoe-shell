@@ -16,14 +16,11 @@ use niwoe_scene::keys::{Key, Mods};
 use niwoe_scene::kit::Rect;
 use niwoe_scene::scroll::Scroll;
 use niwoe_tokens::Input;
-use niwoe_ui::Scale;
 
 use super::app::M;
+use super::typing::{clip, plain, Broken, Wish};
 
 const I: Input = Input::DEFAULT;
-/// So many lines go by with a page key.
-const LEAF: usize = 12;
-
 /// A part of the page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Spot {
@@ -43,26 +40,6 @@ pub enum Spot {
     Attach,
     Discard,
     Send,
-}
-
-/// What a key wants beyond the page.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Wish {
-    None,
-    Redraw,
-    Leave,
-    Send,
-    Paste,
-    Copy(String),
-}
-
-/// The text as it was broken last.
-#[derive(Default)]
-struct Broken {
-    text: String,
-    room: f32,
-    scale: Option<Scale>,
-    lines: Vec<Range<usize>>,
 }
 
 pub struct Writing {
@@ -100,21 +77,6 @@ pub struct Writing {
 pub fn new_id() -> i64 {
     let since = SystemTime::now().duration_since(UNIX_EPOCH);
     since.map_or(1, |d| d.as_nanos() as i64)
-}
-
-/// What is typed or pasted into a line, or into the text.
-fn plain(text: &str, lines: bool) -> String {
-    let text = text.replace("\r\n", "\n").replace('\t', "    ");
-    match lines {
-        true => text
-            .chars()
-            .filter(|c| *c == '\n' || !c.is_control())
-            .collect(),
-        false => {
-            let text = text.trim().replace('\n', " ");
-            text.chars().filter(|c| !c.is_control()).collect()
-        }
-    }
 }
 
 impl Writing {
@@ -266,26 +228,11 @@ impl Writing {
             y += gap;
         }
         let mut r = Rect::new(pad, y, room, 0.0);
-        self.break_text(inner(r).w);
+        self.broken.fit(&self.text.text, inner(r).w);
         r.h = area::height(self.broken.lines.len()).max(pane.h - y - pad);
         self.places.push((Spot::Text, r));
         self.height = r.bottom() + pad;
         self.scroll.by(0.0, pane.h, self.height);
-    }
-
-    fn break_text(&mut self, room: f32) {
-        let scale = Some(niwoe_ui::scale::current());
-        let text = &self.text.text;
-        let old = &mut self.broken;
-        if (old.room, old.scale) != (room, scale) {
-            old.lines = area::lines(text, room);
-            (old.room, old.scale) = (room, scale);
-        } else if old.text != *text {
-            old.lines = area::again(text, room, (&old.text, &old.lines));
-        } else {
-            return;
-        }
-        old.text.clone_from(text);
     }
 
     /// Scroll so that the caret is seen.
@@ -359,37 +306,16 @@ impl Writing {
                 self.step(mods.shift);
                 return Wish::Redraw;
             }
-            Key::Char('v') if mods.ctrl => return Wish::Paste,
-            Key::Char('c' | 'x') if mods.ctrl => {
-                let Some(field) = self.field_mut(self.focus) else {
-                    return Wish::None;
-                };
-                let held = field.selected().to_owned();
-                if held.is_empty() {
-                    return Wish::None;
-                }
-                if key == Key::Char('x') {
-                    field.insert("");
-                    self.changed();
-                }
-                return Wish::Copy(held);
-            }
             _ => {}
         }
-        let edit = if long {
-            let place = self.place(Spot::Text).unwrap_or_default();
-            let at = (&self.broken.lines[..], inner(place).w);
-            let one = |k, field: &mut Field| area::key(field, at, k, mods, text);
-            match key {
-                Key::PageUp | Key::PageDown => {
-                    let to = [Key::Down, Key::Up][usize::from(key == Key::PageUp)];
-                    for _ in 0..LEAF {
-                        one(to, &mut self.text);
-                    }
-                    Edit::Moved
-                }
-                _ => one(key, &mut self.text),
+        if let Some((wish, cut)) = clip(self.field_mut(self.focus), key, mods) {
+            if cut {
+                self.changed();
             }
+            return wish;
+        }
+        let edit = if long {
+            self.broken.key(&mut self.text, key, mods, text)
         } else {
             let field = self.field_mut(self.focus);
             field.map_or(Edit::Pass, |f| f.key(key, mods, text))

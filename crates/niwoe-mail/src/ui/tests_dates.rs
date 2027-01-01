@@ -31,6 +31,7 @@ fn happening(event: i64, calendar: i64, title: &str, from: &str, to: &str) -> Ha
         whole_day: from.ends_with("T00:00:00") && to.ends_with("T00:00:00"),
         repeats: false,
         cancelled: false,
+        guests: false,
     }
 }
 
@@ -52,6 +53,7 @@ pub fn january(width: i32, height: i32) -> App {
         name: name.into(),
         color,
         shown: id != 3,
+        writable: id != 3,
     };
     app.heard(News::Dates(0, Kind::Dates, State::Fresh));
     app.heard(News::Calendars(vec![
@@ -386,7 +388,6 @@ fn something_over_the_hours_opens_on_the_page_of_its_day() {
 #[test]
 fn mail_and_calendar_keep_what_is_open() {
     let mut app = january(M.width, M.height);
-    assert!(!app.side().contains(&Target::New));
     app.go_to(Area::Mail);
     assert!(app.side().contains(&Target::New));
     assert!(!app.side().iter().any(|t| matches!(t, Target::Date(_))));
@@ -400,11 +401,14 @@ fn mail_and_calendar_keep_what_is_open() {
 #[test]
 fn calendars_of_several_accounts_have_their_names_over_them() {
     let mut app = january(M.width, M.height);
-    assert_eq!(app.side().len(), 3);
+    assert_eq!(app.side().len(), 4);
     let mut all = app.dates.calendars.clone();
     all[2].account = 1;
     app.heard(News::Calendars(all));
     let owner = |id| Target::Date(When::Owner(id));
     let own = |id| Target::Date(When::Calendar(id));
-    assert_eq!(app.side(), [owner(0), own(1), own(2), owner(1), own(3)]);
+    assert_eq!(
+        app.side(),
+        [Target::New, owner(0), own(1), own(2), owner(1), own(3)]
+    );
 }

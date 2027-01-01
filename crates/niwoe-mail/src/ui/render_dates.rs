@@ -18,6 +18,8 @@ use tiny_skia::{Pixmap, PixmapMut};
 
 use super::app::{App, Target, M};
 use super::dates::{hours, title_of, When, CELLS, D};
+use super::render_plan::plan;
+use super::render_writing::warning;
 use super::{render_hours, render_links};
 
 pub fn dates(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Option<Pixmap>) {
@@ -25,7 +27,11 @@ pub fn dates(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Option<Pi
         return render_links::links(out, app, p);
     }
     head(out, app, p);
+    // In a narrow window the page for one has all the room.
+    let form = app.dates.form.as_ref();
+    let whole = form.is_some() && !app.sheet().beside;
     match app.dates.view {
+        _ if whole => {}
         View::Day | View::Week => render_hours::hours(out, app, p, scratch),
         View::Month => month(out, app, p),
         View::Year => render_hours::year(out, app, p, scratch),
@@ -195,14 +201,21 @@ fn day(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Option<Pixmap>)
         true => Rect::new(page.x, 0.0, 1.0, app.height as f32),
         false => Rect::new(page.x, page.y, page.w, 1.0),
     };
+    if let Some(form) = &app.dates.form {
+        if sheet.beside {
+            hairline(out, p, edge);
+        }
+        return plan(out, app, form, page, (p, scratch));
+    }
     hairline(out, p, edge);
     let at = (list.x, page.y + M.gap_small as f32);
     strong(out, &app.dates.day_title(), M.text, at, list.w, p.text);
-    if app.dates.entries.is_empty() {
+    if app.dates.entries.is_empty() && app.dates.said.is_none() {
         let said = t!("Nothing on this day");
         return text_fit(out, said, M.text, list.x, list.y, list.w, p.text_dim);
     }
     clipped(out, scratch, list, |out| {
+        warning(out, &app.dates.warning, app.dates.scroll.0, p);
         for (i, entry) in app.dates.entries.iter().enumerate() {
             let y = entry.top - app.dates.scroll.0;
             let r = Rect::new(0.0, y, list.w, entry.height);
@@ -239,6 +252,12 @@ fn day(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Option<Pixmap>)
             for line in &entry.more {
                 text_fit(out, line, M.small, x, y, room, p.text);
                 y += line_height(M.small);
+            }
+            let free = app.dates.going.is_none();
+            for (what, word, r) in &entry.tools {
+                let r = Rect::new(r.x, r.y - app.dates.scroll.0, r.w, r.h);
+                let touch = app.touch.on(Target::Date(*what));
+                button(out, r, word, (false, free), touch, p);
             }
         }
     });

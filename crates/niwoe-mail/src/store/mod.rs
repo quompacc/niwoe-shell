@@ -188,6 +188,9 @@ const STEPS: &[&str] = &[
     ) STRICT;
     UPDATE event SET tag = '' WHERE calendar_id IN (SELECT id FROM calendar WHERE kind = 1);
     UPDATE calendar SET tag = NULL WHERE kind = 1;",
+    // Whether the user may put something into it; the server is asked anew
+    // each time.
+    "ALTER TABLE calendar ADD COLUMN writable INTEGER NOT NULL DEFAULT 1;",
 ];
 
 /// Why the database did not do it.

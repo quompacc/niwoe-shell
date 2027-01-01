@@ -174,13 +174,6 @@ pub(super) fn tell_letters(store: &Shared, tell: &dyn Fn(News)) {
     }
 }
 
-/// 32 random digits: the name of a message says nothing about this one.
-fn token() -> std::io::Result<String> {
-    let mut bytes = [0u8; 16];
-    std::fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
-    Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
-}
-
 fn hand_over(store: &Shared, letter: &Letter, from: &Person) -> Result<(), Flaw> {
     let odd = |e: Broken| {
         tracing::warn!("letter: {e}");
@@ -194,7 +187,7 @@ fn hand_over(store: &Shared, letter: &Letter, from: &Person) -> Result<(), Flaw>
         }
         store.letter_files(letter.id).map_err(odd)?
     };
-    let token = token().map_err(|_| Flaw::Odd)?;
+    let token = crate::token::token().map_err(|_| Flaw::Odd)?;
     let now = niwoe_sys::local_time::unix_now();
     let mail: Built = letter::build(letter, from, files, &token, now)?;
     lock(store).hand_over(letter.id, &mail).map_err(odd)?;
