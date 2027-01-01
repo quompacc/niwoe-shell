@@ -1832,6 +1832,7 @@ dependencies = [
  "niwoe-client",
  "niwoe-config",
  "niwoe-i18n",
+ "niwoe-mime",
  "niwoe-scene",
  "niwoe-sys",
  "niwoe-tokens",

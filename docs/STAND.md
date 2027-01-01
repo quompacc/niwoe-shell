@@ -32,7 +32,8 @@ Zustimmung, keine Umgehung der Sperre und kein Ausführen von Code durch fremde 
 - **Nachprüfung der Korrekturen** (Frage des Nutzers nach Nebenwirkungen), davon behoben: Verschwand das Ziel beim
   monatlichen Lesen, galt die Sicherung als beschädigt; ein wegen Speichermangel beendetes restic startete jede Minute
   neu; Tastatur- und Arbeitsflächen-Einstellungen ersetzten eine unlesbare `config.toml` doch; beiseitegelegte Passwörter
-  kommen beim Entsperren zurück oder werden jedes Mal genannt.
+  kommen beim Entsperren zurück oder werden jedes Mal genannt. Der Medienspieler ohne Netz griff nicht, wenn ein
+  Programm die Datei als `file://` übergab (so machen es Mail und Dateien), und hätte den Film mit ihm beendet.
 - **Code:** eine Stelle für versteckte Zeichen, Paketnamen und Speicherabbilder (`niwoe-sys`).
 
 In der VM gesehen (Pakete 0.40.0 eingespielt): Anmeldung mit beiden Kompositoren ohne Warnungen, Ab- und Anmelden,

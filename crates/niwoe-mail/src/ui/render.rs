@@ -238,7 +238,7 @@ fn account(out: &mut PixmapMut, app: &App, p: Palette) {
     );
     if app.removing {
         let r = app.removing_note();
-        let said = t!("Your mail stays at the provider, drafts stay here.");
+        let said = t!("Your mail stays at the provider, drafts here.");
         text_fit(out, said, M.text, r.x, r.y, body.w, p.warning);
     }
     for (target, word, r) in app.buttons() {

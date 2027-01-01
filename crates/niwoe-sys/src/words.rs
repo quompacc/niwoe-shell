@@ -18,6 +18,16 @@ pub fn hidden(c: char) -> bool {
         )
 }
 
+/// A text of strangers in one line without what hides or turns it. The
+/// joiners stay: some scripts and many emoji are written with them.
+pub fn shown(text: &str) -> String {
+    let joiner = |c| matches!(c, '\u{200c}' | '\u{200d}');
+    text.chars()
+        .filter(|c| c.is_control() || joiner(*c) || !hidden(*c))
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect()
+}
+
 /// The longest name of a package.
 pub const PACKAGE_LEN: usize = 96;
 
@@ -33,4 +43,17 @@ pub fn package(name: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'@' | b'+' | b'-' | b'.' | b'_'))
         && !name.contains("..")
         && !name.ends_with(".pkg.tar.zst")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_title_keeps_its_emoji_and_loses_what_hides() {
+        assert_eq!(shown("Donau\u{ad}dampf\u{202e}"), "Donaudampf");
+        assert_eq!(shown("a\nb"), "a b");
+        let family = "👨\u{200d}👩\u{200d}👧";
+        assert_eq!(shown(family), family);
+    }
 }

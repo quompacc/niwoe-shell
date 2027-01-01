@@ -59,22 +59,18 @@ fn main() {
     std::process::exit(1);
 }
 
-/// Everything as it is, but without the net.
-const ALONE: [&str; 6] = [
-    "--dev-bind",
-    "/",
-    "/",
-    "--unshare-net",
-    "--die-with-parent",
-    "--",
-];
+/// Everything as it is, but without the net. The film outlives the program
+/// that started it, such as the mail it came with.
+const ALONE: [&str; 5] = ["--dev-bind", "/", "/", "--unshare-net", "--"];
 
 /// Whether only files are played. What is called "song.mp3" may be a list
 /// of addresses; mpv would call them, and the sender of a mail would know
 /// who listens when. A list that says it is one may: radio works like that.
 fn needs_no_net(files: &[OsString]) -> bool {
     let is_file = |file: &OsString| {
-        let path = Path::new(file);
+        // Programs hand files over as addresses too
+        let named = file.to_str().and_then(niwoe_mime::uri::to_path);
+        let path = named.as_deref().unwrap_or(Path::new(file));
         let kind = path.extension().and_then(|e| e.to_str());
         let list =
             kind.is_some_and(|kind| LISTS.iter().any(|list| kind.eq_ignore_ascii_case(list)));
@@ -83,7 +79,10 @@ fn needs_no_net(files: &[OsString]) -> bool {
     !files.is_empty() && files.iter().all(is_file)
 }
 
-const LISTS: [&str; 5] = ["m3u", "m3u8", "pls", "xspf", "cue"];
+const LISTS: [&str; 14] = [
+    "m3u", "m3u8", "pls", "xspf", "cue", "sdp", "smil", "smi", "asx", "wax", "wvx", "ram", "strm",
+    "mpd",
+];
 
 /// Whether this system lets it be shut off.
 fn can_be_alone() -> bool {
@@ -271,10 +270,20 @@ mod tests {
         };
         let (song, list) = (file("song.mp3"), file("radio.M3U"));
         assert!(needs_no_net(std::slice::from_ref(&song)));
+        let address = |file: &OsString| niwoe_mime::uri::from_path(Path::new(file)).into();
+        assert!(needs_no_net(&[address(&song)]), "as a mail hands it over");
+        assert!(needs_no_net(&[address(&file("ein Lied ä.mp3"))]));
+        assert!(!needs_no_net(&[address(&list)]));
         assert!(!needs_no_net(&[song.clone(), list]));
         assert!(!needs_no_net(&[song, "https://example.org/a.mp3".into()]));
         assert!(!needs_no_net(&[]));
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Closing the mail must not end the film that came with it.
+    #[test]
+    fn a_film_outlives_who_started_it() {
+        assert!(!ALONE.contains(&"--die-with-parent"));
     }
 
     #[test]

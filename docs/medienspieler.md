@@ -16,6 +16,9 @@ mit **mpv**; VLC-Oberflächen hängen an X11.
   „lied.mp3“ heißt, kann eine Liste von Adressen sein; der Absender einer Mail
   erführe sonst, wann sie geöffnet wird. Netz gibt es für Adressen und für
   Dateien, die sich als Liste ausweisen (`m3u`, `pls`, `xspf` …, Webradio).
+  Wer in einen solchen Film eine Adresse zieht, bekommt sie darum nicht geladen;
+  der Player ist dafür neu zu öffnen. Der Film läuft weiter, wenn das Programm
+  endet, aus dem er geöffnet wurde.
 - **Farbwelt:** Das Skript lässt `niwoe-player --other-colors` warten, bis der
   Nutzer andere Farben wählt, und nimmt sie im laufenden Film an.
 - Argumente sind immer Dateien oder Adressen (`--`), nie mpv-Optionen.

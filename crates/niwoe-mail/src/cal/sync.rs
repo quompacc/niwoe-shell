@@ -10,7 +10,7 @@ use url::Url;
 
 use super::dav::{self, Item};
 use super::http::{ask, picture, Ask, Login};
-use super::place::is_home;
+use super::place::{is_home, may_lead};
 use super::{faces, people, Kind, State};
 use crate::accounts::Account;
 use crate::net::Trouble;
@@ -118,7 +118,7 @@ pub(super) fn locked<T>(
 /// Where a link in an answer leads; not to anybody else.
 pub(super) fn link(from: &Url, href: &str) -> Result<Url, Trouble> {
     let to = from.join(href).map_err(|_| Trouble::Answer)?;
-    is_home(from, &to).then_some(to).ok_or(Trouble::Answer)
+    may_lead(from, &to).then_some(to).ok_or(Trouble::Answer)
 }
 
 /// The page that lists the calendars.

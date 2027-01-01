@@ -10,6 +10,7 @@ edition = "2021"
 niwoe-client = { path = "../niwoe-client" }
 niwoe-config = { path = "../niwoe-config" }
 niwoe-i18n = { path = "../niwoe-i18n" }
+niwoe-mime = { path = "../niwoe-mime" }
 niwoe-scene = { path = "../niwoe-scene" }
 niwoe-sys = { path = "../niwoe-sys" }
 niwoe-tokens = { path = "../niwoe-tokens" }
