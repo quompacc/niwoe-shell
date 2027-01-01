@@ -8,7 +8,7 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
-## 0.41.0 (in Arbeit, nicht veröffentlicht)
+## 0.41.0 (veröffentlicht am 01.01.2027)
 
 **Zed gehört zum System** (Wunsch des Nutzers, 01.01.2027): unverändert aus `extra`, wir bauen und patchen nichts. Die
 Shell schreibt Farben und Vorgaben (`theme_export/zed.rs`): keine Nutzungsdaten, keine ungefragt geladenen
