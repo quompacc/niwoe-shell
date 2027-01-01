@@ -8,7 +8,7 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
-## Als Nächstes (noch nicht veröffentlicht)
+## 0.39.0 (01.01.2027)
 
 - **YubiKeys in den Einstellungen** (Wunsch des Nutzers, [yubikey.md](yubikey.md)): Benutzer → YubiKey, Sticks mit Namen
   hinzufügen und einzeln entfernen, je ein Schalter für sudo und den Rechte-Dialog. Ein neuer Stick verlangt immer das

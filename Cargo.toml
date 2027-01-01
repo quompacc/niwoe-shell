@@ -39,7 +39,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.38.3"
+version = "0.39.0"
 license = "GPL-3.0-or-later"
 
 [workspace.dependencies]
