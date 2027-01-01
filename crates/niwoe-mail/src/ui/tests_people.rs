@@ -22,7 +22,7 @@ const CARDS: [&str; 7] = [
     "FN:Ben Muster\nEMAIL:ben@muster.example",
     "FN:Zahnarztpraxis Dr. Weiß\nTEL;type=WORK:030 0000000",
     "FN:Änne Probe\nTEL:030 1111111",
-    "FN:Hafenamt\nORG:Hafenamt\nTEL:030 2222222",
+    "FN:Hafenamt\nORG:Hafenamt\nTITLE:Auskunft\\,Auskunft\nTEL:099-222-22\nTEL:017-022-22222",
     "FN:Theo van der Probe\nEMAIL:theo@probe.example",
     "ORG:Segelmacherei Tuch & Leine\nEMAIL:werft@probe.example",
 ];
@@ -131,10 +131,10 @@ fn a_line_of_the_card_does_what_fits_it() {
     german(|| {
         let mut app = opened(M.width, M.height);
         let labels: Vec<_> = app.people.rows.iter().map(|r| r.label.as_str()).collect();
-        let all = ["Mail · Privat", "Mail · Arbeit", "Telefon · Mobil"];
+        let all = ["Privat", "Arbeit", "Mobil"];
         assert_eq!(labels[..3], all);
         assert_eq!(app.people.rows[6].lines, ["9. Mai"]);
-        assert_eq!(labels[3], "Chat · Signal");
+        assert_eq!(labels[3], "Signal");
         assert_eq!(
             (labels[7], &*app.people.rows[7].lines[0]),
             ("Ehe", "Ben Muster")
@@ -149,6 +149,15 @@ fn a_line_of_the_card_does_what_fits_it() {
         let letter = app.desk.writing.as_ref().unwrap().letter();
         assert_eq!(letter.to, "kasse@verein.example");
     });
+}
+
+#[test]
+fn nothing_of_an_address_is_missing_in_a_small_window() {
+    let app = opened(M.min_width, M.min_height);
+    let first = &app.people.rows[0];
+    assert!(first.lines.len() > 1);
+    assert_eq!(first.lines.concat(), "mara@verein.example");
+    assert_eq!(opened(M.width, M.height).people.rows[0].lines.len(), 1);
 }
 
 #[test]

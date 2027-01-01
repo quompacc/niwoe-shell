@@ -25,6 +25,7 @@ mod tests_change;
 mod tests_dates;
 #[cfg(test)]
 mod tests_server;
+mod tidy;
 pub mod write;
 mod zone;
 

@@ -8,6 +8,16 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
+## Für die nächste Version (noch nicht veröffentlicht)
+
+- **Die Karte eines Kontakts hat Spalten** (Wunsch des Nutzers): links, was es ist, rechts die Angabe, je Art eine
+  Fläche mit Symbol, größeres Bild. In Vorschaubildern gesehen, hell, dunkel, breit und schmal.
+- **Zerteilte Nummern und doppelte Firmen werden beim Anzeigen geradegezogen** (Meldung des Nutzers, `cal/tidy.rs`):
+  Manche Programme haben deutsche Nummern nach amerikanischem Muster gespeichert („017-000-00000“). Auf dem Server
+  ändert sich nichts. Festnetznummern bleiben danach ohne Trennung, weil die Vorwahl sich nicht sicher erkennen lässt.
+- **0.38.0 beim Nutzer:** Termine aus iCloud und alle Ansichten laufen, gestaltete Mails wachsen mit. Anlegen mit
+  iCloud hat er noch nicht probiert.
+
 ## 0.38.0 (veröffentlicht am 01.01.2027)
 
 - **Termine anlegen, ändern und löschen** (Wunsch des Nutzers), auch ganztägig und mit Wiederholung; Einzelheiten und

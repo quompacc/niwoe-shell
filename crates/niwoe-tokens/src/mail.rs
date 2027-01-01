@@ -50,6 +50,9 @@ pub struct Mail {
     pub line_gap: i32,
     pub card_radius: i32,
     pub card_pad: i32,
+    /// A line of an open contact: over and under it, and what it is.
+    pub card_line: i32,
+    pub label: i32,
     /// A server that is shown, not written.
     pub server: i32,
     /// The room of the port and of the encryption.
@@ -86,11 +89,13 @@ impl Mail {
         read_min: 400,
         contact: 56,
         initials: 36,
-        initials_open: 64,
+        initials_open: 80,
         page_max: 760,
         line_gap: 4,
         card_radius: Radius::DEFAULT.lg,
         card_pad: S.lg,
+        card_line: 11,
+        label: 150,
         server: 52,
         port: 76,
         security: 116,

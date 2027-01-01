@@ -8,6 +8,7 @@ use calcard::vcard::{
 };
 use calcard::{Entry, Parser};
 
+use super::tidy;
 use crate::clean::{clean_lines, clean_text};
 
 /// The longest one line may be, and a note.
@@ -144,7 +145,14 @@ pub fn read((id, book): (i64, i64), raw: &str) -> Option<Contact> {
     }
     let line = |property| {
         let entry = card.property(&property);
-        entry.map_or(String::new(), |e| parts(e).join(" · "))
+        let mut all: Vec<String> = Vec::new();
+        for part in entry.into_iter().flat_map(parts) {
+            let part = tidy::once(&part);
+            if !part.is_empty() && !all.contains(&part) {
+                all.push(part);
+            }
+        }
+        all.join(" · ")
     };
     let mut ways: Vec<Way> = card.entries.iter().filter_map(|e| way(&card, e)).collect();
     ways.sort_by_key(|w| w.by);
@@ -229,7 +237,7 @@ fn way(card: &VCard, entry: &VCardEntry) -> Option<Way> {
         VCardProperty::Tel => {
             let said = first();
             let number = said.strip_prefix("tel:").unwrap_or(&said);
-            (By::Phone, number.to_owned())
+            (By::Phone, tidy::number(number))
         }
         VCardProperty::Adr => (By::Address, address(entry)),
         VCardProperty::Url => (By::Web, first()),
@@ -237,7 +245,10 @@ fn way(card: &VCard, entry: &VCardEntry) -> Option<Way> {
         _ if is(entry, "X-SOCIALPROFILE") => return chat(entry),
         _ => return None,
     };
-    let label = label(card, entry);
+    let label = match label(card, entry) {
+        Label::None if by == By::Phone && tidy::mobile(&value) => Label::Mobile,
+        label => label,
+    };
     (!value.is_empty()).then_some(Way { by, label, value })
 }
 
@@ -389,6 +400,15 @@ mod tests {
         );
         assert!(all.has("bootshaus MARA") && all.has("0170 ".trim_start_matches('0')));
         assert!(!all.has("mara otto"));
+    }
+
+    #[test]
+    fn what_a_program_cut_up_is_put_right() {
+        let all = card("FN:Bo Probe\nORG:Bauhof \\,Bauhof;Bauhof\nTEL:017-000-00000").unwrap();
+        assert_eq!(all.company, "Bauhof");
+        let way = &all.ways[0];
+        assert_eq!((&way.label, &*way.value), (&Label::Mobile, "0170 0000000"));
+        assert!(all.has("01700000000"));
     }
 
     #[test]

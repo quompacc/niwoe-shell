@@ -17,7 +17,7 @@ use niwoe_ui::effect::Symbol;
 use tiny_skia::{Pixmap, PixmapMut};
 
 use super::app::{App, Target, M};
-use super::people::{initials, name_of, Row, Who};
+use super::people::{columns, initials, name_of, Row, Who};
 use super::render_links;
 use super::render_mails::Scratch;
 
@@ -184,10 +184,11 @@ fn card(out: &mut PixmapMut, app: &App, contact: &Contact, p: Palette, scratch: 
     let x = sign.right() + M.gap as f32;
     let room = head.right() - x;
     let also = [&contact.role, &contact.company].into_iter();
-    let also: Vec<&str> = also
-        .map(String::as_str)
+    let also = also.map(String::as_str);
+    let mut also: Vec<&str> = also
         .filter(|s| !s.is_empty() && *s != contact.name)
         .collect();
+    also.dedup();
     let (a, b) = (line_height(M.title), line_height(M.text));
     let height = if also.is_empty() { a } else { a + b };
     let y = (head.middle() - height / 2.0).round();
@@ -199,8 +200,12 @@ fn card(out: &mut PixmapMut, app: &App, contact: &Contact, p: Palette, scratch: 
         return;
     }
     clipped(out, &mut scratch.read, list, |out| {
-        let whole = Rect::new(0.0, -people.card.0, list.w, people.height);
-        round_fill(out, whole, M.card_radius as f32, FileDialog::fill(p));
+        for kind in people.rows.chunk_by(|_, next| next.sign.is_none()) {
+            let (top, end) = (kind[0].top, &kind[kind.len() - 1]);
+            let height = end.top + end.height - top;
+            let ground = Rect::new(0.0, top - people.card.0, list.w, height);
+            round_fill(out, ground, M.card_radius as f32, FileDialog::fill(p));
+        }
         for (i, row) in people.rows.iter().enumerate() {
             let r = Rect::new(0.0, row.top - people.card.0, list.w, row.height);
             if r.bottom() > 0.0 && r.y < list.h {
@@ -224,30 +229,25 @@ fn line(
     p: Palette,
 ) {
     let (pad, icon) = (M.card_pad as f32, M.icon as f32);
-    if i > 0 {
-        let line = Rect::new(r.x + pad, r.y, r.w - 2.0 * pad, 1.0);
+    let [(word, wide), (said, _)] = columns(r.w);
+    if row.sign.is_none() {
+        let line = Rect::new(r.x + word, r.y, r.w - word - pad, 1.0);
         round_fill(out, line, 0.0, FileDialog::selected(p));
     }
     let touch = app.touch.on(Target::Who(Who::Row(i)));
     if let Some(color) = state_fill(p, false, touch.0, touch.1) {
         round_fill(out, r, M.card_radius as f32, color);
     }
-    symbol(out, row.sign, p.text_dim, M.icon, r.x + pad, r.middle());
-    let x = r.x + 2.0 * pad + icon;
-    let mut y = r.y + M.gap_small as f32;
-    for said in &row.lines {
-        text(out, said, M.text, x, y, p.text);
+    let mut y = r.y + M.card_line as f32;
+    let middle = y + line_height(M.text) / 2.0;
+    if let Some(sign) = row.sign {
+        symbol(out, sign, p.accent, M.icon, r.x + pad, middle);
+    }
+    text_fit(out, &row.label, M.text, r.x + word, y, wide, p.text_dim);
+    for line in &row.lines {
+        text(out, line, M.text, r.x + said, y, p.text);
         y += line_height(M.text);
     }
-    text_fit(
-        out,
-        &row.label,
-        M.small,
-        x,
-        y,
-        r.right() - x - pad,
-        p.text_dim,
-    );
     // What a press does, and that it did.
     let copied = app.people.copied == Some(i);
     let way = row.way.and_then(|w| contact.ways.get(w));

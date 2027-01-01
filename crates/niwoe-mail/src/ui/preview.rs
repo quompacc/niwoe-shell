@@ -45,7 +45,7 @@ fn doing(connection: Connection, first: bool, kept: u32, why: Option<Trouble>) -
 fn preview() {
     let dir = std::env::var_os("NIWOE_MAIL_PREVIEW").map(PathBuf::from);
     type Page = fn() -> App;
-    let pages: [(&str, Page); 44] = [
+    let pages: [(&str, Page); 45] = [
         ("adresse", || App::new(Ok(Accounts::default()))),
         ("adresse-falsch", || {
             let mut a = App::new(Ok(Accounts::default()));
@@ -214,6 +214,11 @@ fn preview() {
         ("termin-fehlt", || tests_plan::failed(M.width, M.height)),
         ("kontakte", || tests_people::contacts(M.width, M.height)),
         ("kontakte-offen", || tests_people::opened(M.width, M.height)),
+        ("kontakte-firma", || {
+            let mut app = tests_people::contacts(M.width, M.height);
+            app.use_who(super::people::Who::Contact(4));
+            app
+        }),
         ("unlesbar", || {
             App::new(Err("expected `=` at line 3".into()))
         }),

@@ -34,15 +34,27 @@ pub enum Who {
     Back,
 }
 
-/// A line of the open card.
+/// A line of the open card: what it is on the left, then what it says.
 pub struct Row {
-    pub sign: Symbol,
+    /// Only at the first of its kind, which begins a ground of its own.
+    pub sign: Option<Symbol>,
     pub label: String,
     pub lines: Vec<String>,
     /// Which way it is, if a press does something.
     pub way: Option<usize>,
     pub top: f32,
     pub height: f32,
+}
+
+/// Where the word and what it says begin, and how wide they are.
+pub fn columns(width: f32) -> [(f32, f32); 2] {
+    let pad = M.card_pad as f32;
+    let word = 2.0 * pad + M.icon as f32;
+    let wide = (M.label as f32).min((width - word) / 3.0);
+    let said = word + wide + pad;
+    // A sign at the end says what a press does.
+    let room = width - said - 2.0 * pad - M.icon as f32;
+    [(word, wide), (said, room)]
 }
 
 #[derive(Default)]
@@ -85,19 +97,24 @@ impl People {
             (self.rows, self.height) = (Vec::new(), 0.0);
             return;
         };
-        let room = width - 3.0 * M.card_pad as f32 - 2.0 * M.icon as f32;
-        let (line, small) = (line_height(M.text), line_height(M.small));
+        let [_, (_, room)] = columns(width);
+        let line = line_height(M.text);
         let mut rows = Vec::new();
+        let mut last = None;
         let mut top = 0.0;
         let mut add = |sign, label: String, text: &str, way| {
             let said = text.lines().flat_map(|l| match l.trim().is_empty() {
                 true => vec![String::new()],
-                false => wrap(l, M.text, room),
+                false => wrap(&parted(l, room), M.text, room),
             });
             let lines: Vec<String> = said.collect();
-            let height = lines.len() as f32 * line + small + 2.0 * M.gap_small as f32;
+            let height = lines.len() as f32 * line + 2.0 * M.card_line as f32;
+            let first = last.replace(sign) != Some(sign);
+            if first && !rows.is_empty() {
+                top += M.gap_small as f32;
+            }
             rows.push(Row {
-                sign,
+                sign: first.then_some(sign),
                 label,
                 lines,
                 way,
@@ -110,15 +127,12 @@ impl People {
             let (sign, kind) = match way.by {
                 By::Mail => (Symbol::Mail, t!("Mail")),
                 By::Phone => (Symbol::Phone, t!("Phone")),
-                By::Chat => (Symbol::User, t!("Chat")),
-                By::Address => (Symbol::Document, t!("Address##contact")),
+                By::Chat => (Symbol::Send, t!("Chat")),
+                By::Address => (Symbol::Home, t!("Address##contact")),
                 By::Web => (Symbol::Globe, t!("Website")),
             };
-            let label = match label_word(&way.label) {
-                Some(word) => format!("{kind} · {word}"),
-                None => kind.to_owned(),
-            };
-            add(sign, label, &way.value, Some(i));
+            let label = label_word(&way.label).unwrap_or(kind);
+            add(sign, label.into(), &way.value, Some(i));
         }
         if let Some(day) = contact.birthday {
             add(
@@ -140,10 +154,33 @@ impl People {
             add(Symbol::User, t!("Nickname").into(), &contact.nick, None);
         }
         if !contact.note.is_empty() {
-            add(Symbol::Pencil, t!("Note").into(), &contact.note, None);
+            add(Symbol::TextLines, t!("Note").into(), &contact.note, None);
         }
         (self.rows, self.height) = (rows, top);
     }
+}
+
+/// With a space in every word that is wider than `room`, so that it goes on
+/// in the next line and nothing of an address is missing.
+fn parted(line: &str, room: f32) -> String {
+    let fits = |s: &str| niwoe_ui::measure_text(s, M.text).0 as f32 <= room;
+    let mut out: Vec<&str> = Vec::new();
+    for mut word in line.split_whitespace() {
+        while !fits(word) {
+            let ends = word.char_indices().map(|(i, c)| (i + c.len_utf8(), c));
+            let held = ends.take_while(|(end, _)| fits(&word[..*end]));
+            let held: Vec<(usize, char)> = held.collect();
+            let good = held.iter().rfind(|(_, c)| "@/.-_".contains(*c));
+            let Some((end, _)) = good.or(held.last()) else {
+                break;
+            };
+            let (now, then) = word.split_at(*end);
+            out.push(now);
+            word = then;
+        }
+        out.push(word);
+    }
+    out.join(" ")
 }
 
 fn label_word(label: &Label) -> Option<&str> {
