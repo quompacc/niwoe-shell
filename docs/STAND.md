@@ -8,6 +8,16 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
+## Für die nächste Version (noch nicht veröffentlicht)
+
+- **Die Lautstärkeanzeige kommt nur noch, wenn jemand dreht** (Meldung des Nutzers, 31.12.2026). Bluetooth-Kopfhörer
+  wechseln beim Aufnehmen in den Headset-Modus mit eigener Lautstärke; der Ausgang kommt mit derselben Nummer zurück,
+  und die Shell hielt das für eine Änderung von Hand. Zwei Sekunden nach dem Kommen oder Gehen eines Geräts oder Stroms
+  zeigt sie jetzt nichts. Im Probemodus mit nachgestellten Ausgängen gesehen, mit echten Kopfhörern noch nicht.
+  Die Tasten nahm die Anzeige nie weg, Klicks auf ihre Stelle fängt sie ab (ihr Regler lässt sich ziehen).
+- **`zbus` 5.19.3** (RUSTSEC-2026-0752, 31.12.2026): ein Dienst konnte sich verklemmen. `niwoe-pkgd` war nicht
+  betroffen (legt Objekte nur beim Start an), `niwoe-portal` schon, aber nur aus der eigenen Sitzung.
+
 ## 0.37.1 (veröffentlicht am 31.12.2026)
 
 - **Fotos der Kontakte** (Wunsch des Nutzers; in der VM gesehen, auch der Umstieg von 0.37.0), dazu Chat- und Netzwerknamen, Jahrestage, Angehörige und Spitzname, die die
