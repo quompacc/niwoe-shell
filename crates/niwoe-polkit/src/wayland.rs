@@ -19,8 +19,8 @@ use tracing::{debug, info, warn};
 use wayland_client::{
     delegate_noop,
     protocol::{
-        wl_buffer, wl_compositor, wl_keyboard, wl_output, wl_pointer, wl_region, wl_registry,
-        wl_seat, wl_shm, wl_shm_pool, wl_surface,
+        wl_buffer, wl_callback, wl_compositor, wl_keyboard, wl_output, wl_pointer, wl_region,
+        wl_registry, wl_seat, wl_shm, wl_shm_pool, wl_surface,
     },
     Connection, Dispatch, EventQueue, QueueHandle, WEnum,
 };
@@ -32,6 +32,7 @@ use xkbcommon::xkb;
 use zeroize::Zeroizing;
 
 use crate::ask::{typed, Answer, Kind, Question, Typed};
+use crate::auth::Line;
 use crate::dbus::{AuthRequest, Identity, Outcome};
 use crate::ui;
 use niwoe_i18n::t;
@@ -47,6 +48,8 @@ pub struct PamResult {
 
 /// What an attempt says, in the order it happens.
 pub enum Said {
+    /// The dialog has been on the screen for a moment.
+    Seen,
     /// A YubiKey waits to be touched.
     Touch,
     /// It was not: the password is asked for.
@@ -103,10 +106,12 @@ pub struct ActiveAuth {
     /// An attempt runs already and takes the password here.
     pub answer: Option<mpsc::Sender<Zeroizing<String>>>,
     pub retries: u32,
-    /// When the first frame was committed; keys before then plus
+    /// When the first picture was on the screen; keys before then plus
     /// [`KEY_GRACE`] are dropped.
     pub shown_at: Option<Instant>,
     pub reply: Option<tokio::sync::oneshot::Sender<Outcome>>,
+    /// To the helper that asks PAM.
+    pub line: Line,
     /// Set when it is not polkit who asks.
     pub asked: Option<Asked>,
     /// What the dialog says about a refused password.
@@ -150,6 +155,8 @@ struct PopupSurface {
     width: u32,
     height: u32,
     configured: bool,
+    /// The compositor was asked to say when it can be seen.
+    awaited: bool,
     shm: Option<niwoe_sys::shm::Mapping>,
     buffer: Option<wl_buffer::WlBuffer>,
 }

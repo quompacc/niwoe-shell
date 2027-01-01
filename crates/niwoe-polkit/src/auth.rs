@@ -30,9 +30,10 @@
 // hanging.
 
 use std::io::{BufRead, BufReader, Read, Write};
+use std::net::Shutdown;
 use std::os::unix::net::UnixStream;
 use std::process::{Child, Command, Stdio};
-use std::sync::mpsc;
+use std::sync::{mpsc, Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use zeroize::Zeroizing;
@@ -57,12 +58,52 @@ fn find_helper() -> Option<&'static str> {
 /// Arch, where the program has no setuid bit). The folder belongs to root.
 const HELPER_SOCKET: &str = "/run/polkit/agent-helper.socket";
 
+/// The way to end a helper from outside. It waits as root for a password
+/// that nobody will type any more, and systemd only allows so many of them.
+#[derive(Clone, Default)]
+pub struct Line(Arc<Mutex<(Option<UnixStream>, bool)>>);
+
+impl Line {
+    fn lock(&self) -> MutexGuard<'_, (Option<UnixStream>, bool)> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Nobody needs an answer any more, now or later.
+    pub fn hang_up(&self) {
+        let mut line = self.lock();
+        line.1 = true;
+        if let Some(socket) = line.0.take() {
+            let _ = socket.shutdown(Shutdown::Both);
+        }
+    }
+
+    /// Whether it is still wanted.
+    fn connect(&self, socket: UnixStream) -> bool {
+        let mut line = self.lock();
+        line.0 = Some(socket);
+        !line.1
+    }
+}
+
+/// Ends the connection whichever way the attempt ends: a copy of it is held
+/// by the thread that reads.
+struct HangUp(Option<UnixStream>);
+
+impl Drop for HangUp {
+    fn drop(&mut self) {
+        if let Some(socket) = &self.0 {
+            let _ = socket.shutdown(Shutdown::Both);
+        }
+    }
+}
+
 /// A helper that waits for the password: what it says, what it hears, and the
 /// process when it is ours.
 struct Helper {
     says: Box<dyn Read + Send>,
     hears: Box<dyn Write>,
     child: Option<Child>,
+    socket: Option<UnixStream>,
 }
 
 /// Through systemd's socket, else by starting the setuid program, as polkit's
@@ -72,9 +113,10 @@ fn open(username: &str, cookie: &str) -> std::io::Result<Helper> {
         let mut hears = socket.try_clone()?;
         write!(hears, "{username}\n{cookie}\n")?;
         return Ok(Helper {
-            says: Box::new(socket),
+            says: Box::new(socket.try_clone()?),
             hears: Box::new(hears),
             child: None,
+            socket: Some(socket),
         });
     }
     let helper = find_helper().ok_or(std::io::ErrorKind::NotFound)?;
@@ -96,6 +138,7 @@ fn open(username: &str, cookie: &str) -> std::io::Result<Helper> {
         says: Box::new(says),
         hears: Box::new(hears),
         child: Some(child),
+        socket: None,
     })
 }
 
@@ -109,6 +152,7 @@ fn open(username: &str, cookie: &str) -> std::io::Result<Helper> {
 pub fn authenticate_via_helper(
     username: &str,
     cookie: &str,
+    line: &Line,
     password: impl Fn() -> Option<Zeroizing<String>>,
     touch: impl Fn(),
 ) -> bool {
@@ -120,6 +164,7 @@ pub fn authenticate_via_helper(
         says: stdout,
         hears: mut stdin,
         mut child,
+        socket,
     } = match open(username, cookie) {
         Ok(helper) => helper,
         Err(error) => {
@@ -127,6 +172,11 @@ pub fn authenticate_via_helper(
             return false;
         }
     };
+    let ours = socket.as_ref().and_then(|s| s.try_clone().ok());
+    let _end = HangUp(socket);
+    if ours.is_some_and(|socket| !line.connect(socket)) {
+        return false;
+    }
     let (line_tx, line_rx) = mpsc::channel::<Result<Option<String>, String>>();
     std::thread::spawn(move || {
         let mut reader = BufReader::new(stdout);
@@ -228,6 +278,17 @@ fn finish(child: &mut Option<Child>, kill: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hanging_up_ends_the_helper_also_when_it_comes_late() {
+        let (ours, mut helper) = UnixStream::pair().unwrap();
+        let line = Line::default();
+        assert!(line.connect(ours.try_clone().unwrap()));
+        line.hang_up();
+        // `ours` is still open, like the copy of the thread that reads.
+        assert_eq!(helper.read(&mut [0; 1]).unwrap(), 0);
+        assert!(!line.connect(ours));
+    }
 
     #[test]
     fn helper_candidates_start_with_void_path() {

@@ -29,6 +29,10 @@ use crate::wayland::{AppState, PamResult};
 type Failure = Box<dyn std::error::Error>;
 
 fn main() -> Result<(), Failure> {
+    // Passwords are typed here.
+    if let Err(error) = niwoe_sys::limits::keep_to_itself() {
+        eprintln!("niwoe-polkit-agent: {error}");
+    }
     let called = std::env::args_os().next().unwrap_or_default();
     if std::path::Path::new(&called).ends_with("niwoe-pinentry") {
         // Without a word on stdout: gpg-agent reads there.
@@ -45,7 +49,7 @@ fn main() -> Result<(), Failure> {
         .with_writer(niwoe_sys::stdio::QuietStdout::default)
         .log_internal_errors(false)
         .init();
-    niwoe_sys::panic_log::install("niwoe-polkit-agent", "polkit-panic.log");
+    niwoe_sys::panic_log::install_silent("niwoe-polkit-agent", "polkit-panic.log");
     let Some(_agent_lock) = singleton::acquire()? else {
         info!("NIWOE Polkit agent is already running; leaving it registered");
         return Ok(());

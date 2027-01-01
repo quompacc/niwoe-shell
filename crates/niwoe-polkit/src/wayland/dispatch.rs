@@ -199,6 +199,21 @@ macro_rules! ignore_events {
     };
 }
 
+impl Dispatch<wl_callback::WlCallback, String> for AppState {
+    fn event(
+        state: &mut Self,
+        _: &wl_callback::WlCallback,
+        event: wl_callback::Event,
+        cookie: &String,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let wl_callback::Event::Done { .. } = event {
+            state.on_shown(cookie);
+        }
+    }
+}
+
 ignore_events!(wl_shm::WlShm);
 ignore_events!(wl_buffer::WlBuffer);
 ignore_events!(wl_surface::WlSurface);

@@ -51,7 +51,12 @@ impl AppState {
         // theme switches in the shell (config rewrite) take effect on
         // the next popup, not on next agent restart.
         self.reload_theme();
-        let identity = req.identities.first().cloned().unwrap_or(Identity {
+        // The password of the one who sits here, when that counts.
+        // SAFETY: geteuid always succeeds.
+        let me = unsafe { libc::geteuid() };
+        let own = req.identities.iter().find(|who| who.uid == me);
+        let first = own.or(req.identities.first()).cloned();
+        let identity = first.unwrap_or(Identity {
             uid: 0,
             username: "root".to_string(),
             shown: "root".to_string(),
@@ -81,6 +86,7 @@ impl AppState {
             retries: 0,
             shown_at: None,
             reply: Some(req.reply),
+            line: Line::default(),
             asked: None,
             wrong: t!("Wrong password").to_owned(),
         });
@@ -123,6 +129,7 @@ impl AppState {
             retries: 0,
             shown_at: None,
             reply: None,
+            line: Line::default(),
             asked: Some(Asked {
                 kind: question.kind,
                 first: None,
@@ -204,6 +211,12 @@ impl AppState {
             return;
         }
         let ok = match result.said {
+            Said::Seen => {
+                if active.status != ui::Status::Checking {
+                    self.ask_key();
+                }
+                return;
+            }
             Said::Touch => {
                 active.touch = true;
                 return;
@@ -236,6 +249,7 @@ impl AppState {
 
     fn finish(&mut self, outcome: Outcome, qh: &QueueHandle<Self>) {
         if let Some(mut active) = self.active.take() {
+            active.line.hang_up();
             if let Some(reply) = active.reply.take() {
                 let _ = reply.send(outcome);
             }
@@ -316,6 +330,7 @@ impl AppState {
             width,
             height,
             configured: false,
+            awaited: false,
             shm: None,
             buffer: None,
         });
@@ -403,14 +418,28 @@ impl AppState {
             popup.scale.apply_part(shown.size, shown.part);
             popup.surface.attach(Some(buf), 0, 0);
             popup.surface.damage_buffer(0, 0, w as i32, h as i32);
-            popup.surface.commit();
-            if let Some(active) = self.active.as_mut() {
-                // Only now: nobody shall touch the key for what is not seen.
-                if active.shown_at.replace(active.shown_at.unwrap_or_else(Instant::now)).is_none() {
-                    self.ask_key();
-                }
+            if !std::mem::replace(&mut popup.awaited, true) {
+                popup.surface.frame(qh, active.cookie.clone());
             }
+            popup.surface.commit();
         }
+    }
+
+    /// The dialog of `cookie` is on the screen. Behind the lock screen the
+    /// compositor does not say so, and nobody shall touch the key or type
+    /// for what is not seen. The key, too, waits for [`KEY_GRACE`]: a second
+    /// touch may still be meant for the dialog before.
+    fn on_shown(&mut self, cookie: &str) {
+        let Some(active) = self.active.as_mut().filter(|a| a.cookie == cookie) else {
+            return;
+        };
+        active.shown_at = Some(Instant::now());
+        let (tx, cookie) = (self.pam_tx.clone(), cookie.to_owned());
+        std::thread::spawn(move || {
+            std::thread::sleep(KEY_GRACE);
+            let said = Said::Seen;
+            let _ = tx.send(PamResult { cookie, said });
+        });
     }
 
     /// Hands the password on, by Enter or the arrow. Whether it did.
@@ -468,7 +497,7 @@ impl AppState {
             return;
         };
         let (username, cookie) = (active.identity.username.clone(), active.cookie.clone());
-        let tx = self.pam_tx.clone();
+        let (tx, line) = (self.pam_tx.clone(), active.line.clone());
         std::thread::spawn(move || {
             let say = |said| {
                 let cookie = cookie.clone();
@@ -479,7 +508,7 @@ impl AppState {
                 given.recv().ok()
             };
             let touch = || say(Said::Touch);
-            let ok = crate::auth::authenticate_via_helper(&username, &cookie, password, touch);
+            let ok = crate::auth::authenticate_via_helper(&username, &cookie, &line, password, touch);
             say(Said::Done(ok));
         });
     }
