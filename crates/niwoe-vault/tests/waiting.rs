@@ -5,7 +5,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
 use niwoe_vault::change::{Change, Filled, Folder};
-use niwoe_vault::{cipher, fields, Error, Unlock, Vault};
+use niwoe_vault::{cipher, fields, Error, NotTaken, Unlock, Vault};
 use zeroize::Zeroizing;
 
 const UNLOCK: Unlock = Unlock {
@@ -144,6 +144,58 @@ fn another_database_or_another_password_leaves_it_alone() {
     };
     let mut there = place.open();
     there.rekey("only a test", &new).unwrap();
-    assert!(matches!(there.take_waiting(), Err(Error::WrongKey)));
-    assert!(vault.waiting_place().exists());
+    assert!(matches!(
+        there.take_waiting(),
+        Err(NotTaken {
+            error: Error::WrongKey,
+            ..
+        })
+    ));
+    assert!(!vault.waiting_place().exists(), "set aside");
+}
+
+/// Another device gave the database a new password while something waited
+/// here. Nothing that follows may take the only copy away.
+#[test]
+fn what_cannot_be_taken_in_outlives_every_later_save() {
+    let place = Place::new("aside");
+    let mut vault = place.make();
+    add(&mut vault, "Bank", "typed");
+    vault.wait().unwrap();
+    let new = Unlock {
+        password: "a new one",
+        ..UNLOCK
+    };
+    place.open().rekey("only a test", &new).unwrap();
+
+    let kept = place.0.join("kept");
+    let mut vault = Vault::open(&place.file(), &new, &kept).unwrap();
+    let aside = vault.take_waiting().unwrap_err().place;
+    add(&mut vault, "Post", "later");
+    vault.wait().unwrap();
+    vault.wait().unwrap();
+    vault.save().unwrap();
+    vault.forget_waiting();
+    assert!(!vault.waiting_place().exists());
+    assert_eq!(
+        passwords(&Vault::open(&aside, &UNLOCK, &kept).unwrap()),
+        ["typed"]
+    );
+}
+
+/// Two windows of time: what one put there, the other neither removes nor
+/// writes over.
+#[test]
+fn only_its_own_copy_is_removed() {
+    let place = Place::new("own");
+    let mut first = place.make();
+    let mut second = place.open();
+    add(&mut first, "Bank", "first");
+    add(&mut second, "Post", "second");
+    first.wait().unwrap();
+    second.wait().unwrap();
+    first.forget_waiting();
+    assert!(second.waiting_place().exists());
+    let folder = second.waiting_place().parent().unwrap().to_owned();
+    assert_eq!(fs::read_dir(folder).unwrap().count(), 2);
 }

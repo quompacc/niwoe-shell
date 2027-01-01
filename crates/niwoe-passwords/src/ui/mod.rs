@@ -83,15 +83,16 @@ const WINDOW: Kind = Kind {
 pub enum Got {
     /// And what came of changes that waited at home.
     Opened(
-        Result<(Box<Vault>, Result<bool, niwoe_vault::Error>), niwoe_vault::Error>,
+        Result<(Box<Vault>, Result<bool, niwoe_vault::NotTaken>), niwoe_vault::Error>,
         Zeroizing<String>,
     ),
     /// The password is sealed for the next time, and the names of all keys.
     Sealed(u32, PathBuf, Result<Sealed, Trouble>, Vec<String>),
     /// What the key gave back for a touch.
     Touched(u32, Result<Zeroizing<String>, Trouble>),
-    /// If not, whether what was typed waits at home.
-    Saved(Result<Saved, (niwoe_vault::Error, bool)>),
+    /// If not, whether what was typed waits at home, and whether something
+    /// did before.
+    Saved(Result<Saved, (niwoe_vault::Error, bool, bool)>),
     Pasted(Zeroizing<String>),
     /// The user chose a file, or none.
     Database(Option<PathBuf>),
@@ -247,7 +248,7 @@ impl Ui {
                 match opened {
                     Ok((vault, waited)) => {
                         self.app.settings.save();
-                        let said = work::waited(&waited, &vault);
+                        let said = work::waited(&waited);
                         self.app.open(*vault);
                         self.alive();
                         if let Some(said) = said {

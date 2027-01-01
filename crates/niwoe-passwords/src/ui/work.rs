@@ -7,7 +7,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 
 use niwoe_i18n::t;
-use niwoe_vault::{cipher, key_file, Error, Unlock, Vault};
+use niwoe_vault::{cipher, key_file, Error, NotTaken, Unlock, Vault};
 use zeroize::Zeroizing;
 
 use super::app::State;
@@ -49,6 +49,18 @@ impl Ui {
             return;
         };
         if std::mem::replace(&mut self.saving, true) {
+            if let (Job::Put(change), true) = (job, leaving) {
+                // The server may never answer the one before.
+                let mut vault = open.vault.clone();
+                in_thread("put-away", move || {
+                    vault.put(&change);
+                    if !vault.asks_stick() {
+                        if let Err(e) = vault.wait() {
+                            tracing::warn!("not kept at home: {e}");
+                        }
+                    }
+                });
+            }
             return self.tell(t!("Another change is still being saved").into());
         }
         let mut vault = Box::new(open.vault.clone());
@@ -58,6 +70,8 @@ impl Ui {
         self.follow_touch();
         in_thread("save", move || {
             let waits = Cell::new(false);
+            // Something older waits there too: it may not go with this.
+            let older = vault.waits();
             let saved = answered(|| {
                 let typed = matches!(job, Job::Put(_));
                 if let Job::Key(new) = job {
@@ -110,11 +124,11 @@ impl Ui {
                     key: None,
                 })
             });
-            let _ = got.send(Got::Saved(saved.map_err(|e| (e, waits.get()))));
+            let _ = got.send(Got::Saved(saved.map_err(|e| (e, waits.get(), older))));
         });
     }
 
-    pub(super) fn saved(&mut self, saved: Result<Saved, (Error, bool)>) {
+    pub(super) fn saved(&mut self, saved: Result<Saved, (Error, bool, bool)>) {
         self.saving = false;
         let closing = std::mem::take(&mut self.closing);
         match saved {
@@ -138,9 +152,11 @@ impl Ui {
                     });
                 }
             }
-            Err((e, waits)) => {
+            Err((e, waits, older)) => {
                 tracing::warn!("not saved: {e}, waits at home: {waits}");
-                self.app.still_typed();
+                if waits && !older {
+                    self.app.still_typed();
+                }
                 if let State::Locked(locked) = &mut self.app.state {
                     locked.error = Some(match waits {
                         true => t!("Not in the file yet, kept here encrypted").into(),
@@ -296,13 +312,12 @@ fn write(vault: &mut Vault, typed: bool, leaving: bool, waits: &Cell<bool>) -> R
 }
 
 /// What came of changes that waited at home, for people.
-pub(super) fn waited(waited: &Result<bool, Error>, vault: &Vault) -> Option<String> {
+pub(super) fn waited(waited: &Result<bool, NotTaken>) -> Option<String> {
     match waited {
         Ok(false) => None,
         Ok(true) => Some(t!("Saved what you typed before it locked").into()),
-        Err(e) => {
-            tracing::warn!("what waited was not written: {e}");
-            let place = vault.waiting_place();
+        Err(NotTaken { error, place }) => {
+            tracing::warn!("what waited was not written: {error}");
             Some(t!(
                 "Typed before it locked, still only here: {place}",
                 place = place.display()

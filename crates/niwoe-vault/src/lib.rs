@@ -25,3 +25,4 @@ pub use keepass::db::{fields, Entry, EntryId, EntryRef, GroupId, GroupRef, Value
 pub use keepass::Database;
 pub use stick::Stick;
 pub use vault::{Error, Unlock, Vault};
+pub use waiting::NotTaken;

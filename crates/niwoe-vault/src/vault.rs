@@ -10,6 +10,7 @@ use std::io::{self, Read};
 use std::os::unix::fs::OpenOptionsExt;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 use keepass::config::DatabaseConfig;
 use keepass::db::{DatabaseOpenError, DatabaseSaveError, EntryId, EntryTrack, Times};
@@ -121,6 +122,8 @@ pub struct Vault {
     pub(crate) kept: PathBuf,
     /// The file as last read or written (encrypted).
     seen: Vec<u8>,
+    /// The copy that waits at home and is this one's own (`waiting.rs`).
+    pub(crate) waits: Arc<Mutex<Option<u64>>>,
 }
 
 impl Vault {
@@ -138,6 +141,7 @@ impl Vault {
             path: path.to_owned(),
             kept: kept.to_owned(),
             seen,
+            waits: Arc::default(),
         })
     }
 
@@ -161,6 +165,7 @@ impl Vault {
             path: path.to_owned(),
             kept: kept.to_owned(),
             seen,
+            waits: Arc::default(),
         })
     }
 
@@ -175,6 +180,7 @@ impl Vault {
             path: PathBuf::new(),
             kept: PathBuf::new(),
             seen: Vec::new(),
+            waits: Arc::default(),
         }
     }
 
@@ -302,14 +308,17 @@ impl Vault {
             .unwrap_or_default()
             .as_millis();
         // Thirteen digits until the year 2286: by name is by age.
-        let file = self.kept.join(format!("{name}.{now:013}.kdbx"));
+        // Two databases of the same name do not push each other out.
+        let place = self.waiting_place();
+        let sum = place.file_stem().unwrap_or_default().to_string_lossy();
+        let file = self.kept.join(format!("{name}.{sum}.{now:013}.kdbx"));
         write_atomic(&file, version, MODE_PRIVATE)?;
         let mut old: Vec<PathBuf> = fs::read_dir(&self.kept)?
             .flatten()
             .map(|e| e.path())
-            .filter(|p| is_kept(p, &name))
+            .filter(|p| is_kept(p, &name, &sum))
             .collect();
-        old.sort();
+        old.sort_by_cached_key(|p| age(p));
         for path in old.iter().rev().skip(KEPT) {
             fs::remove_file(path)?;
         }
@@ -332,11 +341,23 @@ pub(crate) fn write_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
     written
 }
 
+/// The time in the name of an old version.
+fn age(path: &Path) -> String {
+    let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+    stem.rsplit('.').next().unwrap_or_default().to_owned()
+}
+
 /// Whether `path` is one of ours for the database `name`, and no other file.
-fn is_kept(path: &Path, name: &str) -> bool {
+/// Until 0.39 there was no `sum` of its folder in the name.
+fn is_kept(path: &Path, name: &str, sum: &str) -> bool {
     let file = path.file_name().and_then(|f| f.to_str());
     file.and_then(|f| f.strip_prefix(name))
         .and_then(|f| f.strip_prefix('.'))
+        .map(|f| {
+            f.strip_prefix(sum)
+                .and_then(|f| f.strip_prefix('.'))
+                .unwrap_or(f)
+        })
         .and_then(|f| f.strip_suffix(".kdbx"))
         .is_some_and(|n| n.len() == 13 && n.bytes().all(|b| b.is_ascii_digit()))
 }
