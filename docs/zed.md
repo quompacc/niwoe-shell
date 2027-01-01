@@ -1,11 +1,12 @@
 # Zed
 
 Stand 01.01.2027. Entwicklungsumgebung von NIWOE (Wunsch des Nutzers), **unverändert** aus `extra`; wir bauen
-nichts daran. Die Shell schreibt zwei Dateien nach `~/.config/zed` (`theme_export/zed.rs`):
+nichts daran. Die Shell schreibt nach `~/.config/zed` (`theme_export/zed.rs`):
 
 - `themes/niwoe.json`: helle und dunkle Seite der Farbwelt. Ein laufendes Zed folgt sofort.
-- `global_settings.json`: Vorgaben. Was jemand in Zed selbst einstellt, steht in `settings.json`, geht vor und wird
-  nie angefasst.
+- `global_settings.json`: Vorgaben. Was jemand in Zed selbst einstellt, steht in `settings.json` und geht vor.
+- `settings.json`: nur wenn sie fehlt, und dann leer. Zed legte sie sonst bei der ersten Änderung aus einer Vorlage an,
+  in der sein eigenes Farbschema steht, und unseres wäre weg. Danach gehört sie dem Nutzer.
 
 ## Was die Vorgaben ändern
 
