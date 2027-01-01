@@ -102,7 +102,9 @@ impl Store {
         Ok(row)
     }
 
-    /// Forget every account but these, with all its mail.
+    /// Forget every account but these, with all its mail. What the user
+    /// wrote and did not send is nowhere else: it goes to the first of
+    /// `accounts`, never out by itself, or waits until there is one.
     pub fn keep_only(&mut self, accounts: &[u32]) -> Result<(), Broken> {
         let mut stmt = self
             .conn
@@ -111,9 +113,15 @@ impl Store {
         let known = known.collect::<rusqlite::Result<Vec<_>>>()?;
         drop(stmt);
         for gone in known.iter().filter(|id| !accounts.contains(id)) {
-            for table in ["folder", "letter"] {
-                let gone_too = format!("DELETE FROM {table} WHERE account_id = ?1");
-                self.conn.execute(&gone_too, [gone])?;
+            let out = "DELETE FROM letter WHERE account_id = ?1 AND stage = 'sent'";
+            self.conn.execute(out, [gone])?;
+            let folders = "DELETE FROM folder WHERE account_id = ?1";
+            self.conn.execute(folders, [gone])?;
+            if let Some(first) = accounts.first() {
+                let stays = "UPDATE letter SET account_id = ?2, stage =
+                     CASE stage WHEN 'leaves' THEN 'unsure' WHEN 'waits' THEN 'written'
+                     ELSE stage END WHERE account_id = ?1";
+                self.conn.execute(stays, [gone, first])?;
             }
         }
         Ok(())

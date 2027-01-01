@@ -74,13 +74,22 @@ fn one_on_its_way_is_left_alone_and_never_goes_twice() {
 }
 
 #[test]
-fn an_account_takes_its_letters_along() {
+fn what_was_not_sent_outlives_its_account() {
     let (_dir, mut store) = store();
     account(&mut store, 1);
     store.save_letter(&letter(5, 1)).unwrap();
-    // Without a folder yet.
     store.save_letter(&letter(6, 2)).unwrap();
+    store.hand_over(6, &built()).unwrap();
+    // No account at all: the file with them may be gone.
+    store.keep_only(&[]).unwrap();
+    assert_eq!(store.letters().unwrap().len(), 2);
     store.keep_only(&[1]).unwrap();
     let left = store.letters().unwrap();
-    assert_eq!((left.len(), left[0].id), (1, 5));
+    let is = |l: &LetterLine| (l.id, l.account, l.stage);
+    assert_eq!(
+        left.iter().map(is).collect::<Vec<_>>(),
+        [(5, 1, Stage::Written), (6, 1, Stage::Written)]
+    );
+    // It does not go out from another address by itself.
+    assert_eq!(store.next_letter(1).unwrap(), None);
 }
