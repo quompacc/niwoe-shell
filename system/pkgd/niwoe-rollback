@@ -257,7 +257,7 @@ snap=$snapshots/$name
 [ -d "$snap/usr/lib/modules" ] || die "$snap fehlt oder ist kein System"
 [ "${running:-/@}" = /@ ] ||
     die "das laufende System liegt nicht in @ (schon zurückgekehrt? Dann erst neu starten)"
-! pgrep -x pacman >/dev/null || die "gerade läuft pacman; bitte warten"
+! pgrep -u 0 -x pacman >/dev/null || die "gerade läuft pacman; bitte warten"
 
 # Kernels in an own /boot that the snapshot cannot use.
 boot=$(awk '$1 !~ /^#/ && $2 == "/boot" { print $1; exit }' "$snap/etc/fstab")

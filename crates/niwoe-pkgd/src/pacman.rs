@@ -8,6 +8,7 @@
 //! the plan and the download work with that copy. Only right before an
 //! update changes the system does the index take its place ([`adopt`]).
 
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
 use crate::runner::Program;
@@ -143,7 +144,7 @@ impl Kind {
 /// list of installed packages linked in. A lock there is ours alone, left
 /// by a download that was cancelled.
 pub fn prepare_own_db(tools: &Tools) -> std::io::Result<()> {
-    use std::os::unix::fs::{DirBuilderExt, MetadataExt};
+    use std::os::unix::fs::DirBuilderExt;
     let dir = &tools.own_db;
     if std::fs::symlink_metadata(dir).is_err() {
         // Readable for all: pacman downloads as a user without rights.
@@ -231,8 +232,11 @@ fn pacman_runs() -> bool {
     let Ok(entries) = std::fs::read_dir("/proc") else {
         return true;
     };
+    // Anybody can call a program that; only root's changes packages.
+    let root = |e: &std::fs::DirEntry| e.metadata().is_ok_and(|m| m.uid() == 0);
     entries
         .flatten()
+        .filter(root)
         .any(|e| std::fs::read_to_string(e.path().join("comm")).is_ok_and(|c| c.trim() == "pacman"))
 }
 

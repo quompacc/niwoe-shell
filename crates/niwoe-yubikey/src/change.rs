@@ -3,11 +3,15 @@
 use std::fs::{self, File};
 use std::io;
 use std::os::fd::AsRawFd;
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use niwoe_sys::atomic_file::{write_atomic, MODE_SHARED};
 use niwoe_sys::yubikey::{self, Place, Refusal, Stick, KEYS, MAX, NAMES};
 
+/// Held while the files change.
+const LOCK: &str = "/run/niwoe-yubikey.lock";
 const MODULE: &str = "/usr/lib/security/pam_u2f.so";
 /// Where a package keeps the file of PAM that /etc only overrides.
 const VENDOR: &str = "usr/lib/pam.d";
@@ -67,14 +71,26 @@ impl Root {
 
     /// Nobody else changes the files while this is held.
     fn alone(&self) -> io::Result<File> {
-        let folder = self.at(KEYS);
-        let folder = folder.parent().unwrap_or(&self.0);
-        fs::create_dir_all(folder)?;
-        let folder = File::open(folder)?;
-        // SAFETY: flock takes an open descriptor.
-        match unsafe { libc::flock(folder.as_raw_fd(), libc::LOCK_EX) } {
-            0 => Ok(folder),
-            _ => Err(io::Error::last_os_error()),
+        let keys = self.at(KEYS);
+        fs::create_dir_all(keys.parent().unwrap_or(&self.0))?;
+        // A file nobody else can open: whoever can may hold it for ever.
+        let lock = self.at(LOCK);
+        fs::create_dir_all(lock.parent().unwrap_or(&self.0))?;
+        let mut options = File::options();
+        options.write(true).create(true).truncate(false).mode(0o600);
+        let file = options.custom_flags(libc::O_NOFOLLOW).open(lock)?;
+        let mut tries = 0;
+        loop {
+            // SAFETY: flock takes an open descriptor.
+            if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0 {
+                return Ok(file);
+            }
+            let error = io::Error::last_os_error();
+            tries += 1;
+            if error.kind() != io::ErrorKind::WouldBlock || tries > 50 {
+                return Err(error);
+            }
+            std::thread::sleep(Duration::from_millis(100));
         }
     }
 
