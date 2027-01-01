@@ -5,8 +5,8 @@ nichts daran. Die Shell schreibt nach `~/.config/zed` (`theme_export/zed.rs`):
 
 - `themes/niwoe.json`: helle und dunkle Seite der Farbwelt. Ein laufendes Zed folgt sofort.
 - `global_settings.json`: Vorgaben. Was jemand in Zed selbst einstellt, steht in `settings.json` und geht vor.
-- `settings.json`: nur wenn sie fehlt, und dann leer. Zed legte sie sonst bei der ersten Änderung aus einer Vorlage an,
-  in der sein eigenes Farbschema steht, und unseres wäre weg. Danach gehört sie dem Nutzer.
+- `settings.json`: nur wenn sie fehlt, und dann nur mit unserem Farbschema. Zed legte sie sonst aus einer Vorlage mit
+  seinem eigenen an, und auch sein Schalter „Light/Dark/System“ trägt seines ein, wenn dort keines steht. Danach gehört sie dem Nutzer.
 
 ## Was die Vorgaben ändern
 
@@ -34,7 +34,7 @@ installiert, benutzt Zed es ab der nächsten Anmeldung (die Shell sieht beim Sta
 
 | Sprache | Paket |
 |---|---|
-| Rust | `rust-analyzer` |
+| Rust | `rust-analyzer`; mit rustup: `rustup component add rust-analyzer` |
 | Python | `pyright`, `ruff` |
 | JavaScript, TypeScript | `typescript-language-server` |
 | C, C++ | `clang` |
