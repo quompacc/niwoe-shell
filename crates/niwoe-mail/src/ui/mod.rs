@@ -60,7 +60,7 @@ mod writing;
 use niwoe_client::background::{self, Asked, Start};
 use niwoe_client::clip::copy_text;
 use niwoe_client::keyboard::Keyboard;
-use niwoe_client::look::Look;
+use niwoe_client::look::{self, Look};
 use niwoe_client::pane::{Kind, Pane};
 use niwoe_client::program::{self, channel_to, Other, Parts, Program};
 use niwoe_client::start::in_thread;
@@ -198,6 +198,10 @@ pub fn run(mut words: Vec<String>) -> Result<(), String> {
         handle,
     };
     ui.window.set_title(t!("Mail"));
+    look::follow(&ui.handle, |ui: &mut Ui| {
+        ui.window.set_look(&Look::load());
+        ui.redraw();
+    });
     if quietly {
         if !ui.stays() {
             return Ok(());
