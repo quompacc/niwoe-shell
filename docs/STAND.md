@@ -8,7 +8,7 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
-## 0.41.1 (in Arbeit, nicht veröffentlicht)
+## 0.41.1 (veröffentlicht am 01.01.2027)
 
 - Zed: Der Schalter „Light/Dark/System“ auf der Willkommensseite ersetzte unser Farbschema durch Zeds eigenes.
 - Zed: Der leere Platzhalter von rustup galt als installierter `rust-analyzer`.
