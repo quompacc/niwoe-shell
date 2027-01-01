@@ -8,7 +8,7 @@ Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-u
 [pflege.md](pflege.md).
 
 
-## Für die nächste Version (noch nicht veröffentlicht)
+## 0.38.0 (01.01.2027)
 
 - **Termine anlegen, ändern und löschen** (Wunsch des Nutzers), auch ganztägig und mit Wiederholung; Einzelheiten und
   Grenzen in [mail.md](mail.md). Gegen einen eigenen Server mit erfundenen Terminen geprüft und in der VM gesehen, mit iCloud noch nicht.
