@@ -143,7 +143,7 @@ fn display_settings_card(
                 percent: Some(percent),
                 quiet: false,
             };
-            rows.push(FormRow::new(t!("Brightness"), "", Some(Box::new(slider))));
+            rows.insert(0, FormRow::new(t!("Brightness"), "", Some(Box::new(slider))));
         }
     }
     let percent = |millis: u32| {

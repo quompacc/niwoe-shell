@@ -45,7 +45,7 @@ fn main() -> ExitCode {
     }
 }
 
-/// Done here, so that the keys work at the login too; a running shell then
+/// Done here, so that the keys work without a shell too; a running one then
 /// shows it.
 fn change_brightness(step: Result<niwoe_ctl::backlight::Step, String>) -> ExitCode {
     let step = match step {

@@ -16,7 +16,7 @@ Erste Rückmeldung von einem echten Laptop (Acer, 15 Zoll, Full HD; 02.01.2027):
   Punktdichte, ein Laptop mit Full HD bekam 125 %. Was in den Einstellungen gewählt ist, gilt weiter.
 - **Helligkeit:** Regler auf der Seite „Anzeige“ für den eingebauten Bildschirm und eine Einblendung bei den Tasten, wie
   bei der Lautstärke. Beides geht durch `niwoe_ctl::backlight`; `niwoe-ctl brightness ±N` stellt selbst, damit die Tasten
-  auch bei der Anmeldung gehen. Nie dunkler als 5 %. Bildschirme am Kabel haben keinen Regler (das wäre DDC/CI).
+  auch ohne Shell gehen. Die Anmeldung (niri mit eigener Vorlage) kannte und kennt diese Tasten nicht. Nie dunkler als 5 %. Bildschirme am Kabel haben keinen Regler (das wäre DDC/CI).
 
 ## 0.41.1 (veröffentlicht am 01.01.2027)
 

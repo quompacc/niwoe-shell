@@ -3,7 +3,7 @@
 //! The keys and the settings both go through here. It is always the tool
 //! that picks the device, so that both mean the same one where there are
 //! two graphics cards. `niwoe-ctl` changes it by itself: the keys have to
-//! work at the login too, where no shell runs.
+//! work even when no shell answers.
 
 use std::process::{Command, Stdio};
 
