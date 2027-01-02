@@ -91,6 +91,20 @@ fn display_side_row(ctx: &SettingsContentContext<'_>, chosen: usize) -> FormRow 
     )
 }
 
+/// The panel of a laptop: the only one whose light can be set.
+fn built_in(output: &OutputWorkspaceState) -> bool {
+    let name = output.output_name.as_deref().unwrap_or_default();
+    ["eDP", "LVDS", "DSI"]
+        .iter()
+        .any(|kind| name.starts_with(kind))
+}
+
+/// Whether the page shows how bright the built-in screen is.
+pub(crate) fn brightness_in_view(outputs: &[OutputWorkspaceState], chosen: usize) -> bool {
+    let chosen = chosen.min(outputs.len().min(DISPLAY_OUTPUT_MAX).saturating_sub(1));
+    outputs.get(chosen).is_some_and(built_in)
+}
+
 fn display_settings_card(
     ctx: &SettingsContentContext<'_>,
     chosen: usize,
@@ -122,6 +136,16 @@ fn display_settings_card(
             modes.iter().map(|(id, label, on)| (*id, label.as_str(), *on)),
         )
     };
+    if built_in(output) {
+        if let Some(percent) = ctx.brightness {
+            let slider = Slider {
+                id: BRIGHTNESS_SLIDER,
+                percent: Some(percent),
+                quiet: false,
+            };
+            rows.push(FormRow::new(t!("Brightness"), "", Some(Box::new(slider))));
+        }
+    }
     let percent = |millis: u32| {
         let places = usize::from(!millis.is_multiple_of(10));
         let number = niwoe_i18n::decimal(f64::from(millis) / 10.0, places);

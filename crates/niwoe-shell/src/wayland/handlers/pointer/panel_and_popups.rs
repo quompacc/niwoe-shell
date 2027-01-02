@@ -66,22 +66,15 @@ macro_rules! handle_panel_and_popups_pointer {
             let px = $event.position.0 - pad;
             match $event.kind {
                 PointerEventKind::Press { button: 0x110, .. } => {
-                    if let Some(percent) = $shell.osd_volume_at(px) {
+                    if let Some(percent) = $shell.osd_value_at(px) {
                         $shell.audio.volume_dragging = true;
-                        $shell.apply_osd_volume($qh, percent);
+                        $shell.apply_osd_value($qh, percent);
                     }
                     continue;
                 }
                 PointerEventKind::Motion { .. } if $shell.audio.volume_dragging => {
-                    if let Some(percent) = $shell.osd_volume_at(px) {
-                        let current = $shell
-                            .audio.snapshot
-                            .default_output
-                            .as_ref()
-                            .and_then(|device| device.volume_percent);
-                        if current != Some(percent) {
-                            $shell.apply_osd_volume($qh, percent);
-                        }
+                    if let Some(percent) = $shell.osd_value_at(px) {
+                        $shell.apply_osd_value($qh, percent);
                     }
                     continue;
                 }

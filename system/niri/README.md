@@ -76,7 +76,7 @@ Gegenüber der Konfiguration, die in der VM gewachsen war (niri-Vorlage):
 - Super+Umschalt+E (Abmelden mit niris englischer Rückfrage) ist weg;
   Abmelden geht über das Startmenü oder das Sitzungsmenü. Strg+Alt+Entf bleibt als Notausgang,
   falls die Shell nicht mehr antwortet; dann fragt niri auf Englisch.
-- Helligkeit braucht `brightnessctl`, Medientasten `playerctl`
+- Helligkeit (`niwoe-ctl brightness`) braucht `brightnessctl`, Medientasten `playerctl`
   (beide im Metapaket `niwoe-desktop`). Ohne die Pakete tun die Tasten
   nichts. Die Wirkung zeigt erst echte Hardware, auch ob `brightnessctl` als
   Benutzer schreiben darf (über logind oder die Gruppe `video`).

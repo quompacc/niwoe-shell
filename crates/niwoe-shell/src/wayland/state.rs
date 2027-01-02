@@ -166,6 +166,7 @@ fn hidden_apps_path() -> String {
 mod tests;
 
 include!("state/deck_actions.rs");
+include!("state/brightness.rs");
 include!("state/panel_form.rs");
 include!("state/control_center.rs");
 include!("state/store.rs");

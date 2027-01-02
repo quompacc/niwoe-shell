@@ -36,6 +36,7 @@ impl NiwoeShell {
         if category == crate::settings_view::SettingsCategory::Display {
             // niri answers at once; no worker needed.
             self.refresh_outputs();
+            self.deck_mutation.read_brightness();
         }
         if category == crate::settings_view::SettingsCategory::Power {
             // Suspend and a pending restart, on a worker like the menu's.

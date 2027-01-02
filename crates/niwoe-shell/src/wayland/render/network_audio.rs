@@ -105,6 +105,12 @@ impl NiwoeShell {
                     &self.theme,
                     &self.audio.snapshot,
                 );
+            } else if self.shared_popup == crate::wayland::shared_popup::SharedPopup::BrightnessOsd {
+                crate::volume_osd::draw_brightness(
+                    &mut painter,
+                    &self.theme,
+                    self.power.brightness,
+                );
             } else {
                 crate::volume_osd::draw(&mut painter, &self.theme, &self.audio.snapshot);
             }

@@ -118,6 +118,9 @@ impl SettingsCategory {
                 "bildschirm",
                 "skalierung",
                 "helligkeit",
+                "brightness",
+                "heller",
+                "dunkler",
                 "ausgabe",
             ],
             SettingsCategory::Network => &[

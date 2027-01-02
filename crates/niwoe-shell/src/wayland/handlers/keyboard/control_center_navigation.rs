@@ -100,9 +100,9 @@ impl NiwoeShell {
             }
             return true;
         }
-        let slider = focus.and_then(crate::settings_view::flow_of_slider);
-        if let Some(flow) = slider.filter(|_| matches!(key, Keysym::Left | Keysym::Right)) {
-            self.step_volume(qh, flow, key == Keysym::Right);
+        let slider = focus.and_then(crate::settings_view::slider_of);
+        if let Some(of) = slider.filter(|_| matches!(key, Keysym::Left | Keysym::Right)) {
+            self.step_slider(qh, of, key == Keysym::Right);
             return true;
         }
         if !matches!(

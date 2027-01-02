@@ -9,6 +9,9 @@ fn main() -> ExitCode {
         println!("{}", niwoe_ctl::usage());
         return ExitCode::SUCCESS;
     }
+    if let Some(step) = niwoe_ctl::brightness_step(&args) {
+        return change_brightness(step);
+    }
     let command = match niwoe_ctl::Command::parse(args.iter().map(String::as_str)) {
         Ok(command) => command,
         Err(error) => {
@@ -40,4 +43,24 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// Done here, so that the keys work at the login too; a running shell then
+/// shows it.
+fn change_brightness(step: Result<niwoe_ctl::backlight::Step, String>) -> ExitCode {
+    let step = match step {
+        Ok(step) => step,
+        Err(error) => {
+            eprintln!("niwoe-ctl: {error}");
+            return ExitCode::from(2);
+        }
+    };
+    let Some(percent) = niwoe_ctl::backlight::step(step) else {
+        let error = niwoe_i18n::t!("No screen with adjustable brightness");
+        eprintln!("niwoe-ctl: {error}");
+        return ExitCode::FAILURE;
+    };
+    // It is set; without a shell there is only nobody to show it.
+    let _ = niwoe_ctl::send(&niwoe_ctl::Command::BrightnessIs(percent));
+    ExitCode::SUCCESS
 }

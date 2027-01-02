@@ -21,10 +21,10 @@ pub(crate) struct SettingsUi {
     pub(crate) display_trial: Option<crate::display_settings::Trial>,
     pub(crate) display_pages: crate::settings_view::DisplayPages,
     pub(crate) form: crate::settings_view::FormView,
-    /// The volume slider being dragged: where it is, and its value.
     /// A part of the panel being dragged to another place.
     pub(crate) panel_drag: Option<crate::control_center::panel_modules::PanelDrag>,
-    pub(crate) volume_drag: Option<(crate::audio::Flow, niwoe_ui::Rect, u8)>,
+    /// The slider being dragged: where it is, and its value.
+    pub(crate) slider_drag: Option<(crate::settings_view::SliderOf, niwoe_ui::Rect, u8)>,
     /// Leiste page of the Control Center (module order and draft).
     pub(crate) panel_settings: crate::control_center::panel_modules::PanelUi,
     pub(crate) search: String,

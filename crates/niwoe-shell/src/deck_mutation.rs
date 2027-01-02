@@ -117,6 +117,9 @@ pub(crate) struct DeckMutation {
     pub audio: Job<AudioSnapshot>,
     pub power: Job<Option<PowerProfile>>,
     pub session: Job<crate::system_power::SessionAbilities>,
+    /// The light of the built-in screen, in percent.
+    pub brightness: Job<Option<u8>>,
+    queued_brightness: Option<u8>,
     queued_volume: Option<AudioRequest>,
     requested_volume: Option<(Flow, u8)>,
 }
@@ -153,6 +156,35 @@ impl DeckMutation {
             self.requested_volume = None;
         }
         Some(completed)
+    }
+
+    /// Set the light; of what comes faster than it can be set, the last.
+    pub fn brightness(&mut self, percent: u8) {
+        if self.brightness.status == Status::Pending {
+            self.queued_brightness = Some(percent);
+            return;
+        }
+        self.brightness.start(move || {
+            let now = niwoe_ctl::backlight::set(percent);
+            (now.or_else(niwoe_ctl::backlight::read), now.is_some())
+        });
+    }
+
+    pub fn read_brightness(&mut self) {
+        if self.brightness.status != Status::Pending {
+            self.brightness
+                .start(|| (niwoe_ctl::backlight::read(), true));
+        }
+    }
+
+    /// What the light is now, once nothing more waits to be set.
+    pub fn poll_brightness(&mut self) -> Option<Option<u8>> {
+        let completed = self.brightness.poll()?;
+        if let Some(percent) = self.queued_brightness.take() {
+            self.brightness(percent);
+            return None;
+        }
+        completed
     }
 
     /// Read the active profile without changing it.

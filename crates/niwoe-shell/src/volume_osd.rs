@@ -1,5 +1,6 @@
 //! The volume, shown for a moment over the lower edge whenever it changes:
 //! by key, on the headphones, in a program. Its slider can be dragged.
+//! The light of a built-in screen is shown the same way.
 
 use std::cell::Cell;
 
@@ -25,6 +26,38 @@ thread_local! {
 }
 
 pub(crate) fn draw(painter: &mut Painter<'_>, theme: &ThemeConfig, audio: &AudioSnapshot) {
+    let device = audio.default_output.as_ref();
+    let muted = device.is_none_or(|device| device.muted);
+    let volume = device.and_then(|device| device.volume_percent);
+    let shown = Shown {
+        symbol: Symbol::Audio(muted || volume == Some(0)),
+        name: device.map_or(t!("No audio output"), |device| device.name.as_str()),
+        percent: volume,
+        muted,
+    };
+    draw_level(painter, theme, &shown);
+}
+
+/// The light of the built-in screen, after its keys.
+pub(crate) fn draw_brightness(painter: &mut Painter<'_>, theme: &ThemeConfig, percent: Option<u8>) {
+    let shown = Shown {
+        symbol: Symbol::Brightness,
+        name: t!("Brightness"),
+        percent,
+        muted: false,
+    };
+    draw_level(painter, theme, &shown);
+}
+
+struct Shown<'a> {
+    symbol: Symbol,
+    name: &'a str,
+    percent: Option<u8>,
+    muted: bool,
+}
+
+/// A symbol, a name, and below it a slider with its value.
+fn draw_level(painter: &mut Painter<'_>, theme: &ThemeConfig, shown: &Shown<'_>) {
     draw_card_body(painter, theme);
     SLIDER.set(None);
     let ink = crate::glass_kit::bgra(crate::glass_kit::ink(
@@ -35,27 +68,22 @@ pub(crate) fn draw(painter: &mut Painter<'_>, theme: &ThemeConfig, audio: &Audio
         return;
     };
     let pm = &mut pm;
-    let device = audio.default_output.as_ref();
-    let muted = device.is_none_or(|device| device.muted);
-    let volume = device.and_then(|device| device.volume_percent);
-
     let icon = rect(O.padding, O.padding, O.icon_width, O.height - 2 * O.padding);
-    let color = if muted { ink.dim } else { ink.text };
-    status_icon(pm, Symbol::Audio(muted || volume == Some(0)), icon, color);
+    let color = if shown.muted { ink.dim } else { ink.text };
+    status_icon(pm, shown.symbol, icon, color);
 
     let x = icon.x + icon.width;
     let room = O.width - O.padding - x;
-    let name = device.map_or(t!("No audio output"), |device| device.name.as_str());
     let line = rect(x, O.padding, room, O.name_height);
-    let shown = truncate_to_fit(name, room, CAPTION);
-    text_at(pm, &shown, x, line, CAPTION, ink.dim);
+    let name = truncate_to_fit(shown.name, room, CAPTION);
+    text_at(pm, &name, x, line, CAPTION, ink.dim);
 
     let y = line.y + line.height;
     let track = rect(x, y, room - O.value_width, O.slider_height);
-    slider(pm, &ink, track, volume.unwrap_or(0), muted);
-    let value = match volume {
-        Some(_) if muted => t!("Muted").to_owned(),
-        Some(volume) => format!("{volume} %"),
+    slider(pm, &ink, track, shown.percent.unwrap_or(0), shown.muted);
+    let value = match shown.percent {
+        Some(_) if shown.muted => t!("Muted").to_owned(),
+        Some(percent) => format!("{percent} %"),
         None => "—".to_owned(),
     };
     let value_x = O.width - O.padding - measure_text(&value, BODY).0;
@@ -67,7 +95,7 @@ pub(crate) fn draw(painter: &mut Painter<'_>, theme: &ThemeConfig, audio: &Audio
         BODY,
         color,
     );
-    if volume.is_some() {
+    if shown.percent.is_some() {
         SLIDER.set(Some(hit(track)));
     }
 }
@@ -108,8 +136,8 @@ pub(crate) fn draw_microphone(
     text_at(&mut pm, state, x, row, BODY, ink.text);
 }
 
-/// The volume under a pointer at `x` of the card.
-pub(crate) fn volume_at(x: f64) -> Option<u8> {
+/// The value under a pointer at `x` of the card.
+pub(crate) fn value_at(x: f64) -> Option<u8> {
     SLIDER.get().map(|slider| slider_value(slider, x))
 }
 
@@ -146,13 +174,28 @@ mod tests {
     fn the_slider_follows_the_pointer_and_needs_a_volume() {
         let theme = ThemeConfig::default();
         paint(&theme, &audio("Kopfhörer", Some(40), false));
-        assert_eq!(volume_at(0.0), Some(0));
-        assert_eq!(volume_at(f64::from(O.width)), Some(100));
+        assert_eq!(value_at(0.0), Some(0));
+        assert_eq!(value_at(f64::from(O.width)), Some(100));
         let middle = O.padding + O.icon_width;
         let middle = middle + (O.width - O.padding - O.value_width - middle) / 2;
-        assert_eq!(volume_at(f64::from(middle)), Some(50));
+        assert_eq!(value_at(f64::from(middle)), Some(50));
         paint(&theme, &AudioSnapshot::unavailable());
-        assert_eq!(volume_at(100.0), None);
+        assert_eq!(value_at(100.0), None);
+    }
+
+    #[test]
+    fn the_light_has_a_slider_of_its_own() {
+        let theme = ThemeConfig::default();
+        let paint = |percent| {
+            let mut card = vec![0; (O.width * O.height * 4) as usize];
+            let mut painter = Painter::new(&mut card, O.width, O.height);
+            draw_brightness(&mut painter, &theme, percent);
+            card
+        };
+        assert_ne!(paint(Some(30)), paint(Some(80)));
+        assert_eq!(value_at(f64::from(O.width)), Some(100));
+        paint(None);
+        assert_eq!(value_at(100.0), None);
     }
 
     #[test]
@@ -170,7 +213,7 @@ mod tests {
         };
         assert_ne!(paint(true), paint(false));
         // No slider is left for a drag from the volume before.
-        assert_eq!(volume_at(100.0), None);
+        assert_eq!(value_at(100.0), None);
         if let Ok(dir) = std::env::var("NIWOE_OSD_PREVIEW") {
             for muted in [true, false] {
                 let mut out = paint(muted);

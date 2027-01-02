@@ -116,7 +116,7 @@ impl NiwoeShell {
         let moves = matches!(input, niwoe_ui::Event::PointerMove { .. });
         if moves
             && (self.drag_output(qh, &input, None)
-                || self.drag_volume(qh, &input, None)
+                || self.drag_slider(qh, &input, None)
                 || self.drag_panel_part(qh, &input, None))
         {
             return;
@@ -158,7 +158,7 @@ impl NiwoeShell {
                 .into_iter()
                 .find(|(other, _)| *other == id)
         });
-        if self.drag_volume(qh, &input, held) || self.drag_panel_part(qh, &input, held) {
+        if self.drag_slider(qh, &input, held) || self.drag_panel_part(qh, &input, held) {
             return;
         }
         let before = &self.page[area].touch;

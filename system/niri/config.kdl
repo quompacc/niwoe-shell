@@ -253,8 +253,8 @@ binds {
     XF86AudioLowerVolume allow-when-locked=true hotkey-overlay-title="Leiser" { spawn "niwoe-ctl" "volume" "-5"; }
     XF86AudioMute        allow-when-locked=true hotkey-overlay-title="Ton aus oder an" { spawn "niwoe-ctl" "volume" "mute"; }
     XF86AudioMicMute     allow-when-locked=true hotkey-overlay-title="Mikrofon aus oder an" { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
-    XF86MonBrightnessUp   allow-when-locked=true hotkey-overlay-title="Heller" { spawn "brightnessctl" "--class=backlight" "set" "+10%"; }
-    XF86MonBrightnessDown allow-when-locked=true hotkey-overlay-title="Dunkler" { spawn "brightnessctl" "--class=backlight" "set" "10%-"; }
+    XF86MonBrightnessUp   allow-when-locked=true hotkey-overlay-title="Heller" { spawn "niwoe-ctl" "brightness" "+10"; }
+    XF86MonBrightnessDown allow-when-locked=true hotkey-overlay-title="Dunkler" { spawn "niwoe-ctl" "brightness" "-10"; }
     XF86AudioPlay allow-when-locked=true hotkey-overlay-title="Wiedergabe oder Pause" { spawn "playerctl" "play-pause"; }
     XF86AudioStop allow-when-locked=true hotkey-overlay-title="Wiedergabe stoppen" { spawn "playerctl" "stop"; }
     XF86AudioPrev allow-when-locked=true hotkey-overlay-title="Voriger Titel" { spawn "playerctl" "previous"; }

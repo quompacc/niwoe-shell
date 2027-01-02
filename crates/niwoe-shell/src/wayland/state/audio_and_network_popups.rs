@@ -13,6 +13,7 @@ impl NiwoeShell {
             SharedPopup::StatusNotifierMenu(_) => self.close_status_notifier_menu(reason),
             SharedPopup::VolumeOsd
             | SharedPopup::MicrophoneOsd
+            | SharedPopup::BrightnessOsd
             | SharedPopup::PowerProfileOsd(_) => {
                 self.close_volume_osd(reason);
                 true
@@ -88,10 +89,10 @@ impl NiwoeShell {
         }
     }
 
-    /// The volume under the pointer while the display shows one.
-    pub(crate) fn osd_volume_at(&self, x: f64) -> Option<u8> {
+    /// The value under the pointer while the display has a slider.
+    pub(crate) fn osd_value_at(&self, x: f64) -> Option<u8> {
         match self.shared_popup {
-            SharedPopup::VolumeOsd => crate::volume_osd::volume_at(x),
+            SharedPopup::VolumeOsd | SharedPopup::BrightnessOsd => crate::volume_osd::value_at(x),
             _ => None,
         }
     }
@@ -159,10 +160,24 @@ impl NiwoeShell {
         let _ = reason;
     }
 
-    /// Apply a volume picked by dragging the OSD slider, reset the auto-hide
+    /// Apply a value picked by dragging the OSD slider, reset the auto-hide
     /// timer, and redraw.
-    pub(crate) fn apply_osd_volume(&mut self, qh: &QueueHandle<Self>, percent: u8) {
-        self.turn_volume(crate::audio::Flow::Out, percent);
+    pub(crate) fn apply_osd_value(&mut self, qh: &QueueHandle<Self>, percent: u8) {
+        let light = self.shared_popup == SharedPopup::BrightnessOsd;
+        let shown = if light {
+            self.power.brightness
+        } else {
+            let device = self.audio.snapshot.default_output.as_ref();
+            device.and_then(|device| device.volume_percent)
+        };
+        if shown == Some(percent) {
+            return;
+        }
+        if light {
+            self.turn_brightness(percent);
+        } else {
+            self.turn_volume(crate::audio::Flow::Out, percent);
+        }
         self.audio.osd_hide_at = Some(
             std::time::Instant::now()
                 + std::time::Duration::from_millis(crate::VOLUME_OSD_VISIBLE_MS),

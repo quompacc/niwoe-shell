@@ -133,6 +133,7 @@ Neue Crates:
 | `LockSession` | Shell startet `niwoe-lock` |
 | `ToggleLauncher`, `ToggleQuickSettings`, `OpenSystemSettings` | `niwoe-ctl`, ausgelöst durch niri-Tastenkürzel |
 | Lautstärketasten | niri-Tastenkürzel ruft `niwoe-ctl volume` auf |
+| Helligkeitstasten | `niwoe-ctl brightness` stellt selbst (`brightnessctl`) und meldet es der Shell |
 | `AppearanceWallpaperSet`, `ReloadConfig` | direkt in der Shell, kein Umweg |
 | Hintergrundbild | Shell zeichnet es auf der Ebene `Background` |
 | Leerlauf, Bildschirm aus | vorerst `swayidle`, später eigene Lösung |

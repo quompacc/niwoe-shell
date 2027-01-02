@@ -129,9 +129,13 @@ impl NiwoeShell {
             panel: &self.settings.panel_settings,
             volume: self
                 .settings
-                .volume_drag
-                .map(|(flow, _, percent)| (flow, percent))
+                .slider_drag
+                .and_then(|(of, _, percent)| match of {
+                    crate::settings_view::SliderOf::Volume(flow) => Some((flow, percent)),
+                    crate::settings_view::SliderOf::Brightness => None,
+                })
                 .or_else(|| self.deck_mutation.asked_volume()),
+            brightness: self.power.brightness,
             glass_border: crate::ui::tokens::glass_border_from_config(&self.theme),
             way: [false, true].map(|forward| self.can_step_settings(forward)),
             current_theme: &self.appearance.theme_name,

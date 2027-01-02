@@ -197,6 +197,7 @@ impl NiwoeShell {
             SharedPopup::StatusNotifierMenu(_) => self.configure_tray_menu(qh, size),
             SharedPopup::VolumeOsd
             | SharedPopup::MicrophoneOsd
+            | SharedPopup::BrightnessOsd
             | SharedPopup::PowerProfileOsd(_) => self.configure_osd(qh),
             SharedPopup::Hint(_) => {
                 self.place_hint();

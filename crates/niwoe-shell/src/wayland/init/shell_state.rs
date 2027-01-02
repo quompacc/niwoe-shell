@@ -91,6 +91,7 @@ NiwoeShell {
             armed: None,
             battery: niwoe_sysfs::BatterySnapshot::poll(),
             profile: power_profile_init,
+            brightness: None,
             idle_timeout_secs: niwoe_config.general.idle_timeout_secs,
             lock_on_idle: niwoe_config.general.lock_on_idle,
             suspend_after_secs: niwoe_config.general.suspend_after_secs,
@@ -121,7 +122,7 @@ NiwoeShell {
             display_trial: None,
             display_pages: crate::settings_view::DisplayPages::default(),
             form: Default::default(),
-            volume_drag: None,
+            slider_drag: None,
             panel_drag: None,
             panel_settings: {
                 let mut panel = crate::control_center::panel_modules::PanelUi::default();

@@ -169,6 +169,7 @@ impl NiwoeShell {
             // The side panel has both.
             Command::NotificationsToggle => self.toggle_status_menu(qh, false),
             Command::Volume(change) => self.change_volume(change)?,
+            Command::BrightnessIs(percent) => self.brightness_changed(qh, percent),
             Command::Lock => {
                 if !self.lock_session() {
                     return Err(t!("niwoe-lock could not be started").into());

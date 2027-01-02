@@ -30,11 +30,20 @@ const LIST_SOUND_INPUT: &str = "list-sound-input";
 pub(crate) const VOLUME_SLIDER: &str = "volume-slider";
 pub(crate) const INPUT_SLIDER: &str = "input-volume-slider";
 
-/// Whose volume a slider sets.
-pub(crate) fn flow_of_slider(id: &str) -> Option<Flow> {
+pub(crate) const BRIGHTNESS_SLIDER: &str = "brightness-slider";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SliderOf {
+    Volume(Flow),
+    Brightness,
+}
+
+/// What a slider sets.
+pub(crate) fn slider_of(id: &str) -> Option<SliderOf> {
     match id {
-        VOLUME_SLIDER => Some(Flow::Out),
-        INPUT_SLIDER => Some(Flow::In),
+        VOLUME_SLIDER => Some(SliderOf::Volume(Flow::Out)),
+        INPUT_SLIDER => Some(SliderOf::Volume(Flow::In)),
+        BRIGHTNESS_SLIDER => Some(SliderOf::Brightness),
         _ => None,
     }
 }
@@ -42,7 +51,7 @@ pub(crate) fn flow_of_slider(id: &str) -> Option<Flow> {
 /// Controls that a click does nothing to: they are dragged, or changed by
 /// the arrow keys.
 pub(crate) fn is_dragged(id: &str) -> bool {
-    flow_of_slider(id).is_some()
+    slider_of(id).is_some()
         || crate::control_center::panel_modules::gripped_by(id).is_some()
         || crate::workspace_settings::gripped_by(id).is_some()
 }

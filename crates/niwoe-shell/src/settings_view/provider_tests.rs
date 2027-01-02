@@ -108,6 +108,7 @@ pub(super) fn tree_with_state(
             search: "",
             form,
             volume: None,
+            brightness: None,
             panel: &Default::default(),
             glass_border: crate::ui::tokens::glass_border_from_config(config),
             way: [false; 2],

@@ -9,6 +9,7 @@ use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::time::Duration;
 
+pub mod backlight;
 pub mod screenshot;
 
 /// Longest command line the shell reads.
@@ -32,6 +33,7 @@ Aufruf: niwoe-ctl BEFEHL
   settings open            Einstellungen öffnen
   notifications toggle     Benachrichtigungen öffnen oder schließen
   volume +N | -N | mute    Lautstärke in Prozentpunkten ändern, Ton aus/an
+  brightness +N | -N       Helligkeit des eingebauten Bildschirms ändern
   lock                     Bildschirm sperren
   window minimize          Aktives Fenster minimieren
   launch terminal | browser | files
@@ -54,6 +56,7 @@ Usage: niwoe-ctl COMMAND
   settings open            open the settings
   notifications toggle     open or close the notifications
   volume +N | -N | mute    change the volume by percent, sound off/on
+  brightness +N | -N       change how bright the built-in screen is
   lock                     lock the screen
   window minimize          minimize the active window
   launch terminal | browser | files
@@ -76,6 +79,8 @@ pub enum Command {
     SettingsOpen,
     NotificationsToggle,
     Volume(VolumeChange),
+    /// `niwoe-ctl` set the built-in screen to so many percent; show it.
+    BrightnessIs(u8),
     Lock,
     WindowMinimize,
     Launch(LaunchTarget),
@@ -116,6 +121,7 @@ impl Command {
             ["notifications", "toggle"] => Self::NotificationsToggle,
             ["volume", "mute"] => Self::Volume(VolumeChange::Mute),
             ["volume", step] => Self::Volume(parse_step(step)?),
+            ["brightness", "is", percent] => Self::BrightnessIs(parse_percent(percent)?),
             ["lock"] => Self::Lock,
             ["window", "minimize"] => Self::WindowMinimize,
             ["launch", "terminal"] => Self::Launch(LaunchTarget::Terminal),
@@ -155,6 +161,7 @@ impl Command {
             Self::Volume(VolumeChange::Up(n)) => format!("volume +{n}"),
             Self::Volume(VolumeChange::Down(n)) => format!("volume -{n}"),
             Self::Volume(VolumeChange::Mute) => "volume mute".into(),
+            Self::BrightnessIs(percent) => format!("brightness is {percent}"),
             Self::Lock => "lock".into(),
             Self::WindowMinimize => "window minimize".into(),
             Self::Launch(LaunchTarget::Terminal) => "launch terminal".into(),
@@ -179,20 +186,39 @@ fn valid_package(name: &str) -> bool {
 }
 
 fn parse_step(step: &str) -> Result<VolumeChange, String> {
-    let invalid = || t!("Volume takes +N, -N or mute, not “{word}”", word = step);
-    let (up, digits) = match step.split_at_checked(1) {
-        Some(("+", digits)) => (true, digits),
-        Some(("-", digits)) => (false, digits),
-        _ => return Err(invalid()),
-    };
-    let amount: u8 = digits.parse().map_err(|_| invalid())?;
-    if amount == 0 || amount > 100 {
-        return Err(invalid());
+    match signed(step) {
+        Some((true, amount)) => Ok(VolumeChange::Up(amount)),
+        Some((false, amount)) => Ok(VolumeChange::Down(amount)),
+        None => Err(t!("Volume takes +N, -N or mute, not “{word}”", word = step)),
     }
-    Ok(if up {
-        VolumeChange::Up(amount)
-    } else {
-        VolumeChange::Down(amount)
+}
+
+/// `+5` or `-5`, from 1 to 100; whether it goes up, and by how much.
+fn signed(step: &str) -> Option<(bool, u8)> {
+    let (up, digits) = match step.split_at_checked(1)? {
+        ("+", digits) => (true, digits),
+        ("-", digits) => (false, digits),
+        _ => return None,
+    };
+    let amount = digits.parse().ok()?;
+    (1..=100).contains(&amount).then_some((up, amount))
+}
+
+fn parse_percent(word: &str) -> Result<u8, String> {
+    let percent = word.parse().ok().filter(|percent| *percent <= 100);
+    percent.ok_or_else(|| t!("Unknown command: {command}", command = word))
+}
+
+/// The change `niwoe-ctl brightness +10` asks for. It is done by
+/// `niwoe-ctl` itself, see [`backlight`]; `None` for any other command.
+pub fn brightness_step(words: &[String]) -> Option<Result<backlight::Step, String>> {
+    let [command, step] = words else {
+        return None;
+    };
+    (command == "brightness").then(|| match signed(step) {
+        Some((true, by)) => Ok(backlight::Step::Up(by)),
+        Some((false, by)) => Ok(backlight::Step::Down(by)),
+        None => Err(t!("Brightness takes +N or -N, not “{word}”", word = step)),
     })
 }
 
@@ -275,6 +301,7 @@ mod tests {
             Command::Volume(VolumeChange::Up(5)),
             Command::Volume(VolumeChange::Down(100)),
             Command::Volume(VolumeChange::Mute),
+            Command::BrightnessIs(45),
             Command::Lock,
             Command::WallpaperReload,
             Command::Launch(LaunchTarget::Terminal),
@@ -303,12 +330,29 @@ mod tests {
             "volume +101",
             "volume -x",
             "volume +5 extra",
+            "brightness +10",
+            "brightness is 101",
             "launch editor",
             "screenshot region",
             "screenshot area now",
         ] {
             assert!(Command::parse(line.split_whitespace()).is_err(), "{line}");
         }
+    }
+
+    #[test]
+    fn brightness_goes_up_and_down_by_percent() {
+        use backlight::Step;
+        let asked = |line: &str| {
+            let words: Vec<String> = line.split(' ').map(str::to_owned).collect();
+            brightness_step(&words)
+        };
+        assert_eq!(asked("brightness +10"), Some(Ok(Step::Up(10))));
+        assert_eq!(asked("brightness -5"), Some(Ok(Step::Down(5))));
+        assert!(asked("brightness 50").is_some_and(|step| step.is_err()));
+        assert!(asked("brightness -0").is_some_and(|step| step.is_err()));
+        assert_eq!(asked("volume +5"), None);
+        assert_eq!(asked("brightness is 50"), None);
     }
 
     #[test]

@@ -36,6 +36,8 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) panel: &'a crate::control_center::panel_modules::PanelUi,
     /// The volume being set, before the sound server confirms it.
     pub(crate) volume: Option<(Flow, u8)>,
+    /// How bright the built-in screen is.
+    pub(crate) brightness: Option<u8>,
     /// The glass rim colour of the card (from the theme's decorations).
     pub(crate) glass_border: Color,
     /// Whether there is a page to go back to, and one to go forward to.

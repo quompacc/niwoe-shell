@@ -766,6 +766,8 @@ von `niwoe_ui::brand` (pixelgleich zu den SVG, Test `brand_svg`).
   und Einblendungen erscheinen auf dem aktiven Monitor.
 - Sperre und Login decken jeden Monitor in dessen Maßstab ab; das
   Eingabefeld des Logins steht nur auf einem.
+- Die Helligkeit des eingebauten Bildschirms hat einen Regler unter Einstellungen → Anzeige und bei ihren Tasten
+  dieselbe Einblendung wie die Lautstärke. Ohne regelbaren Bildschirm fehlt der Regler.
 - Einstellungen → Anzeige zeigt ab zwei Monitoren ihr Bild im Kleinen:
   Klick wählt, Ziehen ordnet an, vier Knöpfe tun dasselbe ohne Maus.
   Zwischen Monitoren gibt es nie eine Lücke oder Überlappung

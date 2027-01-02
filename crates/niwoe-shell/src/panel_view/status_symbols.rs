@@ -10,6 +10,7 @@ pub(crate) enum Symbol {
     Audio(bool),
     /// Muted.
     Microphone(bool),
+    Brightness,
     Battery(u8, bool),
     Bluetooth,
     Performance,
@@ -163,6 +164,16 @@ pub(crate) fn icon(symbol: Symbol, color: Color) -> Option<Pixmap> {
                 if muted {
                     path.move_to(3., 3.);
                     path.line_to(21., 21.);
+                }
+            }
+            Symbol::Brightness => {
+                path.push_circle(12., 12., 4.);
+                // The rays, straight and across.
+                for (x, y) in [(1., 0.), (0., 1.), (0.707, 0.707), (0.707, -0.707)] {
+                    for side in [-1., 1.] {
+                        path.move_to(12. + side * x * 7.5, 12. + side * y * 7.5);
+                        path.line_to(12. + side * x * 9.5, 12. + side * y * 9.5);
+                    }
                 }
             }
             Symbol::Battery(level, charging) => {

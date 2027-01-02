@@ -319,7 +319,7 @@ impl NiwoeShell {
     pub(crate) fn close_page(&mut self, area: Area) {
         self.page[area] = PageState::default();
         if area == Area::Settings {
-            self.settings.volume_drag = None;
+            self.settings.slider_drag = None;
             self.settings.panel_drag = None;
             self.settings.display_pages = Default::default();
             self.close_workspace_details();

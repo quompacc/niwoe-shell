@@ -163,6 +163,8 @@ Bluetooth is off	Bluetooth ist aus
 Bluetooth unavailable	Bluetooth nicht verfügbar
 Both slots are in use. Take one only if you no longer	Beide Plätze sind belegt. Nimm nur einen, dessen Inhalt
 Brighter	Heller
+Brightness	Helligkeit
+Brightness takes +N or -N, not “{word}”	Helligkeit erwartet +N oder -N, nicht „{word}“
 Bring window into the column	Fenster in die Spalte holen
 Brings along	Bringt mit
 Brother	Bruder
@@ -347,6 +349,7 @@ Every year	Jährlich
 Everything	Alles
 Everything is backed up	Alles gesichert
 Data backup	Datensicherung
+No screen with adjustable brightness	Kein Bildschirm mit einstellbarer Helligkeit
 Once a month. Your files are backed up.	Einmal im Monat. Deine Dateien sind gesichert.
 Checking whether the backup can be read	Prüfe, ob sich die Sicherung lesen lässt
 Some of it can no longer be read. Set up a new backup in another place and keep this one until then.	Ein Teil lässt sich nicht mehr lesen. Richte eine neue Sicherung an einem anderen Ort ein und behalte diese bis dahin.

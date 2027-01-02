@@ -27,7 +27,7 @@ impl NiwoeShell {
     pub(crate) fn turning_volume(&self) -> bool {
         self.audio.volume_dragging
             || self.audio.quick_settings_volume_pending.is_some()
-            || self.settings.volume_drag.is_some()
+            || self.settings.slider_drag.is_some()
             || self.deck_mutation.asked_volume().is_some()
     }
 
@@ -35,6 +35,9 @@ impl NiwoeShell {
         let audio = self.deck_mutation.poll_audio();
         let power = self.deck_mutation.power.poll();
         let session = self.deck_mutation.session.poll();
+        if let Some(observed) = self.deck_mutation.poll_brightness() {
+            self.show_brightness(qh, observed);
+        }
         let changed = audio.is_some() || power.is_some() || session.is_some();
         if let Some(Some(observed)) = audio {
             self.audio.snapshot = observed;

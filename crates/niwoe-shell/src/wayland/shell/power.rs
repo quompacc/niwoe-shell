@@ -11,6 +11,8 @@ pub(crate) struct PowerState {
     pub(crate) battery: niwoe_sysfs::BatterySnapshot,
     /// Active power profile (Eco/Standard/Full), used to tint the battery icon.
     pub(crate) profile: Option<crate::power_profile::PowerProfile>,
+    /// How bright the built-in screen is, in percent; `None` without one.
+    pub(crate) brightness: Option<u8>,
     pub(crate) idle_timeout_secs: Option<u64>,
     /// Lock the session when idle blanking powers the monitors off.
     pub(crate) lock_on_idle: bool,

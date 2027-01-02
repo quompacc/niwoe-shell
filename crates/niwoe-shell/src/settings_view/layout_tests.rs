@@ -124,6 +124,38 @@ fn every_mode_of_every_display_is_in_the_open_list() {
     }
 }
 
+thread_local! {
+    static BRIGHTNESS: std::cell::Cell<Option<u8>> = const { std::cell::Cell::new(None) };
+}
+
+#[test]
+fn only_a_built_in_screen_with_a_light_has_the_slider() {
+    let viewport = niwoe_ui::PixelSize {
+        width: 1040,
+        height: 700,
+    };
+    for (name, light, expected) in [
+        ("eDP-1", Some(40), true),
+        ("LVDS-1", Some(40), true),
+        ("eDP-1", None, false),
+        ("HDMI-A-1", Some(40), false),
+    ] {
+        let outputs = [OutputWorkspaceState {
+            output_name: Some(name.into()),
+            ..Default::default()
+        }];
+        BRIGHTNESS.set(light);
+        let category = SettingsCategory::Display;
+        let pages = DisplayPages::default();
+        let root = test_tree_with_display(1040, 700, category, &[], 0, &outputs, pages, None);
+        BRIGHTNESS.set(None);
+        let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
+        let targets = crate::widget_traversal::reachable_targets(root.as_ref(), &layout, viewport);
+        let found = targets.iter().any(|(id, _)| *id == BRIGHTNESS_SLIDER);
+        assert_eq!(found, expected, "{name} {light:?}");
+    }
+}
+
 #[test]
 fn empty_display_snapshot_and_oversized_page_positions_are_safe() {
     for outputs in [Vec::new(), vec![OutputWorkspaceState::default()]] {
@@ -322,6 +354,7 @@ fn test_tree_with_config(
             search: "",
             form: FORM.get(),
             volume: None,
+            brightness: BRIGHTNESS.get(),
             panel: &Default::default(),
             glass_border: niwoe_ui::style::Color::rgba(0, 0, 0, 0), // guard:allow: test state
             way: [false; 2],
