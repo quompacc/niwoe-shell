@@ -60,3 +60,4 @@ CVE-2026-115791	python	wait	2026-12-08	Arch still has 3.14.10; wrong reading of 
 CVE-2026-116566	python	wait	2026-12-08	Arch still has 3.14.10; wrong reading of HTTP and cookies, no foreign code, nothing in NIWOE listens with Python
 CVE-2026-124249	python	wait	2026-12-08	Arch still has 3.14.10; wrong reading of HTTP and cookies, no foreign code, nothing in NIWOE listens with Python
 CVE-2026-16052	python	wait	2026-12-08	Arch still has 3.14.10; wrong reading of HTTP and cookies, no foreign code, nothing in NIWOE listens with Python
+CVE-2026-163903	7zip	wait	2027-01-02	Arch still has 26.06; a made-up archive can put leftovers of the memory of 7z into the files unpacked from it, they stay with the user; our viewer runs 7z boxed
